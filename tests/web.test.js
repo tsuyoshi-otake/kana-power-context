@@ -48,7 +48,7 @@ for (const compact of [false, true])
 
 test('the demo and README match the compact model files and held-out predictions', async () => {
   const [html, readme, csv] = await Promise.all(
-    ['single.html', 'README.md', 'results/compact_cv.csv'].map((name) => readFile(name, 'utf8')),
+    ['index.html', 'README.md', 'results/compact_cv.csv'].map((name) => readFile(name, 'utf8')),
   );
   const files = ['power_ascii', 'fold5', 'hi_5', 'language', 'cloze', 'long'];
   const bytes = await Promise.all(

@@ -1,8 +1,12 @@
 # Kana Power Context
 
-## 2.80 MBで、A4の手書き原稿をブラウザで全文OCR
+## 手書き日本語をブラウザで認識できる軽量モデル
 
-[**A4に直接書く ↗**](https://tsuyoshi-otake.github.io/kana-power-context/#write)　·　[写真や見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[1文字ずつ書く](https://tsuyoshi-otake.github.io/kana-power-context/single.html)　·　[軽量モデル](models/compact)　·　[Leanによる検証](proof/Contrast.lean)
+[**1文字認識を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[A4に直接書く](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)　·　[A4の写真や見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[軽量モデル](models/compact)　·　[Leanによる検証](proof/Contrast.lean)
+
+トップページで漢字・ひらがな・カタカナを1文字ずつ認識できます。画像のみのモデルは **2.01 MB**。手書きかな1,820枚での正解率は **96.43%**、前後の正しい文字を与えた場合は **3.02 MB・99.40%** です。[1文字認識の評価条件](#1文字認識の評価)
+
+## A4全文OCR（2.80 MB・試験版）
 
 画面のA4用紙に指・ペン・マウスで書いた文章や、撮影した原稿を、行ごとにテキスト化します。**筆跡・写真・認識結果はすべて端末内で処理します。** 出力層では、ASCII 1文字を11〜20乗し、64ビット整数のオーバーフローを利用して10個ずつ重みを作ります。
 
@@ -16,7 +20,7 @@
 - 「消しゴム」で部分的に消せます。矢印で1画ずつ元に戻したり、やり直したりできます。「全消去」も元に戻せます。
 - 認識後は「書き足す」で同じ用紙に追記できます。筆跡はページを開いている間だけ残ります。再読み込みや別ページへの移動で消えます。
 
-**写真で試す**　トップページではA4縦の見本を自動で読み取ります。自分の原稿は「画像を選ぶ」「撮影」「貼り付け」、ドラッグ＆ドロップ、Ctrl+V / ⌘+V で取り込めます。紙を正面から撮影し、机や余白は「切り抜き」で除いてください。「白黒反転」で黒地に白い文字も試せます。
+**写真で試す**　A4全文OCRのページではA4縦の見本を自動で読み取ります。自分の原稿は「画像を選ぶ」「撮影」「貼り付け」、ドラッグ＆ドロップ、Ctrl+V / ⌘+V で取り込めます。紙を正面から撮影し、机や余白は「切り抜き」で除いてください。「白黒反転」で黒地に白い文字も試せます。
 
 **読み取り結果を直す**　「文字枠」で区切りを確認します。隣の字とつながったら文字幅を「狭め」、部首が別々の字になったら「広め」にして「再認識」を押します。原稿か本文の文字を選ぶと候補が出ます。「文脈で補正」のオン・オフで結果を比較し、必要に応じて本文を直接編集して、コピーまたはTXT保存できます。
 
@@ -76,7 +80,7 @@ npm test
 
 軽量版は、前後の画像を使うかな認識でモデルを**42.1%小型化**。手書きかな1,820枚のうち、正解は**1,804枚**でした。前後の正解文字は与えていません。
 
-[**1文字版を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/single.html)　·　[軽量モデル](models/compact)　·　[1枚ごとの認識結果](results/compact_cv.csv)
+[**1文字版を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[軽量モデル](models/compact)　·　[1枚ごとの認識結果](results/compact_cv.csv)
 
 | 軽量版の使い方 | モデルサイズ | 第1候補の正解率 | 正解数 |
 |---|---:|---:|---:|
@@ -90,7 +94,7 @@ npm test
 
 ### 1文字版の使い方
 
-[1文字版](https://tsuyoshi-otake.github.io/kana-power-context/single.html)で、見本の上からそのまま1文字書けます。
+[1文字版](https://tsuyoshi-otake.github.io/kana-power-context/)で、見本の上からそのまま1文字書けます。
 
 - **手書き**　指・ペン・マウスで書きます。認識した候補を選択してコピーできます。
 - **写真・画像**　画像を選択、カメラ撮影、ドラッグ＆ドロップ、または Ctrl+V / ⌘+V で貼り付けます。複数の文字がある場合は、読みたい1文字をドラッグして囲みます。

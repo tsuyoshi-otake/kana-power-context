@@ -41,7 +41,7 @@ test('A4 pen, eraser and clear can be undone, redone and branched', () => {
 });
 
 test('zoom and pan preserve the same A4 coordinates', async () => {
-  const html = await readFile('index.html', 'utf8');
+  const html = await readFile('a4.html', 'utf8');
   const attrs = html.match(/<canvas[^>]+id="ink"[^>]*>/)[0];
   const width = Number(attrs.match(/width="(\d+)"/)[1]);
   const height = Number(attrs.match(/height="(\d+)"/)[1]);

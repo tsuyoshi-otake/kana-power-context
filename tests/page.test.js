@@ -129,13 +129,15 @@ test('line decoding agrees with exhaustive path search including singleton cells
   }
 });
 
-test('A4 is the default and its published CER matches the saved predictions', async () => {
-  const [home, one, readme, raw] = await Promise.all(
-    ['index.html', 'single.html', 'README.md', 'results/page_eval.json'].map((p) => readFile(p, 'utf8')),
+test('Single-character recognition is the default and the A4 CER matches the saved predictions', async () => {
+  const [page, one, readme, raw] = await Promise.all(
+    ['a4.html', 'index.html', 'README.md', 'results/page_eval.json'].map((p) => readFile(p, 'utf8')),
   );
-  assert.match(home, /src="ocr\/app\.js(?:\?v=\d+)?"/);
-  assert.match(home, /href="single.html"/);
-  assert.match(one, /href="\.\/">全文OCR/);
+  assert.match(page, /src="ocr\/app\.js(?:\?v=\d+)?"/);
+  assert.match(page, /href="\.\/">1文字認識/);
+  assert.match(one, /href="a4\.html">A4全文OCR/);
+  assert.match(one, /src="web\/app\.js/);
+  assert.ok((await readFile('web/legacy.js', 'utf8')).includes('a4.html#write'));
   const data = JSON.parse(raw);
   const truth = Array.from(data.lines.join(''));
   assert.equal(truth.length, data.characters);
@@ -162,6 +164,6 @@ test('A4 is the default and its published CER matches the saved predictions', as
     }
     const rate = ((100 * edits) / (data.pages.length * truth.length)).toFixed(2) + '%';
     assert.ok(readme.split('## 1文字認識の評価')[0].includes(rate));
-    if (key === 'context') assert.ok(home.includes(rate));
+    if (key === 'context') assert.ok(page.includes(rate));
   }
 });
