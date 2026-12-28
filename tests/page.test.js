@@ -133,7 +133,7 @@ test('A4 is the default and its published CER matches the saved predictions', as
   const [home, one, readme, raw] = await Promise.all(
     ['index.html', 'single.html', 'README.md', 'results/page_eval.json'].map((p) => readFile(p, 'utf8')),
   );
-  assert.match(home, /src="ocr\/app.js"/);
+  assert.match(home, /src="ocr\/app\.js(?:\?v=\d+)?"/);
   assert.match(home, /href="single.html"/);
   assert.match(one, /href="\.\/">全文OCR/);
   const data = JSON.parse(raw);

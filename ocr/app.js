@@ -2,6 +2,7 @@ import { recognize } from './job.js';
 import { preview, picture } from './preview.js';
 import { samplePage } from './sample.js';
 import { editor } from './editor.js';
+import { handwriting } from './handwriting.js';
 
 const $ = (id) => document.getElementById(id);
 let stop = () => {},
@@ -107,7 +108,7 @@ $('negative').onclick = () => transform(view.negative());
 $('rotate').onclick = () => transform(view.rotate());
 $('restore').onclick = () => transform(original);
 async function load(blob) {
-  if (!blob) return;
+  if (!blob || $('notebook').open) return;
   const id = ++generation;
   try {
     const canvas = await picture(blob);
@@ -128,6 +129,7 @@ for (const [button, input] of [
   };
 }
 document.addEventListener('paste', (event) => {
+  if ($('notebook').open) return;
   const image = Array.from(event.clipboardData.files).find((b) => b.type.startsWith('image/'));
   if (image) {
     event.preventDefault();
@@ -151,6 +153,7 @@ $('paste').onclick = async () => {
 document.addEventListener('dragover', (event) => {
   if (!event.dataTransfer.types.includes('Files')) return;
   event.preventDefault();
+  if ($('notebook').open) return;
   $('drop').classList.add('dragging');
 });
 document.addEventListener('dragleave', (event) => {
@@ -162,4 +165,26 @@ document.addEventListener('drop', (event) => {
   event.preventDefault();
   load(event.dataTransfer.files[0]);
 });
-example();
+const write = handwriting(
+  output.canReplace,
+  (canvas) => {
+    generation++;
+    start(canvas, '手書き・A4');
+    if (matchMedia('(max-width: 830px)').matches)
+      document.querySelector('.result').scrollIntoView({ block: 'start' });
+  },
+  () => {
+    if (location.hash === '#write') history.replaceState(null, '', location.pathname + location.search);
+    if (!original) example();
+  },
+);
+function openPad() {
+  generation++;
+  write();
+}
+$('handwrite').onclick = $('resume').onclick = openPad;
+if (location.hash === '#write') openPad();
+else example();
+window.addEventListener('hashchange', () => {
+  if (location.hash === '#write') openPad();
+});
