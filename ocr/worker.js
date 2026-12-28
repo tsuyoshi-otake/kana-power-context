@@ -1,5 +1,5 @@
-import { segment, originalBox } from './layout.js?v=4';
-import { createReader } from './reader.js?v=4';
+import { segment, originalBox } from './layout.js?v=5';
+import { createReader } from './reader.js?v=5';
 import { detectTables } from './grid.js';
 
 let page, read, grid, regions;

@@ -1,4 +1,5 @@
 import { normalize } from '../web/image.js';
+import { voicedBase } from './dakuten.js';
 import { preparePage } from './paper.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -269,7 +270,12 @@ function characters(page, row, spacing) {
   // For short samples without a stable pitch and lines with strong size
   // variation use the local glyph height to distinguish letters from radicals.
   const adaptive = widths.length < 3 || rawHeight > 1.45 * scale;
-  const H = (widths.length >= 3 ? 0.36 * body + 0.64 * quantile(widths, 0.65) : body) * spacing;
+  // With only a few width observations detached radicals can pull
+  // the estimate down. For longer lines allow the measured narrow pitch.
+  const minWidth = widths.length < 6 ? 0.9 * body : 0;
+  const H =
+    (widths.length >= 3 ? Math.max(minWidth, 0.36 * body + 0.64 * quantile(widths, 0.65)) : body) *
+    spacing;
   // Find the lowest-cost partition of ink runs instead of treating every
   // blank column as a break (which splits 川, い, and most complex kanji).
   const costs = [0],
@@ -323,10 +329,44 @@ function characters(page, row, spacing) {
   return result.concat(stops).sort((a, b) => a.x - b.x);
 }
 
+// Recover a detached left stroke only if joining the neighbouring
+// rectangles produces two tall legs with a separate pair of dakuten.
+function joinVoiced(page, boxes) {
+  const result = [];
+  for (const next of boxes) {
+    const prev = result.at(-1);
+    if (
+      prev &&
+      !prev.mark &&
+      !next.mark &&
+      prev.width < prev.height * 0.48 &&
+      prev.height > next.height * 0.55
+    ) {
+      const y = Math.min(prev.y, next.y);
+      const width = next.x + next.width - prev.x;
+      const height = Math.max(prev.y + prev.height, next.y + next.height) - y;
+      const rect = { x: prev.x, y, width, height, mark: null };
+      if (
+        width <= height * 1.5 &&
+        width >= height * 0.65 &&
+        next.x - prev.x - prev.width < height * 0.54
+      ) {
+        const pixels = crop(page, rect);
+        if (pixels && voicedBase(pixels.big)?.legs) {
+          result[result.length - 1] = rect;
+          continue;
+        }
+      }
+    }
+    result.push(next);
+  }
+  return result;
+}
+
 export function segment(rgba, w, h, options = {}) {
   const page = preparePage(rgba, w, h, options);
   const lines = bands(page)
-    .map((row) => characters(page, row, clamp(options.spacing ?? 1, 0.65, 1.4)))
+    .map((row) => joinVoiced(page, characters(page, row, clamp(options.spacing ?? 1, 0.65, 1.4))))
     .filter((row) => row.length);
   const count = lines.reduce((n, line) => n + line.length, 0);
   if (count > 2500) throw new Error('検出数が2,500字を超えました。余白を除くか、画像を分けてください。');

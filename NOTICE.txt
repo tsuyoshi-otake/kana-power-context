@@ -49,3 +49,11 @@ strokes and locally installed fonts. The encoded parameters use the
 same 64-bit modular-power decoding scheme. No font files or images of
 filled forms are distributed. Printed Japanese matching uses local
 browser fonts at runtime. The form demo draws a fictitious quotation.
+
+The README examples use an original quotation form and an original letter
+rendered with strokes from Hiroyuki Komatsu's Tomoe data (see above).
+The print controls use Noto Sans CJK JP. No font or Tomoe dictionary is
+bundled. Gallery layout inspired by YomiToku by Kotaro Kinoshita,
+https://github.com/kotaro-kinoshita/yomitoku
+YomiToku is used only as an external benchmark. Its code, models and
+example images are not redistributed in this project.
