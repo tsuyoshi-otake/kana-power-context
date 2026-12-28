@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f7f8f5" />
     <meta
       name="description"
-      content="漢字・ひらがな・カタカナを、手書きや写真からブラウザだけで認識。整数オーバーフローで重みを作るオープンソースの実験です。"
+      content="2.01 MBの軽量モデルで、手書きや写真の1文字を端末内で認識。前後の画像も使うPython版は2.80 MBで、手書きかなの合成文脈試験で正解率99.12%。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -14,8 +14,8 @@
     />
     <title>手書き文字認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="web/style.css?v=2" />
-    <script type="module" src="web/app.js?v=2"></script>
+    <link rel="stylesheet" href="web/style.css?v=3" />
+    <script type="module" src="web/app.js?v=3"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -82,19 +82,40 @@
     <main class="wrap">
       <section class="intro" aria-labelledby="title">
         <div>
-          <h1 id="title">手書き文字認識</h1>
+          <h1 id="title">手書き文字認識<span class="edition">軽量版</span></h1>
           <p>漢字・ひらがな・カタカナを、1文字ずつ認識します。</p>
         </div>
-        <div class="modelControls">
-          <div class="status" id="status" role="status">
-            <i></i><span id="statusText">モデルを読み込み中</span
-            ><button id="retry" hidden>再試行</button>
-          </div>
-          <select id="model" aria-label="モデル選択">
-            <option value="compact">軽量版</option>
-            <option value="full">標準版</option>
-          </select>
+        <div class="status" id="status" role="status">
+          <i></i><span id="statusText">モデルを読み込み中</span><button id="retry" hidden>再試行</button>
         </div>
+      </section>
+      <section class="performance" aria-labelledby="performance-title">
+        <div class="performance-heading">
+          <h2 id="performance-title">モデルサイズと正解率</h2>
+          <a
+            href="https://github.com/tsuyoshi-otake/kana-power-context#軽量版の評価条件"
+            target="_blank"
+            rel="noopener noreferrer"
+            >評価条件<svg aria-hidden="true"><use href="#ext" /></svg
+          ></a>
+        </div>
+        <dl class="benchmarks">
+          <div data-mode="image">
+            <dt>1文字の画像のみ</dt>
+            <dd><span>2.01 MB</span> <strong>96.43%</strong></dd>
+          </div>
+          <div data-mode="given">
+            <dt>前後の正解文字を指定</dt>
+            <dd><span>3.02 MB</span> <strong>99.40%</strong></dd>
+          </div>
+          <div data-mode="joint">
+            <dt>前後も画像で認識 <small>Python版</small></dt>
+            <dd><span>2.80 MB</span> <strong>99.12%</strong></dd>
+          </div>
+        </dl>
+        <p>
+          手書きかな91字種・1,820枚の第1候補を5分割交差検証で評価。文脈は例文と単文字画像を組み合わせて作成しました。
+        </p>
       </section>
       <noscript>このデモにはJavaScriptとWebAssemblyが必要です。</noscript>
       <div class="panels">
@@ -264,7 +285,7 @@
               認識時は6,540文字と棄却用の1候補を採点します。文脈を指定すると、画像の上位48候補を言語モデルで再評価します。
             </p>
             <a
-              href="https://github.com/tsuyoshi-otake/kana-power-context#第1候補の正解率"
+              href="https://github.com/tsuyoshi-otake/kana-power-context#軽量版の評価条件"
               target="_blank"
               rel="noopener noreferrer"
               >評価条件と結果を見る <svg><use href="#ext" /></svg

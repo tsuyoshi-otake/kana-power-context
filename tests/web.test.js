@@ -45,3 +45,38 @@ for (const compact of [false, true])
       assert.notEqual(predicted[0].score, top[0].score);
     }
   });
+
+test('the demo and README match the compact model files and held-out predictions', async () => {
+  const [html, readme, csv] = await Promise.all(
+    ['index.html', 'README.md', 'results/compact_cv.csv'].map((name) => readFile(name, 'utf8')),
+  );
+  const files = ['power_ascii', 'fold5', 'hi_5', 'language', 'cloze', 'long'];
+  const bytes = await Promise.all(
+    files.map(async (name) => (await readFile('models/compact/' + name + '.npz')).length),
+  );
+  const [header, ...rows] = csv
+    .trim()
+    .split(/\r?\n/)
+    .map((line) => line.split(','));
+  assert.equal(rows.length, 1820);
+  assert.ok(rows.every((row) => row.length === header.length));
+  const truth = header.indexOf('truth');
+  assert.ok(truth >= 0);
+  for (const [mode, count] of Object.entries({ image: 3, joint: 5, given: 6 })) {
+    const col = header.indexOf(mode);
+    assert.ok(col >= 0);
+    const correct = rows.filter((row) => row[truth] === row[col]).length;
+    const rate = ((100 * correct) / rows.length).toFixed(2) + '%';
+    const size = (bytes.slice(0, count).reduce((sum, n) => sum + n, 0) / 1e6).toFixed(2) + ' MB';
+    const block = html.split('data-mode="' + mode + '"')[1]?.split('</dd>')[0];
+    assert.ok(block?.includes(size) && block.includes(rate), mode + ' on Pages');
+    const score = correct.toLocaleString('en-US') + ' / 1,820';
+    const intro = readme.split('## ブラウザで試す')[0];
+    assert.ok(
+      intro
+        .split('\n')
+        .some((line) => line.includes(size) && line.includes(rate) && line.includes(score)),
+      mode + ' in the README',
+    );
+  }
+});

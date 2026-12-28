@@ -9,10 +9,8 @@ const simplify = (candidates) => candidates.slice(0, 5).map(({ id }) => labels[i
 
 async function init() {
   try {
-    models = await openModels(
-      undefined,
-      new URL(self.location.href).searchParams.get('model') === 'compact',
-    );
+    // The public demo always uses the compact model, including on old bookmarked URLs.
+    models = await openModels(undefined, true);
     labels = models.labels;
     vision = await loadVision(models);
     postMessage({ status: 'ready' });

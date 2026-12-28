@@ -100,8 +100,7 @@ function init() {
     notify('モデルを読み込めません。最新版のブラウザで再試行してください。');
   };
   try {
-    const url = new URL('./worker.js', import.meta.url);
-    url.searchParams.set('model', $('model').value);
+    const url = new URL('./worker.js?v=3', import.meta.url);
     worker = new Worker(url, { type: 'module' });
   } catch {
     fail();
@@ -129,8 +128,8 @@ function init() {
     const clean = (list) => list.filter((x) => x !== 'REJECT');
     results(clean(d.ranked));
     $('method').textContent = context ? '文脈で補正' : '画像のみ';
-    const compact = $('model').value === 'compact';
-    $('size').textContent = (compact ? (context ? '3.02' : '2.01') : context ? '5.27' : '3.36') + ' MB';
+    const mode = context ? 'given' : 'image';
+    $('size').textContent = document.querySelector('[data-mode="' + mode + '"] dd span').textContent;
     $('timing').textContent = d.ms + ' ms';
     const before = clean(d.plain)[0];
     $('contextHint').textContent = d.warning
@@ -146,8 +145,6 @@ function init() {
   };
 }
 $('retry').onclick = init;
-$('model').onchange = init;
-if (new URL(location.href).searchParams.get('model') === 'full') $('model').value = 'full';
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(picked);
