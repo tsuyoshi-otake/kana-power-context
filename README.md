@@ -2,6 +2,8 @@
 
 **日本語の全文OCRが2.80 MB、帳票用の英数字を加えても2.81 MB。** 整数オーバーフローを利用してモデルの重みを復元します。手書きのメモも撮影した帳票も、画像をサーバーに送らずブラウザ内で読み取れます。
 
+**商用利用OK**　自作のコードと学習済み重みは [Apache License 2.0](LICENSE.txt) で公開しています。社内システムや有料アプリ、SaaSに組み込めます。[対象と再配布の条件](#商用利用と再配布)
+
 [**1文字認識を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[A4に直接書く](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)　·　[A4の写真や見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票の見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[軽量モデル](models/compact)　·　[Leanによる検証](proof/Contrast.lean)
 
 トップページは**1文字認識**です。漢字・ひらがな・カタカナを一括判定します。手書きかな1,820枚で、画像1枚なら **2.01 MB・96.43%**、前後の画像も使うPython版なら **2.80 MB・99.12%** でした。[評価条件と前後の正解文字を与えた場合の結果](#1文字認識の評価)
@@ -376,15 +378,21 @@ python -m pip install -r requirements-train.txt
 bash rebuild.sh /usr/share/fonts/opentype/noto
 ```
 
-## 参考文献・ライセンス
+## 商用利用と再配布
+
+本プロジェクトが権利を持つコードと学習済み重みは、[Apache License 2.0](LICENSE.txt) の条件で商用利用・改変・再配布できます。個別の許可やライセンス料は不要です。
 
 | 対象 | 条件と出典 |
 |---|---|
-| ソースコード、KanjiDNN v4改変版（標準版と軽量版の `power_ascii.npz`）、元のラベル表 | [Apache License 2.0](LICENSE.txt)。改変内容と原典は [NOTICE.txt](NOTICE.txt) に記載 |
+| 本プロジェクトのコード、`web/conv.wasm`、かな補助・文脈モデルの自作重み（`models/` と `models/compact/`）、帳票用の英数字モデル（`ocr/latin-data.js`） | Apache License 2.0 |
+| KanjiDNN v4改変版（標準版と軽量版の `power_ascii.npz`）、元のラベル表 | [原版](https://huggingface.co/gaiseras/kanjiDNN)と同じ Apache License 2.0。改変内容は [NOTICE.txt](NOTICE.txt) に記載 |
 | Tatoeba由来の文例断片（`data/long_test.npz` の文字列部分） | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)。[提供者一覧](data/TATOEBA-AUTHORS.txt) と [文ID](results/long_cv.csv) を参照 |
-| かな補助モデル、文脈モデル | それぞれ下記のデータで学習。元データの権利は各提供者に帰属。第三者の権利について包括的な利用許諾は行わない |
 
-学習・評価に用いた原画像、フォント、元の文例集は含めていない。追加学習に使った real-handwritten-kana の配布ページではライセンスの明示を確認できなかった。元データの再配布や商用利用を検討する場合は各配布元の条件を確認すること。
+**再配布する場合**は、[LICENSE.txt](LICENSE.txt) の全文を添付し、[NOTICE.txt](NOTICE.txt) の該当する帰属表示を読める形で残してください。変更したファイルには変更した旨を明記し、ソースを配布する場合は関連する著作権表示などを保持してください。詳しくはライセンス第4条をご覧ください。ブラウザ版の推論に評価用の文例やMozc辞書は不要です。
+
+**第三者の素材**には各提供元の条件が適用されます。学習・評価用の原画像、フォントファイル、元の文例集は同梱していません。かな補助モデルの追加学習に使った [real-handwritten-kana](https://huggingface.co/datasets/JustANormalTinkerer/real-handwritten-kana) については、配布ページでライセンスを確認できませんでした。このプロジェクトの許諾は、第三者の素材を利用・再配布する権利まで保証するものではありません。
+
+## 参考文献・ライセンス
 
 - [KanjiDNN v4 / Andreas Gaiser](https://huggingface.co/gaiseras/kanjiDNN) の特徴抽出器を圧縮し、出力層をASCIIのべき乗による方式に置き換えた。
 - [Liangほか、ICFHR 2016](https://web.tuat.ac.jp/~nakagawa/pub/2016/pdf/Liang_ICFHR2016.pdf) の候補列、3文字の言語モデル、経路探索を参考にした。今回は分割済み文字画像を扱い、同論文の数値とは直接比較できない。

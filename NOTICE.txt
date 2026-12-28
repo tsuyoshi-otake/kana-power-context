@@ -1,5 +1,11 @@
 Japanese power-weight kana experiments, 2026-12-28
 
+Kana Power Context provides its own code and trained weights under the
+Apache License, Version 2.0 (see LICENSE.txt). This includes the project's
+kana and context weights in models/ and models/compact/ and the form
+recognizer in ocr/latin-data.js. Commercial use is permitted. This notice
+does not relicense third-party datasets, fonts or evaluation text.
+
 The bundled models/power_ascii.npz is an independent modification of
 KanjiDNN_v4.onnx by gaiseras (Andreas Gaiser), licensed under Apache 2.0.
 See LICENSE.txt. Original revision b95bf7365a99d77a111cd068b9a3373e94ec7bfe
@@ -18,6 +24,7 @@ Visual datasets used, not redistributed:
 Brenden Lake et al., Omniglot, https://github.com/brendenlake/omniglot
 Matheus Inoue, https://github.com/inoueMashuu/hiragana-dataset
 JustANormalTinkerer, https://huggingface.co/datasets/JustANormalTinkerer/real-handwritten-kana
+No explicit license was found on the distribution page for this dataset.
 Orzelius, https://github.com/Orzelius/7500-unique-kana-images
 Hiroyuki Komatsu, https://github.com/hiroyuki-komatsu/tomoe_data
 Yomogi, https://github.com/satsuyako/YomogiFont
