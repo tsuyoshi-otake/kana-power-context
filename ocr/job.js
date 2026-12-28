@@ -45,7 +45,7 @@ export function recognize(image, options, events) {
     if (scheduled < rows.length) worker.postMessage({ type: 'line', index: scheduled++ });
   }
   function spawn() {
-    const worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./worker.js?v=4', import.meta.url), { type: 'module' });
     workers.push(worker);
     worker.onerror = () => fail('認識処理を開始できませんでした。ページを再読み込みしてください。');
     worker.onmessage = async ({ data }) => {
@@ -55,7 +55,20 @@ export function recognize(image, options, events) {
         fail(data.message);
         return;
       }
-      if (data.type === 'layout') {
+      if (data.type === 'grid') {
+        count = data.boxes.length;
+        events.grid(data.boxes);
+        try {
+          const files = await download();
+          if (!done) worker.postMessage({ type: 'forms', files });
+        } catch {
+          fail('帳票の認識モデルを読み込めませんでした。');
+        }
+      } else if (data.type === 'forms') {
+        stop();
+        if (data.blocks.length) events.forms(data.blocks);
+        else events.error('表の中に文字が見つかりません。「横書き」で試してください。');
+      } else if (data.type === 'layout') {
         const { page, boxes } = data;
         count = page.count;
         if (!count) {

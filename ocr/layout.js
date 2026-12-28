@@ -8,12 +8,59 @@ function quantile(list, q) {
   return list[Math.floor((list.length - 1) * q)];
 }
 
+// A low stroke or a high accent may occupy the same scan lines as the
+// next line. A tall run can still contain a deep, sustained local valley.
+function separateRows(rows, { t, b }, scale) {
+  const radius = Math.round(scale);
+  if (radius < 4 || b - t < 1.6 * scale) return [{ t, b }];
+  const margin = Math.round(0.54 * scale);
+  const limit = new Float64Array(b - t);
+  function peaks(start, step) {
+    const queue = [];
+    let head = 0;
+    for (let i = start; i >= t && i < b; i += step) {
+      while (head < queue.length && Math.abs(i - queue[head]) > radius) head++;
+      while (queue.length > head && rows[queue.at(-1)] <= rows[i]) queue.pop();
+      queue.push(i);
+      const peak = rows[queue[head]];
+      limit[i - t] = step === 1 ? peak : Math.min(limit[i - t], peak);
+    }
+  }
+  peaks(t, 1);
+  peaks(b - 1, -1);
+  const weak = (y) => rows[y] <= 0.1 * limit[y - t];
+  const out = [];
+  let start = t;
+  for (let y = t + margin; y < b - margin; y++) {
+    if (!weak(y)) continue;
+    const a = y;
+    while (y < b && weak(y)) y++;
+    if (y - a < Math.max(2, scale * 0.035)) continue;
+    const middle = (a + y) >> 1;
+    let cut = middle;
+    for (let k = a; k < y; k++)
+      if (
+        rows[k] < rows[cut] ||
+        (rows[k] === rows[cut] && Math.abs(k - middle) < Math.abs(cut - middle))
+      )
+        cut = k;
+    if (cut - start < margin || b - cut < margin) continue;
+    let end = cut;
+    while (end > start && !rows[end - 1]) end--;
+    out.push({ t: start, b: end });
+    start = cut;
+    while (start < b && !rows[start]) start++;
+  }
+  out.push({ t: start, b });
+  return out;
+}
+
 function bands({ ink, w, h, scale }) {
   const rows = new Uint32Array(h);
   for (let i = 0; i < ink.length; i++) if (ink[i]) rows[Math.floor(i / w)]++;
   const runs = [];
   // A single stray pixel must not bridge two otherwise independent lines.
-  const floor = clamp(Math.round(scale * 0.035), 1, 5);
+  const floor = clamp(Math.round(scale * 0.02), 1, 5);
   let last;
   for (let y = 0; y < h; y++) {
     if (rows[y] < floor) continue;
@@ -46,16 +93,46 @@ function bands({ ink, w, h, scale }) {
     }
     if (r.count >= Math.max(10, scale * 0.7)) lines.push(r);
   }
-  return lines;
+  const bands = lines.flatMap((line) => separateRows(rows, line, scale));
+  // Route a boundary around ascenders and descenders. Only move the
+  // boundary where a horizontal strip actually intersects ink.
+  for (let i = 1; i < bands.length; i++) {
+    const prev = bands[i - 1],
+      next = bands[i],
+      cut = next.t;
+    if (prev.b !== cut || !rows[cut]) continue;
+    const reach = Math.round(scale * 0.2);
+    const edge = (prev.lower = next.upper = new Int32Array(w).fill(cut));
+    const occupied = (x, y) => {
+      const end = Math.min(w - 1, x + reach);
+      for (let col = Math.max(0, x - reach); col <= end; col++) if (ink[y * w + col]) return true;
+      return false;
+    };
+    for (let x = 0; x < w; x++) {
+      for (let d = 0; d <= reach; d++) {
+        if (!occupied(x, cut + d)) {
+          edge[x] = cut + d;
+          break;
+        }
+        if (!occupied(x, cut - d)) {
+          edge[x] = cut - d;
+          break;
+        }
+      }
+      prev.b = Math.max(prev.b, edge[x]);
+      next.t = Math.min(next.t, edge[x]);
+    }
+  }
+  return bands;
 }
 
-function projections({ w, ink }, { t, b }) {
+function projections({ w, ink }, { t, b, upper, lower }) {
   const cols = new Uint32Array(w),
     top = new Int32Array(w).fill(b),
     bottom = new Int32Array(w);
   for (let y = t; y < b; y++)
     for (let x = 0; x < w; x++) {
-      if (!ink[y * w + x]) continue;
+      if (!ink[y * w + x] || (upper && y < upper[x]) || (lower && y >= lower[x])) continue;
       cols[x]++;
       top[x] = Math.min(top[x], y);
       bottom[x] = y + 1;
@@ -100,7 +177,7 @@ function pieces(cols, H) {
 
 function punctuation(ink, w, rect, H, row) {
   const { x, y, width, height } = rect;
-  if (width > H * 0.38 || height > H * 0.4 || y + height < row.b - 0.27 * H) return null;
+  if (width > H * 0.38 || height > H * 0.4 || y + height < row.b - 0.24 * H) return null;
   let hollow = 0;
   for (let j = y; j < y + height; j++) {
     let runs = 0,
@@ -187,8 +264,11 @@ function characters(page, row, spacing) {
   const body = clamp(rawHeight, scale * 0.76, Math.max(scale * 1.32, 12));
   const stops = liftStops(page, row, body);
   const { cols, top, bottom } = projections(page, row);
-  const spans = pieces(cols, body);
+  const spans = pieces(cols, rawHeight > 1.45 * scale ? scale : body);
   const widths = spans.map(({ a, b }) => b - a).filter((x) => x > body * 0.53 && x < 1.28 * body);
+  // For short samples without a stable pitch and lines with strong size
+  // variation use the local glyph height to distinguish letters from radicals.
+  const adaptive = widths.length < 3 || rawHeight > 1.45 * scale;
   const H = (widths.length >= 3 ? 0.36 * body + 0.64 * quantile(widths, 0.65) : body) * spacing;
   // Find the lowest-cost partition of ink runs instead of treating every
   // blank column as a break (which splits 川, い, and most complex kanji).
@@ -200,7 +280,8 @@ function characters(page, row, spacing) {
       box,
       hi = 0,
       lo = row.b,
-      area = 0;
+      area = 0,
+      inside = 0;
     for (let j = i; j >= 0; j--) {
       const x = spans[j].a,
         W = end - x;
@@ -213,11 +294,17 @@ function characters(page, row, spacing) {
       }
       const rect = { x, y: lo, width: W, height: hi - lo };
       const mark = punctuation(ink, w, rect, H, row);
-      const narrow = Math.max(0, 0.82 - W / H);
-      const wide = Math.max(0, W / H - 1.02);
-      const separation = j === 0 ? 0 : gap === 0 ? 1.2 : 0.85 * Math.exp((-11 * gap) / H);
+      const local = adaptive ? clamp(rect.height * 1.1, 0.53 * H, H) : H;
+      const narrow = Math.max(0, 0.82 - W / local);
+      const joined = adaptive && !inside && j < i;
+      const wide = Math.max(0, W / H - 1.02, W / local - (joined ? 1 : 1.18));
+      const separation =
+        j === 0 ? 0 : gap === 0 ? (adaptive ? 0.38 : 1.2) : 0.85 * Math.exp((-11 * gap) / H);
       const shape = mark ? -0.22 : 2.2 * narrow * narrow + 7 * wide * wide + 0.1;
-      const candidate = costs[j] + shape + separation;
+      const whitespace =
+        !adaptive || W < H * 0.82 ? 0 : Math.max(0, inside / clamp(rect.height, 0.7 * H, H) - 0.135) * 8;
+      const candidate = costs[j] + shape + separation + whitespace;
+      inside = Math.max(inside, gap);
       if (candidate < score) {
         score = candidate;
         box = { rect, mark, area, prev: j };
@@ -261,4 +348,20 @@ export function originalBox({ offsets }, { x, y, width, height }) {
   const left = offsets[x],
     right = offsets[x + width - 1];
   return { x, y: y - Math.max(left, right), width, height: height + Math.abs(left - right) };
+}
+
+// Ruled cells are already deskewed. Bound the row by its frame so an
+// adjacent cell can never contribute ink to a glyph or to its spacing.
+export function cellLine(ink, stride, { x, y, width, height }, spacing = 1) {
+  const w = width + 4,
+    h = height + 4;
+  const page = { w, h, scale: height, ink: new Uint8Array(w * h), offsets: new Int32Array(w) };
+  for (let j = 0; j < height; j++) {
+    const i = (j + y) * stride + x;
+    page.ink.set(ink.subarray(i, i + width), (j + 2) * w + 2);
+  }
+  const boxes = characters(page, { t: 2, b: h - 2 }, spacing);
+  page.lines = [boxes];
+  page.count = boxes.length;
+  return page;
 }

@@ -1,3 +1,4 @@
+import { formEditor } from './form-editor.js';
 // Candidate choices are anchored to original glyphs, not UTF-16 indices.
 // Stop offering replacements if a free edit changes the number of cells.
 const $ = (id) => document.getElementById(id);
@@ -8,6 +9,11 @@ export function editor(view, notify) {
     selected,
     unedited = '',
     dirty = false;
+  const form = formEditor(view, (value) => {
+    area.value = value;
+    dirty = area.value !== unedited;
+    $('copy').disabled = $('save').disabled = !area.value.trim();
+  });
   function update() {
     const text = area.value;
     const n = Array.from(text.replaceAll('\n', '')).length;
@@ -55,6 +61,7 @@ export function editor(view, notify) {
     $('choices').replaceChildren(...buttons);
   }
   function pick(box) {
+    if (form.active()) return form.pick(box);
     if (!cells.includes(box)) return;
     choose(box);
     if (!selected) return;
@@ -85,6 +92,7 @@ export function editor(view, notify) {
       .join('\n');
   }
   function set(lines) {
+    form.display([]);
     rows = lines;
     cells = lines.flat();
     lines.forEach((row, i) =>
@@ -111,21 +119,33 @@ export function editor(view, notify) {
       await navigator.clipboard.writeText(area.value);
       notify('全文をコピーしました。');
     } catch {
-      area.select();
-      notify('テキストを選択しました。コピー操作を行ってください。');
+      if (form.active()) notify('コピーできませんでした。TXTまたはCSV保存をお使いください。');
+      else {
+        area.select();
+        notify('テキストを選択しました。コピー操作を行ってください。');
+      }
     }
   };
-  $('save').onclick = () => {
+  function download(value, type) {
     const a = document.createElement('a');
-    const url = URL.createObjectURL(new Blob([area.value], { type: 'text/plain;charset=utf-8' }));
+    const url = URL.createObjectURL(
+      new Blob([value], { type: (type === 'csv' ? 'text/csv' : 'text/plain') + ';charset=utf-8' }),
+    );
     a.href = url;
-    a.download = 'kana-ocr.txt';
+    a.download = 'kana-ocr.' + type;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1500);
-  };
+  }
+  $('save').onclick = () => download(area.value, 'txt');
+  $('csv').onclick = () => download('\ufeff' + form.csv(), 'csv');
   return {
     canReplace,
     set,
+    forms(blocks) {
+      form.display(blocks);
+      unedited = area.value;
+      dirty = false;
+    },
     pick,
     preview: (lines) => {
       area.value = render(lines);

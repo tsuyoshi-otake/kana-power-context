@@ -42,3 +42,10 @@ The invariance analysis of the A4 preprocessing was inspired by
 Philip Mocz's Noether example for a centered MNIST classifier.
 https://github.com/pmocz/noether/blob/main/examples/mnist/tiny_mnist.py
 The local contrast mask and its Lean proof are specific to this project.
+
+The optional form recognizer in ocr/latin-data.js is a separate 37-class
+network trained on 88,800 synthetic glyphs drawn with procedural pen
+strokes and locally installed fonts. The encoded parameters use the
+same 64-bit modular-power decoding scheme. No font files or images of
+filled forms are distributed. Printed Japanese matching uses local
+browser fonts at runtime. The form demo draws a fictitious quotation.

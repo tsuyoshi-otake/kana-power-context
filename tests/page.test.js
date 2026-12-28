@@ -5,7 +5,7 @@ import { segment, originalBox } from '../ocr/layout.js';
 import { createReader } from '../ocr/reader.js';
 import { decodeLine } from '../ocr/sequence.js';
 
-function paper(slope = 0) {
+function paper(slope = 0, pitch = 116) {
   const w = 630,
     h = 891;
   const data = new Uint8ClampedArray(w * h * 4).fill(255);
@@ -13,8 +13,8 @@ function paper(slope = 0) {
     for (let x = 0; x < w; x++) {
       const v = y - Math.round((x - w / 2) * slope);
       const col = (x - 72) % 95,
-        row = (v - 110) % 116;
-      const spot = x >= 72 && x < 72 + 5 * 95 && v >= 110 && v < 110 + 4 * 116;
+        row = (v - 110) % pitch;
+      const spot = x >= 72 && x < 72 + 5 * 95 && v >= 110 && v < 110 + 4 * pitch;
       const on =
         spot &&
         ((Math.abs(col - 36) <= 2 && row >= 6 && row < 66) ||
@@ -165,5 +165,19 @@ test('Single-character recognition is the default and the A4 CER matches the sav
     const rate = ((100 * edits) / (data.pages.length * truth.length)).toFixed(2) + '%';
     assert.ok(readme.split('## 1文字認識の評価')[0].includes(rate));
     if (key === 'context') assert.ok(page.includes(rate));
+  }
+});
+
+test('closely spaced rows do not collapse even when a thin stroke reaches across the gap', () => {
+  for (const pitch of [70, 72, 76]) {
+    const [pixels, w, h] = paper(0, pitch);
+    for (let y = 175; y <= 116 + pitch; y++)
+      for (let x = 106; x < 109; x++) pixels.fill(25, 4 * (y * w + x), 4 * (y * w + x) + 3);
+    const page = segment(pixels, w, h, { deskew: false });
+    assert.deepEqual(
+      page.lines.map((row) => row.length),
+      [5, 5, 5, 5],
+    );
+    for (const row of page.lines) for (const box of row) assert.ok(box.height < pitch + 8);
   }
 });

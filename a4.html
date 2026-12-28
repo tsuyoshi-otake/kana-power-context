@@ -6,16 +6,16 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="A4の用紙に画面上で手書きするか、原稿の写真を読み込んで全文テキスト化。横書きの日本語を2.80 MBの軽量モデルで、ブラウザ内だけで認識します。"
+      content="A4への手書き入力、原稿写真の全文OCR、納品書・申請書の表の認識とCSV保存をブラウザ内で試せます。日本語モデル2.80 MB、帳票用モデルを含めて2.81 MB。"
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>手書き全文OCR · Kana Power Context</title>
+    <title>A4全文OCR・帳票認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="ocr/style.css?v=2" />
-    <script type="module" src="ocr/app.js?v=2"></script>
+    <link rel="stylesheet" href="ocr/style.css?v=4" />
+    <script type="module" src="ocr/app.js?v=4"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -90,12 +90,14 @@
     <main class="wrap">
       <div class="intro">
         <div>
-          <h1>手書き全文OCR <span>試験版</span></h1>
-          <p>画面に直接書いた文字や、A4原稿の写真を行ごとにテキスト化します。</p>
+          <h1>A4全文OCR <span>試験版</span></h1>
+          <p>横書きの手書き文や、納品書・申請書の表を読み取ります。</p>
         </div>
         <div class="stats">
           <div class="spec">
-            <svg><use href="#secure" /></svg>端末内で処理<span>軽量モデル <strong>2.80 MB</strong></span>
+            <svg><use href="#secure" /></svg>端末内で処理<span
+              >日本語モデル <strong>2.80 MB</strong></span
+            >
           </div>
           <a
             class="cer"
@@ -167,6 +169,7 @@
               <button id="save" disabled>
                 <svg><use href="#save-icon" /></svg>TXT保存
               </button>
+              <button id="csv" hidden>CSV保存</button>
             </div>
           </div>
           <div class="statusbar">
@@ -174,6 +177,17 @@
             ><button id="cancel" hidden>中止</button>
           </div>
           <progress id="progress" max="1" value="0" hidden></progress>
+          <div id="formResult" hidden>
+            <div class="reviewbar">
+              <p>欄を選ぶと原稿を拡大表示します。直接編集できます。</p>
+              <button id="review">要確認</button>
+            </div>
+            <p id="arithmetic" role="status" hidden></p>
+            <div class="cell-preview">
+              <canvas id="cellCrop" aria-label="選択した項目の原稿"></canvas>
+            </div>
+            <div id="formContent"></div>
+          </div>
           <textarea
             id="output"
             aria-label="認識結果のテキスト"
@@ -195,8 +209,9 @@
           <div class="switch">
             <label><input type="checkbox" id="context" checked />文脈で補正</label>
             <button id="resume" hidden aria-haspopup="dialog" aria-controls="notebook">書き足す</button>
+            <button id="formSample">帳票の見本</button>
             <button id="sample">
-              <svg><use href="#reset-icon" /></svg>見本に戻す
+              <svg><use href="#reset-icon" /></svg>手書きの見本
             </button>
           </div>
         </section>
@@ -205,6 +220,13 @@
         <div class="settings-title">
           <svg><use href="#scan" /></svg>読み取り設定
         </div>
+        <label
+          >原稿<select id="format">
+            <option value="auto" selected>自動判定</option>
+            <option value="text">横書き</option>
+            <option value="form">罫線付き帳票</option>
+          </select></label
+        >
         <label
           >筆跡<select id="threshold">
             <option value="14">薄い</option>
@@ -224,10 +246,10 @@
       </div>
       <div class="notes">
         <p>
-          横書き・1段組みの日本語に対応。用紙の四隅が写るように正面から撮影し、机などの余白は切り抜いてください。
+          自動判定が違うときは「原稿」を切り替えて再認識してください。筆跡・文字幅・傾き補正の設定は横書き用です。帳票では罫線を使って自動補正します。
         </p>
         <p>
-          縦書き・表・英数字・続け字は対象外です。実筆の全文精度は未測定です。<a
+          帳票の英数字には10,466バイトの補助モデルを使います。金額・口座番号・氏名などは必ず原稿と照合してください。上の文字誤り率は合成した文章での測定値です。<a
             href="https://github.com/tsuyoshi-otake/kana-power-context#全文ocrの仕組み"
             target="_blank"
             rel="noopener noreferrer"

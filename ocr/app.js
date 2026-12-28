@@ -1,7 +1,8 @@
-import { recognize } from './job.js';
+import { recognize } from './job.js?v=4';
 import { preview, picture } from './preview.js';
+import { formSample } from './form-sample.js';
 import { samplePage } from './sample.js';
-import { editor } from './editor.js';
+import { editor } from './editor.js?v=4';
 import { handwriting } from './handwriting.js';
 
 const $ = (id) => document.getElementById(id);
@@ -39,11 +40,26 @@ function run() {
   $('progress').removeAttribute('value');
   const start = performance.now();
   const options = {
+    mode:
+      ['見本・A4', '手書き・A4'].includes(name) && $('format').value === 'auto'
+        ? 'text'
+        : $('format').value,
     threshold: Number($('threshold').value),
     spacing: Number($('spacing').value),
     deskew: $('deskew').checked,
   };
   stop = recognize(view.image(), options, {
+    grid(boxes) {
+      view.setBoxes(boxes);
+      $('progress').max = boxes.length;
+      $('progress').value = 0;
+      status('表の各項目を認識中');
+    },
+    forms(blocks) {
+      busy(false);
+      output.forms(blocks);
+      status('認識完了 · ' + ((performance.now() - start) / 1000).toFixed(1) + ' 秒');
+    },
     layout(boxes, angle, count) {
       view.setBoxes(boxes.flat());
       $('counts').textContent = boxes.length + '行・' + count + '文字';
@@ -80,6 +96,7 @@ $('run').onclick = () => {
   if (output.canReplace()) run();
 };
 function start(canvas, label) {
+  if (label !== '入力画像') $('format').value = 'auto';
   name = label;
   original = canvas;
   $('source').textContent = name;
@@ -96,6 +113,12 @@ function example() {
   start(samplePage(), '見本・A4');
 }
 $('sample').onclick = example;
+function showFormSample() {
+  if (!output.canReplace()) return;
+  generation++;
+  start(formSample(), '見本・帳票');
+}
+$('formSample').onclick = showFormSample;
 function transform(canvas) {
   if (!output.canReplace()) return;
   generation++;
@@ -184,7 +207,9 @@ function openPad() {
 }
 $('handwrite').onclick = $('resume').onclick = openPad;
 if (location.hash === '#write') openPad();
+else if (location.hash === '#form') showFormSample();
 else example();
 window.addEventListener('hashchange', () => {
   if (location.hash === '#write') openPad();
+  else if (location.hash === '#form') showFormSample();
 });
