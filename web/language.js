@@ -115,3 +115,13 @@ export async function loadLanguage({ labels, load }) {
       .sort((a, b) => b.score - a.score);
   };
 }
+
+// Shared models for unlabelled lines. The longer predictor is only needed
+// when the user supplies the surrounding characters.
+export async function loadLineModels({ labels, load }) {
+  const [lm, boost] = await Promise.all([
+    load('language').then(trigram),
+    load('cloze').then(predictor),
+  ]);
+  return { ...lm, boost, unknown: UNK, symbols: [...labels, ...punctuation] };
+}

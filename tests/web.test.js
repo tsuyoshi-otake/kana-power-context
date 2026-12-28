@@ -48,7 +48,7 @@ for (const compact of [false, true])
 
 test('the demo and README match the compact model files and held-out predictions', async () => {
   const [html, readme, csv] = await Promise.all(
-    ['index.html', 'README.md', 'results/compact_cv.csv'].map((name) => readFile(name, 'utf8')),
+    ['single.html', 'README.md', 'results/compact_cv.csv'].map((name) => readFile(name, 'utf8')),
   );
   const files = ['power_ascii', 'fold5', 'hi_5', 'language', 'cloze', 'long'];
   const bytes = await Promise.all(
@@ -71,7 +71,7 @@ test('the demo and README match the compact model files and held-out predictions
     const block = html.split('data-mode="' + mode + '"')[1]?.split('</dd>')[0];
     assert.ok(block?.includes(size) && block.includes(rate), mode + ' on Pages');
     const score = correct.toLocaleString('en-US') + ' / 1,820';
-    const intro = readme.split('## ブラウザで試す')[0];
+    const intro = readme.split('## 1文字認識の評価')[1].split('### 1文字版の使い方')[0];
     assert.ok(
       intro
         .split('\n')

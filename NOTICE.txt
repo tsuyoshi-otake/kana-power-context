@@ -37,3 +37,8 @@ shipped inference models. See data/MOZC-LICENSE.txt and
 data/MOZC-DICTIONARY-NOTICE.txt. The raw dictionary is not bundled.
 The modular codebook idea is based on the MNIST example by Miles Cranmer.
 https://x.com/MilesCranmer/status/2137236204248764563
+
+The invariance analysis of the A4 preprocessing was inspired by
+Philip Mocz's Noether example for a centered MNIST classifier.
+https://github.com/pmocz/noether/blob/main/examples/mnist/tiny_mnist.py
+The local contrast mask and its Lean proof are specific to this project.
