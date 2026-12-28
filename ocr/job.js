@@ -45,7 +45,7 @@ export function recognize(image, options, events) {
     if (scheduled < rows.length) worker.postMessage({ type: 'line', index: scheduled++ });
   }
   function spawn() {
-    const worker = new Worker(new URL('./worker.js?v=5', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
     workers.push(worker);
     worker.onerror = () => fail('認識処理を開始できませんでした。ページを再読み込みしてください。');
     worker.onmessage = async ({ data }) => {
@@ -55,7 +55,15 @@ export function recognize(image, options, events) {
         fail(data.message);
         return;
       }
-      if (data.type === 'grid') {
+      if (data.type === 'font') {
+        try {
+          const files = await download();
+          if (!done)
+            worker.postMessage({ type: 'font', labels: files['data/KanjiDNN_v4_classes.json'] });
+        } catch {
+          fail('モデルを読み込めませんでした。接続を確認し、再認識してください。');
+        }
+      } else if (data.type === 'grid') {
         count = data.boxes.length;
         events.grid(data.boxes);
         try {

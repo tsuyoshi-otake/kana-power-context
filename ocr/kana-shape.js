@@ -5,7 +5,7 @@ const small = 'ゃゅょっャュョッ';
 const katakana = /^[ァ-ヺ]$/u;
 const palatal = /^[きぎしじちぢにひびぴみりキギシジチヂニヒビピミリ]$/u;
 
-export function kanaChoices(boxes, choices, plain) {
+export function kanaChoices(boxes, choices, plain, printed = false) {
   if (boxes.length < 2) return choices;
   const heights = boxes
     .filter((b) => !b.mark && b.height > b.width * 0.25)
@@ -20,7 +20,15 @@ export function kanaChoices(boxes, choices, plain) {
       return false;
     const left = boxes[i - 1];
     const center = (b.y + b.height / 2 - left.y) / left.height;
-    return center > 0.2 && center < 0.85 && hasKana(i - 1) && (i === boxes.length - 1 || hasKana(i + 1));
+    // A katakana loanword can end in a long vowel immediately before
+    // a hiragana particle or suffix. Require a run and a centred bar.
+    const ending = printed && i >= 2 && hasKana(i - 2) && /^[ぁ-ゖ。、]$/u.test(first[i + 1]);
+    return (
+      center > 0.2 &&
+      center < 0.85 &&
+      hasKana(i - 1) &&
+      (i === boxes.length - 1 || hasKana(i + 1) || ending)
+    );
   });
   return choices.map((list, i) => {
     const b = boxes[i];

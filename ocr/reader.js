@@ -2,11 +2,12 @@ import { openModels } from '../web/models.js';
 import { loadLineModels } from '../web/language.js?lines=1';
 import { loadVision, rank } from '../web/vision.js';
 import { normalize } from '../web/image.js';
-import { kanaChoices } from './kana-shape.js';
+import { kanaChoices } from './kana-shape.js?v=6';
 import { thinView } from './ink-views.js';
 import { voicedBase } from './dakuten.js';
+import { confirmPrint, preferInk } from './typeset.js';
 import { decodeLine } from './sequence.js';
-import { crop, originalBox } from './layout.js?v=5';
+import { crop, originalBox } from './layout.js?v=6';
 
 // On a short, predominantly kana sample, repeated evidence for one script
 // can disambiguate glyphs such as い and ハ. A single confident character
@@ -124,6 +125,7 @@ export async function createReader(read) {
     const mode = script(rows[0]?.[0] ?? { id: language.unknown });
     const shortKana = mode && rows.length <= 3 && rows.every((r) => script(r[0]) === mode);
     const choices = ranked.map((row, i) => {
+      if (page.pitch) row = preferInk(page, boxes[i], row, rows[i], symbols);
       const best = rows[i][0],
         other = rows[i].find((v) => v.id === row[0].id);
       if (
@@ -142,6 +144,7 @@ export async function createReader(read) {
           boxes,
           choices,
           rows.map((r) => letter(r[0])),
+          !!page.pitch,
         );
     return boxes.map((box, i) => ({
       ...originalBox(page, box),
@@ -149,7 +152,7 @@ export async function createReader(read) {
       ...(page.cellScores
         ? { scores: rows[i].map(({ id, score }) => ({ ch: letter({ id }), score })) }
         : {}),
-      choices: contextual[i],
+      choices: confirmPrint(box.font, contextual[i]),
     }));
   };
 }

@@ -1,8 +1,12 @@
-import { segment, originalBox } from './layout.js?v=5';
-import { createReader } from './reader.js?v=5';
+import { segment, originalBox } from './layout.js?v=6';
+import { createReader } from './reader.js?v=6';
 import { detectTables } from './grid.js';
 
 let page, read, grid, regions;
+function layoutReady() {
+  const boxes = page.lines.map((line) => line.map((box) => originalBox(page, box)));
+  postMessage({ type: 'layout', page, boxes }, [page.ink.buffer]);
+}
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === 'layout') {
@@ -19,9 +23,18 @@ self.onmessage = async ({ data }) => {
         if (options.mode === 'form')
           throw new Error('罫線で囲まれた表が見つかりません。用紙全体が写っているか確認してください。');
       }
-      const result = segment(pixels, width, height, options);
-      const boxes = result.lines.map((line) => line.map((box) => originalBox(result, box)));
-      postMessage({ type: 'layout', page: result, boxes }, [result.ink.buffer]);
+      page = segment(pixels, width, height, options);
+      if (page.pitch && typeof OffscreenCanvas !== 'undefined') postMessage({ type: 'font' });
+      else layoutReady();
+    } else if (data.type === 'font') {
+      try {
+        const { checkFont } = await import('./font-check.js');
+        checkFont(page, JSON.parse(new TextDecoder().decode(data.labels)));
+      } catch {
+        // Font rendering may be unavailable under browser privacy settings.
+        // The power-weight reader still works on the same image.
+      }
+      layoutReady();
     } else if (data.type === 'init' || data.type === 'forms') {
       page = data.page;
       read = await createReader(async (path) => {

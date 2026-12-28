@@ -1,4 +1,5 @@
 import { normalize } from '../web/image.js';
+import { fixedPitch, rejoinPrint } from './typeset.js';
 import { voicedBase } from './dakuten.js';
 import { preparePage } from './paper.js';
 
@@ -368,9 +369,11 @@ export function segment(rgba, w, h, options = {}) {
   const lines = bands(page)
     .map((row) => joinVoiced(page, characters(page, row, clamp(options.spacing ?? 1, 0.65, 1.4))))
     .filter((row) => row.length);
+  const pitch = (options.spacing ?? 1) === 1 ? fixedPitch(lines) : 0;
+  if (pitch) for (let i = 0; i < lines.length; i++) lines[i] = rejoinPrint(lines[i], pitch);
   const count = lines.reduce((n, line) => n + line.length, 0);
   if (count > 2500) throw new Error('検出数が2,500字を超えました。余白を除くか、画像を分けてください。');
-  return { ...page, lines, count };
+  return { ...page, lines, count, pitch };
 }
 
 export function crop(page, rect) {

@@ -62,7 +62,7 @@ test('all references and both unedited OCR outputs reproduce the comparison', as
       assert.deepEqual(sample.kana, sample.reference);
     } else {
       const exact = (k) => pages.filter((p) => measure(p.reference, p[k]).edits === 0).length;
-      assert.equal(exact('kana'), 1);
+      assert.equal(exact('kana'), 4);
       assert.equal(exact('yomitoku'), 5);
       assert.equal(summary.all.yomitokuBoxes, 1);
     }
@@ -78,4 +78,37 @@ test('README contains both full-width gallery PNGs', async () => {
     assert.equal(png.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
     assert.equal(png.readUInt32BE(16), 1600);
   }
+});
+
+test('printed checks use distinct full pages and preserve pre-correction and fresh scores', async () => {
+  const specs = await json('benchmarks/print-pages.json');
+  const initial = await json('results/ocr-print-initial.json');
+  const final = await json('results/ocr-print.json');
+  assert.equal(specs.length, 6);
+  assert.equal(initial.pages.length, 9);
+  assert.equal(final.pages.length, 12);
+  assert.equal(new Set(final.pages.map((p) => p.sha256)).size, 12);
+  let old = 0,
+    revised = 0,
+    fresh = 0;
+  for (const { id, lines, size } of specs) {
+    for (const px of size ? [size] : [39, 35, 32]) {
+      const p = final.pages.find((p) => p.id === id && p.size === px);
+      assert.match(p.sha256, /^[a-f0-9]{64}$/);
+      assert.deepEqual(measure(lines, p.kana), { characters: p.characters, edits: p.edits });
+      const before = initial.pages.find((q) => q.sha256 === p.sha256);
+      if (size) {
+        assert.equal(before, undefined);
+        fresh += p.characters;
+      } else {
+        assert.equal(before.id, p.id);
+        assert.equal(before.size, p.size);
+        assert.deepEqual(measure(lines, before.kana), { characters: p.characters, edits: before.edits });
+        old += before.edits;
+        revised += p.characters;
+      }
+    }
+  }
+  assert.deepEqual([old, revised, fresh], [2, 1236, 436]);
+  assert.ok(final.pages.every((p) => p.edits === 0));
 });
