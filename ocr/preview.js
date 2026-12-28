@@ -182,26 +182,4 @@ export function preview(onPick, onCrop, notify) {
   };
 }
 
-export async function picture(blob) {
-  if (!blob || !blob.type.startsWith('image/') || blob.type === 'image/svg+xml') throw new Error('形式');
-  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
-  try {
-    const factor = Math.min(
-      1,
-      2800 / Math.max(bitmap.width, bitmap.height),
-      Math.sqrt(6400000 / (bitmap.width * bitmap.height)),
-    );
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bitmap.width * factor);
-    canvas.height = Math.round(bitmap.height * factor);
-    if (canvas.width < 32 || canvas.height < 32) throw new Error('サイズ');
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    ctx.fillStyle = 'white';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    return canvas;
-  } finally {
-    bitmap.close();
-  }
-}
+export { picture } from './picture.js';

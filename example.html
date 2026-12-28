@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>日本語OCRの組み込み例</title>
+  <style>
+    body {
+      max-width: 44rem;
+      margin: 3rem auto;
+      padding: 0 1rem;
+      color: #192e2b;
+      font:
+        1rem/1.7 system-ui,
+        sans-serif;
+    }
+    h1 {
+      font-size: 1.5rem;
+    }
+    input,
+    select,
+    button {
+      font: inherit;
+      max-width: 100%;
+    }
+    select,
+    button {
+      padding: 0.3rem 0.6rem;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      background: #f2f6f4;
+      padding: 1rem;
+    }
+    #text {
+      font: inherit;
+    }
+    a {
+      color: #106759;
+    }
+  </style>
+  <h1>日本語OCRの組み込み例</h1>
+  <p>
+    画像はこのブラウザ内で処理します。1文字のときは、文字の周りを切り抜いた画像を選んでください。
+  </p>
+  <form>
+    <p>
+      <label
+        >種類
+        <select id="mode">
+          <option value="auto">文章・帳票を自動判定</option>
+          <option value="single">1文字</option>
+          <option value="text">横書き文</option>
+          <option value="form">罫線付き帳票</option>
+        </select>
+      </label>
+    </p>
+    <p>
+      <input
+        type="file"
+        id="file"
+        accept="image/png,image/jpeg,image/webp"
+        aria-label="画像ファイル"
+        required
+      />
+    </p>
+    <button type="submit">読み取る</button>
+    <button type="button" id="cancel" hidden>中止</button>
+  </form>
+  <pre id="text" role="status">画像を選んで「読み取る」を押してください。</pre>
+  <details>
+    <summary>結果をJSONで見る</summary>
+    <pre id="json"></pre>
+  </details>
+  <p><a href="LICENSE.txt">Apache 2.0</a> · <a href="NOTICE.txt">出典</a></p>
+  <script type="module">
+    import { recognize } from './kana.js';
+
+    const form = document.querySelector('form');
+    const text = document.querySelector('#text');
+    const json = document.querySelector('#json');
+    const cancel = document.querySelector('#cancel');
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      const file = document.querySelector('#file').files[0];
+      const mode = document.querySelector('#mode').value;
+      const controller = new AbortController();
+      cancel.onclick = () => controller.abort();
+      for (const field of form.elements) field.disabled = field !== cancel;
+      cancel.hidden = false;
+      text.textContent = '認識中…';
+      json.textContent = '';
+      try {
+        const result = await recognize(file, { mode, signal: controller.signal });
+        text.textContent = result.text;
+        json.textContent = JSON.stringify(result, null, 2);
+      } catch (error) {
+        text.textContent = error.name === 'AbortError' ? '中止しました。' : error.message;
+      } finally {
+        cancel.hidden = true;
+        for (const field of form.elements) field.disabled = false;
+      }
+    };
+  </script>
+</html>

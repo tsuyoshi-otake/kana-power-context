@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#f7f8f5" />
+    <meta
+      name="description"
+      content="日本語の1文字・横書き文・帳票をブラウザで認識。動くコード例と、Wasm・軽量モデル・TypeScript型定義をまとめたSDKを配布しています。"
+    />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>開発ガイド · Kana Power Context</title>
+    <link rel="icon" href="web/mark.svg" />
+    <link rel="stylesheet" href="sdk/guide.css" />
+    <script type="module" src="sdk/guide.js"></script>
+  </head>
+  <body>
+    <header>
+      <nav class="wrap" aria-label="メイン">
+        <a class="brand" href="./" aria-label="Kana Power Context"
+          ><img src="web/mark.svg" width="35" height="35" alt="" /><span
+            >Kana Power Context</span
+          ></a
+        >
+        <div class="links">
+          <a href="./">1文字認識</a><a href="a4.html">A4全文OCR</a
+          ><a aria-current="page" href="developer.html">開発ガイド</a
+          ><a href="https://github.com/tsuyoshi-otake/kana-power-context">GitHub ↗</a>
+        </div>
+      </nav>
+    </header>
+    <main class="wrap">
+      <section class="hero">
+        <div>
+          <p class="eyebrow">JavaScript / TypeScript</p>
+          <h1>Webアプリに<span>日本語OCRを組み込む</span></h1>
+          <p>
+            画像を渡すと、本文・文字の位置・表のデータが返ります。処理はブラウザ内で完結します。
+          </p>
+        </div>
+        <div class="get">
+          <button class="primary" id="download">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
+            >SDKをダウンロード
+          </button>
+          <p id="zipState" role="status">ZIP · 約3.30 MB · Wasmとモデルを同梱</p>
+        </div>
+      </section>
+      <section class="card" aria-labelledby="tryTitle">
+        <div class="toolbar">
+          <h2 id="tryTitle">見本や画像で試す</h2>
+          <div class="modes" role="group" aria-label="認識するもの">
+            <button data-mode="single" aria-pressed="true">1文字</button>
+            <button data-mode="text" aria-pressed="false">横書き文</button>
+            <button data-mode="form" aria-pressed="false">帳票</button>
+            <button data-mode="auto" aria-pressed="false">自動</button>
+          </div>
+        </div>
+        <div class="pair">
+          <div class="left">
+            <div class="row">
+              <h3>入力画像</h3>
+              <div class="row tools">
+                <button id="reset">見本に戻す</button><button id="open">画像を選ぶ</button>
+              </div>
+              <input type="file" accept="image/png,image/jpeg,image/webp" id="file" hidden />
+            </div>
+            <div id="image"><canvas aria-label="認識対象の見本"></canvas></div>
+          </div>
+          <div class="right">
+            <div class="row">
+              <h3>戻り値</h3>
+              <div class="row tools" role="group" aria-label="表示形式">
+                <button id="text" aria-pressed="true">本文</button
+                ><button id="json" aria-pressed="false">JSON</button
+                ><button id="csv" aria-pressed="false" hidden>CSV</button
+                ><button id="copyResult">コピー</button>
+              </div>
+            </div>
+            <pre id="result" aria-label="認識結果" tabindex="0"></pre>
+          </div>
+        </div>
+        <div class="row footline">
+          <p id="hint"></p>
+          <p id="state" role="status"></p>
+        </div>
+      </section>
+      <section aria-labelledby="useTitle" class="integration">
+        <h2 id="useTitle">組み込み方</h2>
+        <div class="setup">
+          <ol>
+            <li>
+              <strong>ZIPを展開する</strong>
+              <p><code>kana-ocr</code> フォルダを丸ごと、アプリの公開フォルダに置きます。</p>
+            </li>
+            <li>
+              <strong>認識関数を呼ぶ</strong>
+              <p>
+                画像ファイルか描画済みのCanvasを渡します。上の見本を切り替えるとコードも変わります。
+              </p>
+            </li>
+            <li>
+              <strong>ローカルで動かす</strong>
+              <p>
+                公開フォルダでHTTPサーバーを起動し、<code>/kana-ocr/example.html</code> を開きます。
+              </p>
+            </li>
+          </ol>
+          <div class="dark">
+            <div class="row">
+              <div class="row" role="group" aria-label="コード例">
+                <button id="js" aria-pressed="true">JavaScript</button
+                ><button id="html" aria-pressed="false">HTML全体</button>
+              </div>
+              <button id="copyCode">コピー</button>
+            </div>
+            <pre id="snippet" tabindex="0" aria-label="サンプルコード"></pre>
+          </div>
+        </div>
+        <div class="start">
+          <span>起動コマンドの例</span
+          ><code id="command">python -m http.server 8000 --bind 127.0.0.1</code
+          ><button id="copyCommand">コピー</button>
+        </div>
+      </section>
+      <div class="more">
+        <section>
+          <h2>実装のヒント</h2>
+          <p>
+            HTTPSまたはlocalhostで配信します。推論にはWeb WorkerとWebAssembly
+            SIMDを使います。サーバー側の推論処理やAPIキーは不要です。
+          </p>
+          <a href="example.html">最小サンプルを開く ↗</a>　<a
+            href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk#readme"
+            >API仕様・座標・エラー処理 ↗</a
+          >
+        </section>
+        <section>
+          <h2>商用利用OK</h2>
+          <p>
+            自作のコードと学習済み重みはApache License
+            2.0で提供しています。製品に同梱する場合はライセンスと帰属表示を残してください。
+          </p>
+          <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
+            >商用利用と再配布の条件 ↗</a
+          >
+        </section>
+      </div>
+    </main>
+    <footer class="wrap">
+      Kana Power Context
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context">GitHub ↗</a>
+    </footer>
+    <div hidden role="status" id="message"></div>
+  </body>
+</html>

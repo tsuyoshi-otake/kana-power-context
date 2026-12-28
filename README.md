@@ -8,6 +8,31 @@
 
 トップページは**1文字認識**です。漢字・ひらがな・カタカナを一括判定します。手書きかな1,820枚で、画像1枚なら **2.01 MB・96.43%**、前後の画像も使うPython版なら **2.80 MB・99.12%** でした。[評価条件と前後の正解文字を与えた場合の結果](#1文字認識の評価)
 
+## Webアプリに組み込む
+
+**[開発ガイドで試す・SDKをダウンロード ↗](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)**　·　[最小サンプル](https://tsuyoshi-otake.github.io/kana-power-context/example.html)　·　[API仕様とコピペ用HTML](sdk/README.md)　·　[TypeScript型定義](kana.d.ts)
+
+ZIP（約3.30 MB）を展開し、`kana-ocr/` フォルダをWebサーバーの公開ディレクトリに置きます。モデル・WebAssembly・型定義・実行例を同梱しています。HTTPSまたはlocalhostから開いてください。
+
+```js
+import { recognize } from './kana-ocr/kana.js';
+
+// file はファイル選択で取得した画像。描画済みのCanvasも渡せます。
+const result = await recognize(file);
+console.log(result.text);
+```
+
+| 読み取るもの | 呼び出し | 本文以外に取得できる情報 |
+|---|---|---|
+| 1文字の切り抜き | `recognize(file, { mode: 'single' })` | `candidates` に上位の文字候補 |
+| 横書き文 | `recognize(file, { mode: 'text' })` | `lines` に行ごとの文字と座標 |
+| 罫線付き帳票 | `recognize(file, { mode: 'form' })` | `blocks` にセル、`csv` にCSV、`checks` に金額の検算結果 |
+| 文章・帳票を自動判定 | `recognize(file)` | `kind` で `text` と `form` を区別 |
+
+**Wasmは何をする？**　[JavaScript](web/models.js) が64ビット整数のオーバーフローを使って重みを復元し、[畳み込みの処理](web/conv.c)をWebAssembly SIMDで実行します。647バイトの `web/conv.wasm` は計算用の部品です。アプリからは `kana.js` を呼ぶだけで使えます。APIキーや外部CDNは不要です。
+
+リポジトリからもNode.js 22以降で `npm run build:sdk` を実行すると、推論に必要なファイルとライセンス表示を含む `run/kana-ocr.zip` を作れます。学習・評価用データやPython環境は不要です。
+
 ## 印刷原稿の認識結果
 
 **印刷18枚・延べ2,395文字で文字誤り率0.00%**。最後に追加した3枚は、認識コードを固定した後に初めて読み取りました。

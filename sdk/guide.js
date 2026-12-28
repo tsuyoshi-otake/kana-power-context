@@ -1,0 +1,235 @@
+import { recognize } from '../kana.js';
+import { samplePage } from '../ocr/sample.js';
+import { formSample } from '../ocr/form-sample.js';
+import { drawSample } from '../web/samples.js';
+import { picture } from '../ocr/picture.js';
+import { archive } from './archive.js';
+import { assemble } from './files.js';
+
+const $ = (id) => document.getElementById(id);
+let mode = 'single',
+  output = 'text',
+  result,
+  controller,
+  source,
+  timer;
+const modes = [...document.querySelectorAll('[data-mode]')];
+const hints = {
+  single: '1文字だけを切り抜いた画像で試せます。JSONには上位の候補も含まれます。',
+  text: '横書きの行を上から順に読み、各文字の位置と候補を返します。',
+  form: '罫線で囲まれた表のセルを読み、タブ区切りの本文とCSVを返します。',
+  auto: '横書きの文章か罫線付き帳票かを自動判定します。1文字は専用モードで試してください。',
+};
+function choose(ids, id) {
+  for (const key of ids) $(key).setAttribute('aria-pressed', String(id === key));
+}
+function sample() {
+  if (mode === 'form') return formSample();
+  if (mode !== 'single') return samplePage();
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = 'white';
+  ctx.fillRect(0, 0, 320, 320);
+  drawSample(ctx, '山');
+  return canvas;
+}
+function display() {
+  $('csv').hidden = result?.kind !== 'form';
+  if (output === 'csv' && $('csv').hidden) output = 'text';
+  choose(['text', 'json', 'csv'], output);
+  $('copyResult').disabled = !result;
+  $('result').className =
+    output === 'text' && result?.kind === 'single'
+      ? 'glyph'
+      : output === 'text' && result?.kind !== 'form'
+        ? 'simple'
+        : '';
+  $('result').textContent = result
+    ? output === 'json'
+      ? JSON.stringify(result, null, 2)
+      : result[output]
+    : '';
+  $('result').scrollTo(0, 0);
+}
+async function run() {
+  controller?.abort();
+  const task = (controller = new AbortController());
+  const { signal } = task;
+  result = null;
+  display();
+  $('state').className = '';
+  $('state').textContent = '認識中…';
+  $('reset').hidden = !source;
+  $('image').replaceChildren();
+  $('hint').textContent = hints[mode];
+  try {
+    const image = source ? await picture(source, mode === 'single') : sample();
+    if (signal.aborted) return;
+    image.setAttribute('aria-label', source ? '選択した画像' : '認識する見本');
+    $('image').replaceChildren(image);
+    const data = await recognize(image, {
+      mode,
+      signal,
+      onProgress: (done, total) => {
+        if (!signal.aborted) $('state').textContent = '認識中 ' + done + ' / ' + total;
+      },
+    });
+    if (signal.aborted) return;
+    result = data;
+    display();
+    const info =
+      data.kind === 'text'
+        ? data.lines.length + '行'
+        : data.kind === 'single'
+          ? data.candidates.length + '候補'
+          : data.blocks.filter((b) => b.kind === 'table').length + '表';
+    $('state').textContent = '認識完了 · ' + info;
+  } catch (error) {
+    if (signal.aborted) return;
+    $('state').textContent = error.message;
+    $('state').className = 'error';
+  }
+}
+
+for (const button of modes)
+  button.onclick = () => {
+    mode = button.dataset.mode;
+    for (const tab of modes) tab.setAttribute('aria-pressed', String(tab === button));
+    renderCode();
+    run();
+  };
+$('open').onclick = () => $('file').click();
+$('file').onchange = ({ target }) => {
+  if (!target.files[0]) return;
+  source = target.files[0];
+  target.value = '';
+  run();
+};
+$('reset').onclick = () => {
+  source = null;
+  run();
+};
+for (const key of ['text', 'json', 'csv'])
+  $(key).onclick = () => {
+    output = key;
+    display();
+  };
+
+function renderCode() {
+  const args = mode === 'auto' ? '' : ", { mode: '" + mode + "' }";
+  const detail = {
+    single: 'console.log(result.candidates);',
+    text: 'console.log(result.lines);',
+    form: 'console.log(result.csv);',
+    auto: 'console.log(result.kind);',
+  }[mode];
+  const js = "import { recognize } from './kana-ocr/kana.js';";
+  const call = 'const result = await recognize(file' + args + ');';
+  const html = $('html').getAttribute('aria-pressed') === 'true';
+  const snippet = html
+    ? [
+        '<!doctype html>',
+        '<meta charset="utf-8">',
+        '<input id="file" type="file" accept="image/png,image/jpeg,image/webp">',
+        '<pre id="out"></pre>',
+        '<script type="module">',
+        '  ' + js,
+        "  const out = document.querySelector('#out');",
+        "  document.querySelector('#file').onchange = async ({ target }) => {",
+        '    const file = target.files[0];',
+        '    if (!file) return;',
+        '    target.disabled = true;',
+        "    out.textContent = '認識中…';",
+        '    try {',
+        '      ' + call,
+        '      out.textContent = result.text;',
+        '      ' + detail,
+        '    } catch (error) {',
+        '      out.textContent = error.message;',
+        '    } finally {',
+        '      target.disabled = false;',
+        '    }',
+        '  };',
+        '</script>',
+      ].join('\n')
+    : [
+        js,
+        '',
+        '// file は画像ファイルまたは Canvas',
+        call,
+        'console.log(result.text);',
+        detail,
+      ].join('\n');
+  const pre = $('snippet');
+  pre.replaceChildren();
+  for (const token of snippet.split(
+    /(\/\/[^\n]*|'[^'\n]*'|"[^"\n]*"|\b(?:import|from|const|await|async|if|try|catch|finally|return)\b)/g,
+  )) {
+    const span = document.createElement('span');
+    span.textContent = token;
+    span.className = token.startsWith('//')
+      ? 'note'
+      : /^['"]/.test(token)
+        ? 'str'
+        : /^[a-z]+$/.test(token)
+          ? 'key'
+          : '';
+    pre.append(span);
+  }
+  pre.scrollTo(0, 0);
+}
+for (const key of ['js', 'html'])
+  $(key).onclick = () => {
+    choose(['js', 'html'], key);
+    renderCode();
+  };
+for (const [button, id] of [
+  ['copyCode', 'snippet'],
+  ['copyResult', 'result'],
+  ['copyCommand', 'command'],
+]) {
+  $(button).onclick = async () => {
+    try {
+      await navigator.clipboard.writeText($(id).textContent);
+      $('message').textContent = 'コピーしました';
+    } catch {
+      const selection = getSelection();
+      selection.selectAllChildren($(id));
+      $('message').textContent = '選択した内容をコピーしてください';
+    }
+    clearTimeout(timer);
+    $('message').hidden = false;
+    timer = setTimeout(() => ($('message').hidden = true), 2300);
+  };
+}
+$('download').onclick = async () => {
+  const status = $('zipState');
+  $('download').disabled = true;
+  status.className = '';
+  status.textContent = 'ファイルを確認中…';
+  try {
+    const entries = await assemble(async (path) => {
+      const response = await fetch(new URL('../' + path, import.meta.url), { cache: 'no-cache' });
+      if (!response.ok) throw new Error(path + ' を取得できませんでした。');
+      return new Uint8Array(await response.arrayBuffer());
+    });
+    const file = archive(entries);
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(file);
+    link.download = 'kana-ocr.zip';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    status.textContent =
+      'ZIP · ' + (file.size / 1000000).toFixed(2) + ' MB · ' + entries.length + 'ファイル';
+  } catch (e) {
+    status.textContent = e.message;
+    status.className = 'error';
+  } finally {
+    $('download').disabled = false;
+  }
+};
+renderCode();
+run();

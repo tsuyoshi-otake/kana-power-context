@@ -14,7 +14,7 @@
     />
     <title>1文字認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="web/style.css?v=3" />
+    <link rel="stylesheet" href="web/style.css?v=4" />
     <script src="web/legacy.js"></script>
     <script type="module" src="web/app.js?v=3"></script>
   </head>
@@ -66,16 +66,18 @@
     <header>
       <nav class="wrap" aria-label="メイン">
         <div class="brand">
-          <img width="36" height="36" src="web/mark.svg" alt="" />Kana Power Context
+          <img width="36" height="36" src="web/mark.svg" alt="Kana Power Context" /><span aria-hidden="true">Kana Power Context</span>
         </div>
         <div class="navlinks">
-          <a href="a4.html">A4全文OCR</a><a id="how" href="#mechanism">仕組み</a>
+          <a href="a4.html">A4全文OCR</a><a href="developer.html">開発ガイド</a>
+          <a id="how" href="#mechanism">仕組み</a>
           <a
             class="repo"
+            aria-label="GitHub"
             href="https://github.com/tsuyoshi-otake/kana-power-context"
             target="_blank"
             rel="noopener noreferrer"
-            ><svg><use href="#gh" /></svg>GitHub<svg class="small"><use href="#ext" /></svg
+            ><svg><use href="#gh" /></svg><span>GitHub</span><svg class="small"><use href="#ext" /></svg
           ></a>
         </div>
       </nav>

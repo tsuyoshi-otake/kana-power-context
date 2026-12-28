@@ -1148,3 +1148,20 @@ footer {
     top: 0;
   }
 }
+@media (max-width: 560px) {
+  .navlinks {
+    gap: 13px;
+  }
+  .repo span,
+  .repo .small {
+    display: none;
+  }
+}
+@media (max-width: 465px) {
+  .brand span {
+    display: none;
+  }
+  .navlinks {
+    gap: 17px;
+  }
+}
