@@ -65,6 +65,7 @@ function results(list = []) {
   );
   choose(0);
   if (!list.length) {
+    $('size').textContent = '';
     $('timing').textContent = '';
     $('method').textContent = '入力待ち';
     $('contextHint').textContent = hint;
@@ -87,7 +88,10 @@ function schedule(wait = 0) {
   }, wait);
 }
 function init() {
+  clearTimeout(debounce);
+  ++task;
   worker?.terminate();
+  results();
   ready = false;
   status('モデル読込中', '');
   const fail = () => {
@@ -96,7 +100,9 @@ function init() {
     notify('モデルを読み込めません。最新版のブラウザで再試行してください。');
   };
   try {
-    worker = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+    const url = new URL('./worker.js', import.meta.url);
+    url.searchParams.set('model', $('model').value);
+    worker = new Worker(url, { type: 'module' });
   } catch {
     fail();
     return;
@@ -109,7 +115,7 @@ function init() {
     }
     if (d.status === 'ready') {
       ready = true;
-      status('モデル準備完了');
+      status('準備完了');
       schedule();
       return;
     }
@@ -123,6 +129,8 @@ function init() {
     const clean = (list) => list.filter((x) => x !== 'REJECT');
     results(clean(d.ranked));
     $('method').textContent = context ? '文脈で補正' : '画像のみ';
+    const compact = $('model').value === 'compact';
+    $('size').textContent = (compact ? (context ? '3.02' : '2.01') : context ? '5.27' : '3.36') + ' MB';
     $('timing').textContent = d.ms + ' ms';
     const before = clean(d.plain)[0];
     $('contextHint').textContent = d.warning
@@ -138,6 +146,8 @@ function init() {
   };
 }
 $('retry').onclick = init;
+$('model').onchange = init;
+if (new URL(location.href).searchParams.get('model') === 'full') $('model').value = 'full';
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(picked);

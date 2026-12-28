@@ -12,7 +12,13 @@ def slot_table(wrap=True):
 
 class LM:
     def __init__(self, wrap=True, file="models/language.npz"):
-        d = np.load(file)
+        with np.load(file) as archive:
+            if "delta" in archive:
+                from compact import unpack_lm
+
+                d = unpack_lm(archive)
+            else:
+                d = dict(archive)
         q = d["q"]
         g = d["g"]
         blocks = d["block"]

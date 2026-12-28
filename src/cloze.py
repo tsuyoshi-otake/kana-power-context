@@ -111,8 +111,8 @@ def fit():
 
 
 class Cloze:
-    def __init__(self, wrap=True):
-        with np.load("models/cloze.npz") as d:
+    def __init__(self, wrap=True, folder=Path("models")):
+        with np.load(folder / "cloze.npz") as d:
 
             def W(k, sz):
                 return torch.tensor(decode(d[k + "q"], d[k + "g"], d[k + "s"], sz, k))

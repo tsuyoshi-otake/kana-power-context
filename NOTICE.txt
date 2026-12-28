@@ -6,6 +6,8 @@ See LICENSE.txt. Original revision b95bf7365a99d77a111cd068b9a3373e94ec7bfe
 at https://huggingface.co/gaiseras/kanjiDNN
 Modifications include substituting modular-power codes, gains and scales
 for weights and replacing the output projection with an ASCII readout.
+models/compact/power_ascii.npz further reduces the number of residual
+seed banks for convolutional and hidden weights and uses ZIP compression.
 The label list is unchanged. No endorsement is implied.
 KanjiDNN v4 training credits include KanjiVG by Ulrich Apel
 (https://kanjivg.tagaini.net/) and the ETL Character Database by the

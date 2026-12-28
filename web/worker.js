@@ -1,4 +1,4 @@
-import { openModels } from './models.js';
+import { openModels } from './models.js?v=2';
 import { loadVision, rank } from './vision.js';
 import { loadLanguage } from './language.js';
 
@@ -9,7 +9,10 @@ const simplify = (candidates) => candidates.slice(0, 5).map(({ id }) => labels[i
 
 async function init() {
   try {
-    models = await openModels();
+    models = await openModels(
+      undefined,
+      new URL(self.location.href).searchParams.get('model') === 'compact',
+    );
     labels = models.labels;
     vision = await loadVision(models);
     postMessage({ status: 'ready' });

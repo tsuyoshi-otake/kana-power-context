@@ -28,9 +28,9 @@ def freeze(tag, banks=10):
     np.savez("models/" + tag + ".npz", **d)
 
 
-def restore(tag):
+def restore(tag, folder=Path("models")):
     m = net().eval()
-    with np.load("models/" + tag + ".npz") as d:
+    with np.load(folder / (tag + ".npz")) as d:
         for i, a in enumerate(m):
             if not isinstance(a, nn.Sequential):
                 continue

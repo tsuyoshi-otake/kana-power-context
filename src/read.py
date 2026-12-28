@@ -6,7 +6,7 @@ from pathlib import Path
 from PIL import Image
 import torch
 from aux_cache import model_pair, pair_response
-from visual import main_head, make_session, load_model, logits, project
+from visual import make_session, load_model, logits, project
 from dataset import labels, sample32, preprocess
 from score import merge, candidates
 from textfit import START, END, codes
@@ -28,14 +28,13 @@ def load_input(p):
 
 
 class Recognizer:
-    def __init__(self, tag="fold5", asm=False, threads=4):
+    def __init__(self, tag="fold5", asm=False, threads=4, folder=Path("models"), aux_folder=None):
         torch.set_num_threads(threads)
-        self.sess = make_session(
-            load_model("models/power_ascii.npz", "asm" if asm else "numpy"), threads
-        )
-        self.aux = model_pair(tag)
+        path = Path(folder) / "power_ascii.npz"
+        self.sess = make_session(load_model(path, "asm" if asm else "numpy"), threads)
+        self.aux = model_pair(tag, aux_folder or Path(folder))
         self.asm = asm
-        self.q = np.load("models/power_ascii.npz")["readout"]
+        self.q = np.load(path)["readout"]
 
     def scores(self, images, balanced=False):
         feat = logits(self.sess, images)
@@ -44,7 +43,7 @@ class Recognizer:
 
             base = np.stack([-score(self.q, t) for t in feat]).astype("f")
         else:
-            base = feat @ main_head().astype("f").T
+            base = feat @ project(self.q)[:6541].astype("f").T
         x = np.stack(list(map(sample32, images)))
         correction = pair_response(self.aux, x).mean(0)
         return merge(base, correction, *((0.125, 1.0, 0.0, 3.5) if balanced else PARAM))
@@ -75,6 +74,11 @@ def translate(row):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("images", nargs="+", help="one dark character on a light background per file")
+    weights = ap.add_mutually_exclusive_group()
+    weights.add_argument("--model-dir", type=Path, help="custom inference model directory")
+    weights.add_argument(
+        "--compact", action="store_true", help="use the smaller weights in models/compact"
+    )
     ap.add_argument("--left", default=None)
     ap.add_argument("--right", default=None)
     ap.add_argument("--asm", action="store_true", help="Linux x86-64 with AVX, make first")
@@ -95,18 +99,19 @@ def main():
     if args.center and n != 9:
         ap.error("--center needs 9 images")
     a = np.stack([load_input(p) for p in args.images])
-    c, v = candidates(Recognizer(asm=args.asm).scores(a, args.balanced), 48)
+    folder = args.model_dir or (Path("models/compact") if args.compact else Path("models"))
+    c, v = candidates(Recognizer(asm=args.asm, folder=folder).scores(a, args.balanced), 48)
     print("画像のみ", translate(c[:, 0]))
     if n == 1 and not contextual:
         print("上位候補", " ".join(labels[j] for j in c[0, :5]))
         return
     wrap = not args.big_context
-    lm = LM(wrap)
-    cl = Cloze(wrap)
+    lm = LM(wrap, folder / "language.npz")
+    cl = Cloze(wrap, folder)
     if contextual:
         left = ([START] * 4 + codes(args.left or "").tolist())[-4:]
         right = (codes(args.right or "").tolist() + [END] * 4)[:4]
-        r = given(c, v, np.array([left + right]), lm, cl, LongCloze(wrap))
+        r = given(c, v, np.array([left + right]), lm, cl, LongCloze(wrap, folder))
         print("前後の文字を使用", " ".join(labels[i] for i in c[0, np.argsort(-r[0])[:5]]))
     elif args.center:
         r = window(c[None], v[None], lm, cl)

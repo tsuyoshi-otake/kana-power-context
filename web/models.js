@@ -15,15 +15,15 @@ export async function fetchBytes(path) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-export async function openModels(read = fetchBytes) {
+export async function openModels(read = fetchBytes, compact = false) {
   const json = async (path) => JSON.parse(new TextDecoder().decode(await read(path)));
   const [manifest, labels] = await Promise.all([
-    json('web/manifest.json'),
+    json(compact ? 'web/compact.json' : 'web/manifest.json'),
     json('data/KanjiDNN_v4_classes.json'),
   ]);
   if (labels.length !== 6541 || labels[6540] !== 'REJECT') throw new Error('クラス表を確認できません');
   async function load(name) {
-    const raw = await read('models/' + name + '.npz');
+    const raw = await read((compact ? 'models/compact/' : 'models/') + name + '.npz');
     const meta = manifest[name];
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
     const sha = Array.from(digest, (x) => x.toString(16).padStart(2, '0')).join('');
@@ -43,6 +43,13 @@ export async function openModels(read = fetchBytes) {
         else throw new Error('Unsupported dtype ' + type);
       }),
     );
+    if (meta.biases) {
+      for (const [key, [start, size]] of Object.entries(meta.biases)) {
+        out[key] = new Float32Array(out.graph.slice(start, start + size).buffer);
+      }
+      delete out.graph;
+    }
+    if (out.delta) return unpackLanguage(out);
     return out;
   }
   return { labels, load, read };
@@ -98,4 +105,35 @@ export function project(x, codes, n) {
     }
   }
   return out.subarray(0, n);
+}
+
+// Restore the sparse trigram index. Group IDs can exceed 32 bits.
+function unpackLanguage({ delta, ids, values, g }) {
+  function integers(bytes) {
+    const result = [];
+    let value = 0,
+      power = 1;
+    for (const b of bytes) {
+      value += (b & 127) * power;
+      if (b < 128) {
+        result.push(value);
+        value = 0;
+        power = 1;
+      } else power *= 128;
+    }
+    if (power !== 1) throw new Error('Incomplete language index');
+    return result;
+  }
+  const rows = integers(ids);
+  let key = 0;
+  const block = Float64Array.from(integers(delta), (v) => (key += v));
+  if (block.length !== rows.length) throw new Error('Invalid language index');
+  const amp = new Uint8Array(rows.length),
+    q = new Uint8Array(rows.length * 8);
+  for (let j = 0; j < rows.length; j++) {
+    const offset = rows[j] * 9;
+    amp[j] = values[offset];
+    q.set(values.subarray(offset + 1, offset + 9), j * 8);
+  }
+  return { block, amp, q, g };
 }

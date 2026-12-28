@@ -8,14 +8,14 @@ from importlib import reload
 import visual as v
 
 
-def model_pair(variant):
+def model_pair(variant, folder=Path("models")):
     # For each image both feature paths are active. No script or correct class is an input.
     import net
 
     keep = (v.net, v.fixed, net.net, net.fixed)
-    m1, q1 = restore(variant)
+    m1, q1 = restore(variant, folder)
     second.install()
-    m2, q2 = restore("hi_" + (variant[4:] if variant.startswith("fold") else "base"))
+    m2, q2 = restore("hi_" + (variant[4:] if variant.startswith("fold") else "base"), folder)
     v.net, v.fixed, net.net, net.fixed = keep
     return (m1, q1), (m2, q2)
 

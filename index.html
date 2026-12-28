@@ -14,8 +14,8 @@
     />
     <title>手書き文字認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="web/style.css" />
-    <script type="module" src="web/app.js"></script>
+    <link rel="stylesheet" href="web/style.css?v=2" />
+    <script type="module" src="web/app.js?v=2"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -85,8 +85,15 @@
           <h1 id="title">手書き文字認識</h1>
           <p>漢字・ひらがな・カタカナを、1文字ずつ認識します。</p>
         </div>
-        <div class="status" id="status" role="status">
-          <i></i><span id="statusText">モデルを読み込み中</span><button id="retry" hidden>再試行</button>
+        <div class="modelControls">
+          <div class="status" id="status" role="status">
+            <i></i><span id="statusText">モデルを読み込み中</span
+            ><button id="retry" hidden>再試行</button>
+          </div>
+          <select id="model" aria-label="モデル選択">
+            <option value="compact">軽量版</option>
+            <option value="full">標準版</option>
+          </select>
         </div>
       </section>
       <noscript>このデモにはJavaScriptとWebAssemblyが必要です。</noscript>
@@ -200,7 +207,9 @@
           </div>
           <div class="labelRow">
             <h3>候補一覧</h3>
-            <span id="timing"></span>
+            <div class="metrics">
+              <span id="size" title="使用するモデルファイルの合計サイズ"></span><span id="timing"></span>
+            </div>
           </div>
           <div id="choices" role="group" aria-label="上位5候補から選択"></div>
           <div class="context">

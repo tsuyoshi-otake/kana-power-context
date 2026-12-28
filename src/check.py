@@ -63,8 +63,28 @@ def audit(asm):
         for run in ["original", "image", "joint", "given", "joint_unwrapped"]:
             for s, r in [("hiragana", rows[:920]), ("katakana", rows[920:])]:
                 assert sum(t[run] == t["truth"] for t in r) == stat[run][s]["correct"]
+    folder = Path("models/compact")
+    small = Recognizer(folder=folder).scores(x)
+    assert small.shape == (3, 6541) and np.isfinite(small).all()
+    if asm:
+        np.testing.assert_allclose(
+            small, Recognizer(folder=folder, asm=True).scores(x), rtol=2e-5, atol=2e-5
+        )
+    compact = list(csv.DictReader(open("results/compact_cv.csv", encoding="utf-8-sig")))
+    full = list(csv.DictReader(open("results/long_cv.csv", encoding="utf-8-sig")))
+    assert len(compact) == len(full) == 1820
+    for a, b in zip(compact, full, strict=True):
+        assert all(a[k] == b[k] for k in ("ID", "fold", "truth", "sentence_ID", "center_index"))
+    for key, h, k in [("image", 912, 843), ("joint", 917, 887), ("given", 918, 891)]:
+        assert [
+            sum(v[key] == v["truth"] for v in subset) for subset in (compact[:920], compact[920:])
+        ] == [h, k]
+    from compact import varints, unvarints
+
+    test_values = np.array([0, 1, 127, 128, 16384, 1 << 36])
+    np.testing.assert_array_equal(unvarints(varints(test_values)), test_values)
     print(
-        "OK: 2560 exact integer powers, 6541 scores, exhaustive path check, two 1820-image reports. asm",
+        "OK: 2560 exact integer powers, 6541 scores, exhaustive path check, three 1820-image reports. asm",
         asm,
     )
 

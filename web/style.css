@@ -815,7 +815,7 @@ footer {
   .intro p {
     font-size: 12px;
   }
-  .status {
+  .modelControls {
     position: absolute;
     top: 9px;
     right: 3px;
@@ -954,5 +954,49 @@ footer {
   }
   .panel {
     padding: 12px;
+  }
+}
+
+.modelControls,
+.metrics {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+#model {
+  color: var(--green);
+  background: white;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid #cbd7d2;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 7px 9px;
+}
+#size {
+  font:
+    12px ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  color: var(--muted);
+}
+.metrics {
+  gap: 10px;
+}
+#size:not(:empty) {
+  padding-right: 10px;
+  border-right: 1px solid var(--line);
+}
+@media (max-width: 780px) {
+  .modelControls {
+    top: 0;
+  }
+  .status span {
+    display: none;
+  }
+  #model {
+    font-size: 12px;
+    padding: 5px;
   }
 }
