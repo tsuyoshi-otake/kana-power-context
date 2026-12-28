@@ -8,3 +8,10 @@ clean:
 
 fit.so: src/fit.c
 	$(CC) -O3 -ffp-contract=off -fPIC -shared $< -o $@
+ZIG ?= zig
+.PHONY: web
+web: web/conv.wasm web/manifest.json
+web/conv.wasm: web/conv.c
+	$(ZIG) cc -target wasm32-freestanding -O3 -msimd128 -fno-builtin -nostdlib -Wl,--no-entry -Wl,--export-memory -Wl,--export=__heap_base -Wl,--initial-memory=25165824 -Wl,--strip-all -o $@ $<
+web/manifest.json: src/web_manifest.py models/power_ascii.npz models/fold5.npz models/hi_5.npz models/language.npz models/cloze.npz models/long.npz
+	python src/web_manifest.py

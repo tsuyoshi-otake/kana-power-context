@@ -1,0 +1,101 @@
+// One byte indexes the signed low 64 bits of eleven through twenty powers.
+// Convert to a floating point weight only after the integer truncation.
+export const table = new Float64Array(2560);
+for (let i = 0; i < 256; i++) {
+  for (let j = 0; j < 10; j++) {
+    table[10 * i + j] = Number(BigInt.asIntN(64, BigInt(i) ** BigInt(11 + j))) / 2 ** 63;
+  }
+}
+const ftable = new Float32Array(table);
+const f = Math.fround;
+
+export async function fetchBytes(path) {
+  const response = await fetch(new URL('../' + path, import.meta.url));
+  if (!response.ok) throw new Error(path + ' (HTTP ' + response.status + ')');
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+export async function openModels(read = fetchBytes) {
+  const json = async (path) => JSON.parse(new TextDecoder().decode(await read(path)));
+  const [manifest, labels] = await Promise.all([
+    json('web/manifest.json'),
+    json('data/KanjiDNN_v4_classes.json'),
+  ]);
+  if (labels.length !== 6541 || labels[6540] !== 'REJECT') throw new Error('クラス表を確認できません');
+  async function load(name) {
+    const raw = await read('models/' + name + '.npz');
+    const meta = manifest[name];
+    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
+    const sha = Array.from(digest, (x) => x.toString(16).padStart(2, '0')).join('');
+    if (sha !== meta.sha256) throw new Error(name + ' のチェックサムが一致しません');
+    const out = Object.create(null);
+    await Promise.all(
+      Object.entries(meta.arrays).map(async ([key, [offset, length, header, type]]) => {
+        let bytes = new Uint8Array(raw.buffer, raw.byteOffset + offset, length);
+        if (header) {
+          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+          bytes = new Uint8Array(await new Response(stream).arrayBuffer(), header);
+        }
+        if (type === '|u1') out[key] = bytes;
+        else if (type === '<f4') out[key] = new Float32Array(bytes.slice().buffer);
+        else if (type === '<i8')
+          out[key] = Float64Array.from(new BigInt64Array(bytes.slice().buffer), Number);
+        else throw new Error('Unsupported dtype ' + type);
+      }),
+    );
+    return out;
+  }
+  return { labels, load, read };
+}
+
+// Stored by bank, group of 10 output channels, input coordinate. The last
+// group can contain padding. Match the float32 multiply-add steps in power.py.
+export function decode(model, key, base = false) {
+  const codes = model[key + (base ? '.weight.seed' : 'q')];
+  const gains = model[key + (base ? '.weight.gain' : 'g')];
+  const scale = model[key + (base ? '.weight.scale' : 's')];
+  const rows = scale.length,
+    stride = codes.length / gains.length;
+  const cols = stride / Math.ceil(rows / 10);
+  if (!Number.isInteger(cols)) throw new Error('Invalid shape ' + key);
+  const w = new Float32Array(rows * cols);
+  for (let bank = 0; bank < gains.length; bank++) {
+    const gain = gains[bank];
+    for (let i = 0; i < rows; i += 10) {
+      const count = Math.min(rows - i, 10);
+      const start = bank * stride + (i / 10) * cols;
+      for (let j = 0; j < cols; j++) {
+        const t = codes[start + j] * 10;
+        for (let k = 0, p = i * cols + j; k < count; k++, p += cols) w[p] += f(ftable[t + k] * gain);
+      }
+    }
+  }
+  for (let i = 0, p = 0; i < rows; i++) for (let j = 0; j < cols; j++, p++) w[p] *= scale[i];
+  return { w, rows, cols, bias: model[key + (base ? '.bias' : 'b')] };
+}
+
+export function linear(x, layer, activation) {
+  const { w, rows, cols, bias } = layer;
+  if (cols !== x.length) throw new Error('Invalid dense input');
+  const out = new Float32Array(rows);
+  for (let i = 0, k = 0; i < rows; i++) {
+    let a = bias[i];
+    for (let j = 0; j < cols; j++) a += x[j] * w[k++];
+    out[i] = activation ? activation(a) : a;
+  }
+  return out;
+}
+
+// The main output projection stays in its 503,040-byte ASCII representation.
+// Accumulate all ten output scores directly, including the sign convention.
+export function project(x, codes, n) {
+  if (codes.length !== Math.ceil(n / 10) * x.length) throw new Error('Invalid readout');
+  const out = new Float64Array(Math.ceil(n / 10) * 10);
+  for (let i = 0, p = 0; i < n; i += 10) {
+    for (let j = 0; j < x.length; j++) {
+      const start = codes[p++] * 10;
+      for (let k = 0; k < 10; k++) out[i + k] -= x[j] * table[start + k];
+    }
+  }
+  return out.subarray(0, n);
+}
