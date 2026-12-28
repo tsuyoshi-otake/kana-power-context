@@ -10,7 +10,9 @@
 
 ## Webアプリに組み込む
 
-**[開発ガイドで試す・SDKをダウンロード ↗](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)**　·　[最小サンプル](https://tsuyoshi-otake.github.io/kana-power-context/example.html)　·　[API仕様とコピペ用HTML](sdk/README.md)　·　[TypeScript型定義](kana.d.ts)
+**[SDK v0.1.0をダウンロード（ZIP・3.30 MB）](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.1.0/kana-ocr.zip)**　·　[リリースノートとSHA-256](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.1.0)
+
+**[開発ガイドで試す ↗](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)**　·　[最小サンプル](https://tsuyoshi-otake.github.io/kana-power-context/example.html)　·　[API仕様とコピペ用HTML](sdk/README.md)　·　[TypeScript型定義](kana.d.ts)
 
 ZIP（約3.30 MB）を展開し、`kana-ocr/` フォルダをWebサーバーの公開ディレクトリに置きます。モデル・WebAssembly・型定義・実行例を同梱しています。HTTPSまたはlocalhostから開いてください。
 
