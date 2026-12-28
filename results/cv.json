@@ -1,0 +1,122 @@
+{
+  "image": {
+    "hiragana": {
+      "n": 920,
+      "correct": 912,
+      "top": 0.991304347826087
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 838,
+      "top": 0.9311111111111111
+    }
+  },
+  "predicted_trigram": {
+    "hiragana": {
+      "n": 920,
+      "correct": 919,
+      "top": 0.9989130434782608
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 882,
+      "top": 0.98
+    }
+  },
+  "given_trigram": {
+    "hiragana": {
+      "n": 920,
+      "correct": 919,
+      "top": 0.9989130434782608
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 884,
+      "top": 0.9822222222222222
+    }
+  },
+  "predicted": {
+    "hiragana": {
+      "n": 920,
+      "correct": 918,
+      "top": 0.9978260869565218
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 885,
+      "top": 0.9833333333333333
+    }
+  },
+  "given": {
+    "hiragana": {
+      "n": 920,
+      "correct": 919,
+      "top": 0.9989130434782608
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 889,
+      "top": 0.9877777777777778
+    }
+  },
+  "predicted5": {
+    "hiragana": {
+      "n": 920,
+      "correct": 920,
+      "top": 1.0
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 896,
+      "top": 0.9955555555555555
+    }
+  },
+  "original": {
+    "hiragana": {
+      "n": 920,
+      "correct": 732,
+      "top": 0.7956521739130434
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 494,
+      "top": 0.5488888888888889
+    }
+  },
+  "predicted_unwrapped": {
+    "hiragana": {
+      "n": 920,
+      "correct": 911,
+      "top": 0.9902173913043478
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 836,
+      "top": 0.9288888888888889
+    }
+  },
+  "given_unwrapped": {
+    "hiragana": {
+      "n": 920,
+      "correct": 913,
+      "top": 0.9923913043478261
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 846,
+      "top": 0.94
+    }
+  },
+  "predicted_trigram_unwrapped": {
+    "hiragana": {
+      "n": 920,
+      "correct": 917,
+      "top": 0.9967391304347826
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 869,
+      "top": 0.9655555555555555
+    }
+  }
+}

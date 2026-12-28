@@ -1,0 +1,17 @@
+{
+  "runs": 19328,
+  "positions": 101533,
+  "distinct_images": 1756,
+  "hiragana": {
+    "classes": 46,
+    "n": 89427,
+    "image": 89101,
+    "joint": 89252
+  },
+  "katakana": {
+    "classes": 44,
+    "n": 12106,
+    "image": 11389,
+    "joint": 11788
+  }
+}

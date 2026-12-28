@@ -1,0 +1,98 @@
+{
+  "original": {
+    "hiragana": {
+      "n": 920,
+      "correct": 732,
+      "top": 0.7956521739130434
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 494,
+      "top": 0.5488888888888889
+    }
+  },
+  "image": {
+    "hiragana": {
+      "n": 920,
+      "correct": 912,
+      "top": 0.991304347826087
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 838,
+      "top": 0.9311111111111111
+    }
+  },
+  "viterbi": {
+    "hiragana": {
+      "n": 920,
+      "correct": 919,
+      "top": 0.9989130434782608
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 882,
+      "top": 0.98
+    }
+  },
+  "joint": {
+    "hiragana": {
+      "n": 920,
+      "correct": 919,
+      "top": 0.9989130434782608
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 886,
+      "top": 0.9844444444444445
+    }
+  },
+  "given": {
+    "hiragana": {
+      "n": 920,
+      "correct": 919,
+      "top": 0.9989130434782608
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 888,
+      "top": 0.9866666666666667
+    }
+  },
+  "joint_top5": {
+    "hiragana": {
+      "n": 920,
+      "correct": 920,
+      "top": 1.0
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 897,
+      "top": 0.9966666666666667
+    }
+  },
+  "joint_unwrapped": {
+    "hiragana": {
+      "n": 920,
+      "correct": 911,
+      "top": 0.9902173913043478
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 836,
+      "top": 0.9288888888888889
+    }
+  },
+  "given_unwrapped": {
+    "hiragana": {
+      "n": 920,
+      "correct": 915,
+      "top": 0.9945652173913043
+    },
+    "katakana": {
+      "n": 900,
+      "correct": 866,
+      "top": 0.9622222222222222
+    }
+  }
+}

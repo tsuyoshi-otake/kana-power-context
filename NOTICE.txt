@@ -1,0 +1,37 @@
+Japanese power-weight kana experiments, 2026-12-28
+
+The bundled models/power_ascii.npz is an independent modification of
+KanjiDNN_v4.onnx by gaiseras (Andreas Gaiser), licensed under Apache 2.0.
+See LICENSE.txt. Original revision b95bf7365a99d77a111cd068b9a3373e94ec7bfe
+at https://huggingface.co/gaiseras/kanjiDNN
+Modifications include substituting modular-power codes, gains and scales
+for weights and replacing the output projection with an ASCII readout.
+The label list is unchanged. No endorsement is implied.
+KanjiDNN v4 training credits include KanjiVG by Ulrich Apel
+(https://kanjivg.tagaini.net/) and the ETL Character Database by the
+Electrotechnical Laboratory and the Japanese Technical Committee for
+Optical Character Recognition, 1973-1984.
+
+Visual datasets used, not redistributed:
+Brenden Lake et al., Omniglot, https://github.com/brendenlake/omniglot
+Matheus Inoue, https://github.com/inoueMashuu/hiragana-dataset
+JustANormalTinkerer, https://huggingface.co/datasets/JustANormalTinkerer/real-handwritten-kana
+Orzelius, https://github.com/Orzelius/7500-unique-kana-images
+Hiroyuki Komatsu, https://github.com/hiroyuki-komatsu/tomoe_data
+Yomogi, https://github.com/satsuyako/YomogiFont
+Noto CJK, https://github.com/notofonts/noto-cjk
+Klee One, BIZ UD Gothic, Zen Kurenaido, Hina Mincho, Zen Maru Gothic,
+https://github.com/google/fonts/tree/main/ofl
+
+Language model and position manifests:
+Japanese text by Tatoeba contributors, https://tatoeba.org/en/downloads
+CC BY 2.0 FR, https://creativecommons.org/licenses/by/2.0/fr/
+See data/TATOEBA-AUTHORS.txt for contributor credits and the per-example
+CSV files for sentence IDs. Modifications include deduplication, conversion to
+character codes and short test windows, modeling character co-occurrences
+and fitting language predictors. The original sentence dump is not bundled.
+The optional dictionary experiment uses Google Mozc, not needed by the
+shipped inference models. See data/MOZC-LICENSE.txt and
+data/MOZC-DICTIONARY-NOTICE.txt. The raw dictionary is not bundled.
+The modular codebook idea is based on the MNIST example by Miles Cranmer.
+https://x.com/MilesCranmer/status/2137236204248764563
