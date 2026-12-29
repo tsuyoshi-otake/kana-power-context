@@ -106,6 +106,12 @@ function start(canvas, label) {
   if (label !== '入力画像') $('format').value = 'auto';
   syncOptions();
   name = label;
+  for (const [id, source] of [
+    ['sample', '見本・A4'],
+    ['memoSample', memoLabel],
+    ['formSample', '見本・帳票'],
+  ])
+    $(id).setAttribute('aria-pressed', String(source === name));
   $('memoHint').hidden = name !== memoLabel;
   $('memoHint').open = false;
   original = canvas;

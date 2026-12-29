@@ -1,6 +1,6 @@
 # 手書き原稿版と JaWildText の実測結果
 
-**手書き原稿版 v0.8.0 は展開後2,579,486バイトで、JaWildText の全文スコアは0.6872です。** 前版より0.0071向上し、YomiToku 0.16.2 の論文値との差は0.2197です。2026年12月29日に評価しました。
+**手書き原稿版のJaWildText全文スコアは0.6872です。** 2026年12月29日に全1,065枚を評価しました。v0.8.1は下表のv0.8.0と同じ認識器を使います。SDKは同梱の説明書を更新して展開後2,579,662バイトです。
 
 | 対象 | 枚数 | A4 v0.5.0 | 手書き v0.6.0 | 手書き v0.7.0 | 手書き v0.8.0 | YomiToku 論文値 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -19,7 +19,7 @@
 
 比較先は [Stockmark-OCR 論文の表7](https://arxiv.org/abs/2612.12515) です。YomiTokuは今回再実行していません。課題と指標はそろえていますが、画像の前処理、実行環境や実装バージョンに差があり得ます。JaWildText の他の2課題や、単文字の認識率には拡張できない結果です。
 
-[縦書きの合成見本](https://tsuyoshi-otake.github.io/kana-power-context/hand.html#vertical) · [自分の原稿で試す](https://tsuyoshi-otake.github.io/kana-power-context/hand.html) · [v0.8.0 のSDK](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0)
+[縦書きの合成見本](https://tsuyoshi-otake.github.io/kana-power-context/hand.html#vertical) · [自分の原稿で試す](https://tsuyoshi-otake.github.io/kana-power-context/hand.html) · [手書き原稿版のSDK](https://github.com/tsuyoshi-otake/kana-power-context/releases/latest)
 
 ## 評価条件
 
@@ -83,10 +83,10 @@ F1は全画像の対応組数の2倍を正解と予測の行数の合計で割�
 | 5個のKPCモデル | 1,888,618 |
 | カタカナ語・漢字の組み合わせ（terms.bin） | 273,151 |
 | 推論コードと英数字・位置推定モデル（reader.mjs） | 348,567 |
-| Wasm、文字表、デモ、型定義、ライセンスなど | 69,150 |
-| **SDK 21ファイルの合計** | **2,579,486** |
+| Wasm、文字表、デモ、型定義、ライセンスなど | 69,326 |
+| **SDK 21ファイルの合計** | **2,579,662** |
 
-重みは1バイトのコードを11〜20乗し、下位64ビットを符号付き整数として読み取って復元します。復号前のバイナリは英数字が98,080バイト、位置推定器が113,680バイトです。表では埋め込み先のJavaScriptファイルに含めています。今回の目標は展開後4 MB以内です。従来の3 MBのビルド検査も通過しました。実行時のメモリや評価コーパスは含みません。
+重みは1バイトのコードを11〜20乗し、下位64ビットを符号付き整数として読み取って復元します。復号前のバイナリは英数字が98,080バイト、位置推定器が113,680バイトです。表では埋め込み先のJavaScriptファイルに含めています。実行時のメモリや評価コーパスは含みません。
 
 ## 再現する
 

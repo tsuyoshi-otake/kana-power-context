@@ -27,7 +27,22 @@ function cancel() {
   $('#stop').hidden = true;
   out.readOnly = false;
 }
+let exampleText = null;
+
+function markSample(selected) {
+  for (const mode of samples)
+    $('#try-' + mode).setAttribute('aria-pressed', String(mode === selected));
+  if (selected || samples.includes(location.hash.slice(1)))
+    history.replaceState(
+      null,
+      '',
+      location.pathname + location.search + (selected ? '#' + selected : ''),
+    );
+}
+
 function reset() {
+  exampleText = null;
+  markSample(null);
   inspector.clear();
   version++;
   direction = '';
@@ -53,7 +68,12 @@ async function load(file, rotate = false, sample = false) {
     return;
   }
   if (!file && !rotate) return;
-  if (out.value && !confirm('読み取り結果を新しい原稿で置き換えますか？')) return;
+  if (
+    out.value &&
+    out.value !== exampleText &&
+    !confirm('読み取り結果を新しい原稿で置き換えますか？')
+  )
+    return;
   const id = ++version;
   inspector.clear();
   cancel();
@@ -85,6 +105,8 @@ async function load(file, rotate = false, sample = false) {
     ctx.drawImage(img, 0, 0, w, h);
     ctx.restore();
     img.close();
+    exampleText = null;
+    markSample(sample ? file : null);
     $('#empty').hidden = true;
     canvas.hidden = false;
     $('#memoHint').open = false;
@@ -119,6 +141,7 @@ async function load(file, rotate = false, sample = false) {
       }
       direction = data.result.vertical ? '縦書き · ' : '横書き · ';
       out.value = data.result.text;
+      if (sample) exampleText = out.value;
       inspector.show(data.result);
       count();
       status(

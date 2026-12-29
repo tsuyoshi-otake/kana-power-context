@@ -46,8 +46,6 @@ label,
 .statusbar,
 .switch,
 .actions,
-.spec,
-.intro,
 .settings,
 .settings-title,
 .check-title,
@@ -130,13 +128,10 @@ a:hover {
 footer,
 .toolbar,
 .switch,
-.intro,
 .check-title {
   justify-content: space-between;
 }
-.intro {
-  margin: 24px 0 20px;
-}
+
 h1 {
   font-size: clamp(24px, 2.45vw, 30px);
   letter-spacing: 0.01em;
@@ -152,31 +147,12 @@ h1 span {
   padding: 5px 10px;
   border-radius: 7px;
 }
-.intro p {
-  margin-top: 6px;
-  font-size: 14px;
-}
+
 p,
 footer {
   color: var(--dim);
 }
-.spec {
-  font-size: 13px;
-  color: var(--green);
-  font-weight: 600;
-}
-.spec span {
-  border-left: 1px solid #cad8d2;
-  margin-left: 8px;
-  padding-left: 16px;
-  color: var(--dim);
-  font-weight: 500;
-}
-.spec strong {
-  font-size: 15px;
-  margin-left: 4px;
-  color: var(--ink);
-}
+
 .panels {
   display: grid;
   grid-template-columns: 1.04fr 1fr;
@@ -521,19 +497,7 @@ footer a {
   .wrap {
     width: min(93%, 580px);
   }
-  .intro {
-    align-items: flex-start;
-    flex-direction: column;
-    margin: 18px 0 13px;
-    gap: 9px;
-  }
-  .intro p {
-    font-size: 13px;
-  }
-  .spec,
-  .spec strong {
-    font-size: 12px;
-  }
+
   .panels {
     grid-template-columns: 1fr;
   }
@@ -631,9 +595,7 @@ footer a {
   .actions button {
     padding: 7px 6px;
   }
-  .intro p {
-    font-size: 12px;
-  }
+
   .tools button {
     padding: 5px;
   }
@@ -652,41 +614,6 @@ footer a {
   }
   .tools label {
     gap: 4px;
-  }
-}
-.stats {
-  display: grid;
-  justify-items: end;
-  gap: 5px;
-}
-.cer {
-  font-size: 12px;
-  gap: 5px;
-  color: var(--dim);
-  font-weight: 500;
-  flex-wrap: wrap;
-  white-space: normal;
-}
-.cer strong {
-  font-size: 14px;
-  color: var(--green);
-}
-.cer span {
-  font-size: 11px;
-}
-@media (max-width: 830px) {
-  .stats {
-    justify-items: start;
-    gap: 2px;
-  }
-}
-@media (max-width: 365px) {
-  .cer {
-    font-size: 11px;
-    gap: 3px;
-  }
-  .cer span {
-    font-size: 10px;
   }
 }
 
@@ -1047,13 +974,7 @@ html:has(#notebook[open]) {
     gap: 12px;
   }
 }
-.intro p {
-  max-width: 40em;
-  text-wrap: pretty;
-}
-.stats {
-  flex-shrink: 0;
-}
+
 .notes h2 {
   font-size: 16px;
   color: var(--ink);
@@ -1065,11 +986,6 @@ html:has(#notebook[open]) {
 }
 .notes p + p {
   margin-top: 5px;
-}
-@media (max-width: 830px) {
-  .intro p {
-    max-width: 29em;
-  }
 }
 
 @media (max-width: 520px) {

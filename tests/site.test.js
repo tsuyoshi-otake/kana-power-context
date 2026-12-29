@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
 import { characters } from '../web/sentence.js';
 import { openSingle } from '../web/models.js';
 import { assemble } from '../sdk/files.js';
@@ -53,5 +54,44 @@ test('the four main pages expose the installed release, the same links and one c
       assert.ok(nav.includes(label));
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
     assert.equal(ids.length, new Set(ids).size, path);
+  }
+});
+
+test('demo and SDK guides link to current README sections and releases', async () => {
+  const readme = await source('README.md');
+  const headings = new Set(
+    [...readme.matchAll(/^## (.+)$/gm)].map((m) => m[1].toLowerCase().replaceAll(' ', '-')),
+  );
+  const { version } = JSON.parse(await source('package.json'));
+  const guides = [
+    'index.html',
+    'hand.html',
+    'a4.html',
+    'developer.html',
+    'sdk/README.md',
+    'sdk/hand/README.md',
+  ];
+  for (const path of guides) {
+    const page = await source(path);
+    for (const [, section] of page.matchAll(
+      /github\.com\/tsuyoshi-otake\/kana-power-context#([^")\s]+)/g,
+    ))
+      assert.ok(headings.has(section), path + ' → #' + section);
+    for (const [, tag] of page.matchAll(/\/releases\/(?:tag|download)\/v([\d.]+)/g))
+      assert.equal(tag, version, path);
+  }
+  for (const path of ['README.md', 'docs/recognition.md']) {
+    const markdown = await source(path);
+    for (const [, link] of markdown.matchAll(/\]\(([^\s#)]+)(?:#[^)]*)?\)/g))
+      if (!link.includes('://')) await access(resolve(dirname(path), link));
+  }
+});
+
+test('handwriting demo, guide and README show the recorded full-corpus score', async () => {
+  const { hand } = JSON.parse(await source('benchmarks/jawildtext/expected.json'));
+  for (const path of ['hand.html', 'developer.html', 'README.md']) {
+    const page = await source(path);
+    assert.ok(page.includes(hand.all.score.toFixed(4)), path);
+    assert.ok(page.includes(hand.all.pages.toLocaleString('en-US')), path);
   }
 });

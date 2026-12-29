@@ -13,7 +13,8 @@ test('the downloadable hand SDK is self-contained and below 3 MB in both forms',
   const total = files.reduce((n, [, bytes]) => n + bytes.length, 0);
   assert.ok(total <= 3000000);
   assert.ok((await archive(files)).size <= 3000000);
-  for (const page of ['hand.html', 'developer.html', 'README.md', 'releases/v0.8.0.md']) {
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  for (const page of ['hand.html', 'developer.html', 'README.md', 'releases/v' + version + '.md']) {
     assert.ok((await readFile(page, 'utf8')).includes(total.toLocaleString('en-US')), page);
   }
   const entries = new Map(files);

@@ -27,9 +27,9 @@
     <meta property="og:image:alt" content="手書きの「あ」を読み取り、5つの候補を表示したデモ画面" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="web/style.css?v=8" />
+    <link rel="stylesheet" href="web/style.css?v=9" />
     <link rel="stylesheet" href="web/sentence.css?v=1" />
-    <link rel="stylesheet" href="web/site.css?v=2" />
+    <link rel="stylesheet" href="web/site.css?v=3" />
     <script src="web/legacy.js"></script>
     <script type="module" src="web/app.js?v=11"></script>
   </head>
@@ -82,6 +82,7 @@
         />
       </symbol>
     </svg>
+    <a class="skip-link" href="#demo">本文へ移動</a>
     <header class="site-head">
       <nav aria-label="メイン">
         <a class="identity" href="./">
@@ -89,9 +90,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
-          aria-label="v0.8.0 リリースノート"
-          >v0.8.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
+          aria-label="v0.8.1 リリースノート"
+          >v0.8.1</a
         >
         <div class="sections">
           <a aria-current="page" href="./">1文字認識</a>
@@ -110,27 +111,16 @@
         </a>
       </nav>
     </header>
-    <main class="wrap">
-      <section class="intro" aria-labelledby="title">
+    <main class="wrap index-page" id="demo">
+      <section class="page-lead" aria-labelledby="title">
         <div>
-          <h1 id="title">手書き文字認識</h1>
-          <p>指やマウスで1文字書くと、<span>漢字・かな6,540文字から候補が出ます。</span></p>
+          <h1 id="title">1文字ずつ、手書きで入力</h1>
+          <p>漢字・かななど6,540文字から候補を選び、文章に追加できます。</p>
         </div>
-        <a
-          class="highlights"
-          href="#performance"
-          aria-label="画像モデル0.89 MB。手書きかなは画像のみ96.59%、前後の正解文字あり99.45%。評価条件を見る"
-        >
-          <span
-            >画像モデル<b>0.89 <small>MB</small></b></span
-          >
-          <span
-            >手書きかな・画像のみ<b>96.59<small>%</small></b></span
-          >
-          <span
-            >前後の正解文字あり<b>99.45<small>%</small></b></span
-          >
-          <svg aria-hidden="true"><use href="#down" /></svg>
+        <a class="figures" href="#performance" aria-label="1文字認識のサイズと正解率の評価条件">
+          <span>画像モデル<strong>0.89 <small>MB</small></strong></span>
+          <span>かな・画像のみ<strong>96.59<small>%</small></strong></span>
+          <span>前後の正解あり<strong>99.45<small>%</small></strong></span>
         </a>
       </section>
       <noscript>このデモにはJavaScriptとWebAssemblyが必要です。</noscript>
@@ -165,7 +155,7 @@
             autocomplete="off"
             spellcheck="false"
             aria-describedby="storage"
-            placeholder="ここに文字が並びます"
+            placeholder="文字の追加・直接編集ができます"
           ></textarea>
           <button id="quickAdd" disabled>文字を追加</button>
         </section>
@@ -192,7 +182,7 @@
             </div>
             <div class="roughOptions">
               <label><input id="roughMode" type="checkbox" />走り書き補正</label>
-              <span>傾いた字を読み直します</span>
+              <span>傾きやゆがみを補います</span>
               <button id="roughExample">「ね」で試す</button>
             </div>
             <div class="surface" id="surface">
@@ -206,7 +196,7 @@
                   height="640"
                   aria-label="手書き入力欄。指やマウスで1文字書いてください"
                 ></canvas>
-                <div id="startHint">見本の上からそのまま書けます</div>
+                <div id="startHint">この上に書くと、見本が消えます</div>
               </div>
               <div id="inkBoard" hidden>
                 <span id="inkNumber" class="badge"></span>
@@ -354,20 +344,41 @@
       <div class="caption">
         <span
           ><svg aria-hidden="true"><use href="#shield" /></svg
-          >画像と入力した文字は端末内で処理します</span
+          >画像も文字も端末内で処理します</span
         >
         <a id="how" href="#mechanism"
           >整数オーバーフローの仕組み<svg aria-hidden="true"><use href="#down" /></svg
         ></a>
       </div>
+      <section class="more-demos" aria-label="文章や表の認識">
+        <a href="hand.html#vertical">
+          <span class="doc-thumb" aria-hidden="true">
+            <svg viewBox="0 0 32 42">
+              <path d="M27 4v32m-8-32v32M11 4v32M4 4v18" stroke="#b0cfc2" stroke-dasharray="1 3"/>
+              <path d="m24 9 6-2m-3-3-1 8c1-4 5-5 4-1m-5 6 1 4 1-2m2-2 1 2m-5 8 5-2m-4-1c-2 7 6 4 4 9M18 5v8m0-5 4 2m-6 8 5-2-2 5m-2-2 3 4m-2 2v8m0-5 4 2M10 6 7 12m5-5 2 4m-3 5-3 7 6-2-2-2m-3 7c1 4 3 2 4 1-6 3-5 6 0 5M3 5l1 5m1-2-3 4m3 4c-2 6-3 8 1 5"/>
+            </svg>
+          </span>
+          <span><strong>手書きの原稿を読む</strong>縦書き・横書きの写真から本文と文字枠を取得</span>
+          <span aria-hidden="true">→</span>
+        </a>
+        <a href="a4.html#form">
+          <span class="doc-thumb" aria-hidden="true">
+            <svg viewBox="0 0 32 42">
+              <path d="M9 4h14M3 10h9m9 0h8M2 15h28v18H2zM2 21h28M2 27h28M11 15v18m10-18v18m-4 5h13"/>
+            </svg>
+          </span>
+          <span><strong>A4文書・帳票を読む</strong>横書きの文章はTXT、罫線付きの表はCSVに保存</span>
+          <span aria-hidden="true">→</span>
+        </a>
+      </section>
       <section class="performance" id="performance" aria-labelledby="performance-title">
         <div class="section-title">
-          <h2 id="performance-title">手書きかなの正解率</h2>
+          <h2 id="performance-title">1文字認識の精度</h2>
           <a href="https://github.com/tsuyoshi-otake/kana-power-context#1文字認識の評価"
-            >評価条件と全結果 <svg aria-hidden="true"><use href="#ext" /></svg
+            >評価条件を見る <svg aria-hidden="true"><use href="#ext" /></svg
           ></a>
         </div>
-        <p>Omniglotのひらがな・カタカナ91字種、計1,820枚を5分割し、第1候補を採点しました。</p>
+        <p>手書きのひらがな・カタカナ91字種、計1,820枚で第1候補の正解率を測定しました。</p>
         <dl class="benchmarks">
           <div data-mode="image">
             <dt>画像のみ <small>初期設定</small></dt>
@@ -377,35 +388,12 @@
             <dt>前後の正解文字を指定</dt>
             <dd><span>1.43 MB</span><strong>99.45%</strong><small>1,810 / 1,820枚</small></dd>
           </div>
-          <div data-mode="joint">
-            <dt>前後も画像で認識 <small>Python版</small></dt>
-            <dd><span>2.80 MB</span><strong>99.12%</strong><small>1,804 / 1,820枚</small></dd>
-          </div>
         </dl>
         <p>
-          文脈は例文と単文字画像を組み合わせました。99.45%は前後の正しい文字が分かる場合の値です。漢字やA4全文は別に評価しています。
+          Omniglotの単文字画像を5分割して評価しました。99.45%は例文から正しい前後の文字を与えた場合の値です。漢字や原稿全体の精度は含みません。
         </p>
       </section>
-      <section class="update" aria-label="v0.8.0の変更点">
-        <div class="changes">
-          <h2>手書きの文字と読み取り結果を照合</h2>
-          <p>
-            手書き原稿版に「文字枠」を追加しました。原稿の文字を押すと、本文の対応する箇所が選択されます。SDKはデモを含めて展開後<strong>2,579,486バイト</strong>です。
-          </p>
-          <p>
-            実筆1,065枚を使うJaWildTextの全文スコアは、前版の0.6801から<strong>0.6872</strong>に上がりました。
-          </p>
-          <a href="hand.html#vertical"
-            >縦書きの見本を読み取る <svg aria-hidden="true"><use href="#ext" /></svg
-          ></a>
-        </div>
-        <figure>
-          <figcaption>1文字用の画像モデル <small>1 MB = 1,000,000 B</small></figcaption>
-          <div>v0.2.0<i></i><b>1,457,021 B</b></div>
-          <div>v0.3.0<i></i><b>957,533 B</b></div>
-          <div>v0.8.0<i></i><b>886,795 B</b></div>
-        </figure>
-      </section>
+
       <details id="mechanism">
         <summary>
           <svg><use href="#code" /></svg>整数オーバーフローで重みを作る仕組み<svg class="chevron">
@@ -429,10 +417,10 @@
               認識時は6,540文字と棄却用の1候補を採点します。文脈を指定すると、画像の上位64候補を言語モデルで再評価します。
             </p>
             <a
-              href="https://github.com/tsuyoshi-otake/kana-power-context#ブラウザ版の小型化"
+              href="https://github.com/tsuyoshi-otake/kana-power-context#整数オーバーフローで重みを作る"
               target="_blank"
               rel="noopener noreferrer"
-              >重みの保存方法を見る <svg><use href="#ext" /></svg
+              >重みを復元する仕組みを見る <svg><use href="#ext" /></svg
             ></a>
           </div>
           <div id="values" aria-label="指数ごとの符号付き下位64ビット"></div>
@@ -441,7 +429,7 @@
       <section class="sdk-banner">
         <div>
           <h2>Webアプリに組み込む</h2>
-          <p>1文字専用SDKはWasm、型定義、サンプルを含めて展開後も958,972バイトです。</p>
+          <p>1文字専用SDKはWasm、型定義、サンプルを含めて展開後958,972バイトです。</p>
         </div>
         <a href="developer.html"
           ><svg aria-hidden="true"><use href="#code" /></svg>開発ガイドとSDK <span>→</span></a
@@ -452,11 +440,11 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
-        >v0.8.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
+        >v0.8.1 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
-        >Apache 2.0 · 商用利用と再配布 ↗</a
+        >商用利用と再配布 ↗</a
       >
     </footer>
     <div id="message" role="status" hidden></div>

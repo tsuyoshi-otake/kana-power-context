@@ -126,64 +126,19 @@ p {
   color: var(--muted);
   line-height: 1.8;
 }
-.intro,
-.highlights,
 .caption span,
-.section-title,
-.update figcaption {
+.section-title {
   display: flex;
   align-items: center;
 }
-.intro,
 .toolbar,
 .lower,
 .labelRow,
 .section-title,
-.caption,
-.update figcaption {
+.caption {
   justify-content: space-between;
 }
-.intro {
-  margin: 23px 0 18px;
-  gap: 18px;
-}
-.intro p {
-  margin-top: 6px;
-  font-size: 14px;
-  max-width: 42em;
-  text-wrap: pretty;
-}
-.highlights {
-  white-space: nowrap;
-  gap: clamp(16px, 2vw, 28px);
-  flex: none;
-  font-size: 12px;
-  color: var(--muted);
-}
-.highlights:hover {
-  text-decoration: none;
-  color: var(--green);
-}
-.highlights span + span {
-  border-left: 1px solid #ccd9d2;
-  padding-left: clamp(16px, 2vw, 28px);
-}
-.highlights b {
-  display: block;
-  margin-top: 5px;
-  font: 700 clamp(26px, 2.1vw, 30px)/1.1 var(--number);
-  color: var(--green);
-  letter-spacing: -0.035em;
-}
-.highlights small {
-  font-size: 0.62em;
-  letter-spacing: 0;
-}
-.highlights svg {
-  width: 18px;
-  margin-left: -14px;
-  color: var(--green);
-}
+
 .heading {
   min-height: 40px;
   gap: 12px;
@@ -676,8 +631,7 @@ input[type='checkbox'] {
 }
 .caption svg,
 .section-title svg,
-.explain a svg,
-.changes svg {
+.explain a svg {
   width: 16px;
   color: var(--green);
 }
@@ -687,17 +641,15 @@ input[type='checkbox'] {
   border-top: 1px solid #cddad3;
   padding-top: 30px;
 }
-.performance h2,
-.changes h2 {
+.performance h2 {
   font-size: 22px;
 }
-.performance p,
-.changes p {
+.performance p {
   margin-top: 8px;
 }
 .benchmarks {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   margin: 18px 0 12px;
   background: white;
   border: 1px solid var(--line);
@@ -744,67 +696,7 @@ input[type='checkbox'] {
 .performance p:last-child {
   font-size: 13px;
 }
-.update {
-  display: grid;
-  grid-template-columns: 1.1fr 1fr;
-  align-items: center;
-  gap: 40px;
-  margin: 34px 0;
-}
-.changes strong {
-  color: var(--ink);
-}
-.changes a {
-  justify-content: start;
-  margin-top: 12px;
-}
-.update figure {
-  margin: 0;
-  padding: 22px 24px;
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-}
-.update figcaption {
-  font-weight: 600;
-  margin-bottom: 18px;
-}
-.update small {
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 400;
-}
-.update figure div {
-  display: grid;
-  gap: 12px;
-  align-items: center;
-  grid-template-columns: 50px 1fr 88px;
-  color: var(--muted);
-  font: 14px/1.5 var(--number);
-  font-variant-numeric: tabular-nums;
-}
-.update figure div + div {
-  margin-top: 14px;
-}
-.update b {
-  text-align: right;
-}
-.update i {
-  height: 14px;
-  background: #b7cbc2;
-  border-radius: 0 4px 4px 0;
-}
-.update div:nth-child(3) i {
-  width: 65.72%;
-}
-.update figure div:last-child {
-  color: var(--green);
-  font-weight: 700;
-}
-.update div:last-child i {
-  background: var(--green);
-  width: 60.86%;
-}
+
 details {
   background: #fff;
   border: 1px solid var(--line);
@@ -902,9 +794,7 @@ details[open] .chevron {
   .panels {
     gap: 14px;
   }
-  .intro p {
-    max-width: 25em;
-  }
+
   .heading {
     gap: 8px;
   }
@@ -940,42 +830,13 @@ details[open] .chevron {
   .benchmarks dd strong {
     font-size: 26px;
   }
-  .update {
-    gap: 24px;
-  }
 }
 @media (max-width: 830px) {
-  .intro {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 14px;
-    margin: 20px 0 14px;
-  }
   h1 {
     font-size: 26px;
   }
-  .intro p {
-    font-size: 13px;
-    margin-top: 4px;
-    max-width: none;
-  }
-  .highlights {
-    justify-content: space-between;
-    gap: 8px;
-    font-size: 12px;
-  }
-  .highlights b {
-    font-size: 23px;
-    margin-top: 3px;
-  }
-  .highlights span + span {
-    padding-left: 5vw;
-  }
-  .highlights svg {
-    margin: 0;
-  }
+
   .panels,
-  .update,
   .explain {
     grid-template-columns: 1fr;
   }
@@ -1020,12 +881,10 @@ details[open] .chevron {
     margin-top: 26px;
     padding-top: 22px;
   }
-  .performance h2,
-  .changes h2 {
+  .performance h2 {
     font-size: 19px;
   }
-  .performance p,
-  .changes p {
+  .performance p {
     font-size: 13px;
   }
   .benchmarks {
@@ -1060,10 +919,7 @@ details[open] .chevron {
     grid-column: 1;
     grid-row: 2;
   }
-  .update {
-    gap: 16px;
-    margin: 26px 0;
-  }
+
   .explain {
     gap: 15px;
   }
@@ -1075,31 +931,10 @@ details[open] .chevron {
   }
 }
 @media (max-width: 500px) {
-  .intro {
-    margin: 14px 0;
-    gap: 12px;
-  }
   h1 {
     font-size: 23px;
   }
-  .intro p {
-    font-size: 12px;
-    line-height: 1.6;
-    max-width: none;
-  }
-  .highlights {
-    gap: 0;
-    font-size: 11px;
-  }
-  .highlights b {
-    font-size: 21px;
-  }
-  .highlights span + span {
-    padding-left: 4vw;
-  }
-  .highlights svg {
-    width: 14px;
-  }
+
   .panels {
     gap: 12px;
   }
@@ -1188,19 +1023,7 @@ details[open] .chevron {
   .section-title h2 {
     font-size: 18px;
   }
-  .update figure {
-    padding: 16px;
-  }
-  .update small {
-    font-size: 11px;
-  }
-  .update figure div {
-    gap: 6px;
-  }
-  .update figcaption {
-    flex-wrap: wrap;
-    gap: 4px;
-  }
+
   summary {
     padding: 16px;
     gap: 7px;
@@ -1228,16 +1051,6 @@ details[open] .chevron {
   }
 }
 @media (max-width: 370px) {
-  .highlights {
-    font-size: 10px;
-  }
-  .highlights b {
-    font-size: 18px;
-  }
-  .highlights span + span {
-    padding-left: 2vw;
-  }
-  .highlights svg,
   #clear span,
   .modes svg {
     display: none;
@@ -1281,9 +1094,6 @@ details[open] .chevron {
     font-size: 11px;
   }
 }
-.intro p span {
-  display: inline-block;
-}
 
 .roughOptions,
 .roughOptions label {
@@ -1312,7 +1122,9 @@ details[open] .chevron {
   margin-left: auto;
 }
 @media (max-width: 940px) {
-  .roughOptions span { display: none; }
+  .roughOptions span {
+    display: none;
+  }
 }
 
 /* Keep the full-resolution scan separate from the thumbnail controls. */
@@ -1412,5 +1224,73 @@ details[open] .chevron {
   }
   .inkCredits {
     font-size: 11px;
+  }
+}
+.more-demos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin: 22px 0 30px;
+}
+.more-demos a {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  padding: 17px 21px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: white;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--dim);
+  text-decoration: none;
+}
+.more-demos a:hover {
+  border-color: var(--green);
+}
+.more-demos strong {
+  display: block;
+  color: var(--ink);
+  font-size: 17px;
+  margin-bottom: 2px;
+}
+.more-demos a > span:last-child {
+  margin-left: auto;
+  font-size: 22px;
+  color: var(--green);
+}
+.doc-thumb {
+  width: 46px;
+  height: 58px;
+  display: flex;
+  justify-content: center;
+  flex: none;
+  border-radius: 4px;
+  border: 1px solid #94b4a6;
+  box-shadow: 3px 3px 0 #e1efe9;
+  background: #fffef9;
+  color: #156854;
+  padding: 6px;
+}
+.doc-thumb svg {
+  width: 100%;
+  height: 100%;
+  stroke-width: 1.25;
+}
+.performance {
+  margin-block: 28px;
+}
+@media (max-width: 830px) {
+  .more-demos {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .more-demos a {
+    padding: 14px;
+    gap: 13px;
+    font-size: 12px;
+  }
+  .more-demos strong {
+    font-size: 15px;
   }
 }

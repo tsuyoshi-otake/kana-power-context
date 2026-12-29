@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="手書きのノートや手紙を、縦書き・横書きのどちらでも端末内で読み取り、本文を編集してTXT保存。専用SDKは展開後2,579,486バイト。"
+      content="手書きのノートや手紙を、縦書き・横書きのどちらでも端末内で読み取り、本文を編集してTXT保存。専用SDKは展開後2,579,662バイト。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -14,11 +14,12 @@
     />
     <title>手書き原稿の全文OCR · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="web/site.css?v=2" />
-    <link rel="stylesheet" href="web/hand.css?v=2" />
-    <script type="module" src="web/hand-demo.js?v=3"></script>
+    <link rel="stylesheet" href="web/site.css?v=3" />
+    <link rel="stylesheet" href="web/hand.css?v=3" />
+    <script type="module" src="web/hand-demo.js?v=4"></script>
   </head>
   <body>
+    <a class="skip-link" href="#demo">本文へ移動</a>
     <header class="site-head">
       <nav aria-label="メイン">
         <a class="identity" href="./">
@@ -26,9 +27,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
-          aria-label="v0.8.0 リリースノート"
-          >v0.8.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
+          aria-label="v0.8.1 リリースノート"
+          >v0.8.1</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
@@ -53,22 +54,26 @@
         </a>
       </nav>
     </header>
-    <main class="wrap">
-      <div class="intro">
+    <main class="wrap hand-page" id="demo">
+      <section class="page-lead" aria-labelledby="title">
         <div>
-          <h1>手書き原稿の全文OCR <span>試作版</span></h1>
-          <p>縦書き・横書きを自動判定します。読み取り後は「文字枠」で原稿と本文を照合できます。</p>
+          <h1 id="title">手書きの原稿を読む <span>試作版</span></h1>
+          <p>縦書き・横書きを自動判定。「文字枠」で原稿と読み取り結果を照合できます。</p>
         </div>
-        <div class="facts">
-          <div><strong>端末内で処理</strong>　SDK 展開後 <b>2,579,486 B</b></div>
-          <a
-            href="https://github.com/tsuyoshi-otake/kana-power-context/tree/v0.8.0/benchmarks/jawildtext"
-            >JaWildText 実筆1,065枚 · 全文スコア <b>0.6872</b> ↗</a
-          >
-        </div>
-      </div>
+        <a class="figures" href="#hand-score" aria-label="手書き原稿版の容量と評価条件">
+          <span>SDK 展開後<strong>2.58 <small>MB</small></strong></span>
+          <span>実筆の全文スコア<strong>0.6872</strong></span>
+        </a>
+      </section>
       <noscript>JavaScriptとWebAssemblyが使えるブラウザで開いてください。</noscript>
       <div id="help" hidden>このページはHTTPサーバーから開いてください。</div>
+      <div class="sample-bar">
+        <span>見本で試す</span>
+        <button id="try-vertical" aria-label="縦書きの見本" aria-pressed="false">縦書き</button>
+        <button id="try-horizontal" aria-label="横書きの見本" aria-pressed="false">横書き</button>
+        <small>手書きのかなを並べた合成メモ</small>
+        <span class="local-only">端末内で処理</span>
+      </div>
       <div class="grid">
         <section>
           <div class="bar">
@@ -102,12 +107,7 @@
                 />
                 <path d="M31 3v13h13M14 24h20M14 32h20M14 40h12" />
               </svg>
-              <strong>写真をここにドロップ</strong><br /><small>Ctrl + V ／ ⌘ + V で貼り付け</small>
-              <div class="try">
-                <button id="try-vertical">縦書きの見本</button
-                ><button id="try-horizontal">横書きの見本</button>
-              </div>
-              <small>手書きのかな26字を並べた合成メモ</small>
+              <strong>原稿の写真をドロップ</strong><br /><small>Ctrl + V ／ ⌘ + V で貼り付け</small>
             </div>
             <canvas hidden aria-label="入力画像"></canvas>
           </div>
@@ -130,7 +130,7 @@
           </div>
           <textarea
             aria-label="読み取り結果"
-            placeholder="読み取り結果をここで編集できます。"
+            placeholder="読み取った文章がここに表示されます。直接編集もできます。"
             spellcheck="false"
           ></textarea>
           <div class="bottom">
@@ -148,31 +148,36 @@
           >を並べた合成メモです。JaWildTextの評価には含みません。
         </p>
       </details>
-      <p class="tip">
-        一方向に書かれた文章向けです。続け字、数式、英数字は原稿と照合してください。罫線のある表は<a
-          href="a4.html#form"
-          >A4全文OCR</a
-        >で読めます。
-      </p>
+      <p class="tip">1方向の文章を正面から撮影してください。続け字、数字、薄い文字は誤読しやすいので原稿と照合してください。表の読み取りには<a href="a4.html#form"> 帳票のデモ</a>を使えます。</p>
+      <section class="evidence" id="hand-score">
+        <h2>手書き原稿の精度</h2>
+        <p>JaWildTextの実筆1,065枚で測った全文スコアです。読み落としや余分な文字、改行の違いも数え、1に近いほど正確です。</p>
+        <dl>
+          <div><dt>全体 · 1,065枚</dt><dd>0.6872</dd></div>
+          <div><dt>横書き · 772枚</dt><dd>0.6526</dd></div>
+          <div><dt>縦書き · 293枚</dt><dd>0.7783</dd></div>
+        </dl>
+        <p>すべての行の字数が合ったのは20枚です。文字枠は推定位置を示します。<a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/jawildtext">評価条件と誤りの内訳 ↗</a></p>
+      </section>
       <section class="sdk-banner">
         <div>
           <h2>手書き原稿版をアプリに組み込む</h2>
           <p>
-            11〜20乗の整数オーバーフローで重みを生成。モデル、辞書、Wasm、型定義、デモを含めて展開後2.58 MBです。
+            本文、書字方向、各文字の座標と候補を取得できます。辞書とデモを含むSDKは展開後2,579,662バイトです。
           </p>
         </div>
-        <a href="developer.html#download-sdk">開発ガイドとSDK <span>→</span></a>
+        <a href="developer.html#hand">実行例とSDK <span>→</span></a>
       </section>
     </main>
     <footer class="site-end">
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
-        >v0.8.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
+        >v0.8.1 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
-        >Apache 2.0 · 商用利用と再配布 ↗</a
+        >商用利用と再配布 ↗</a
       >
     </footer>
   </body>

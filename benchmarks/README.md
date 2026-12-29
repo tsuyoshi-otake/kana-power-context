@@ -4,7 +4,7 @@
 
 ## 走り書き補正
 
-[1文字の集計](../results/rough.json) · [横書きの入出力](../results/rough-page.json) · [比較表](../README.md#走り書き補正)
+[1文字の集計](../results/rough.json) · [横書きの入出力](../results/rough-page.json) · [比較表](../docs/recognition.md#走り書き補正)
 
 リポジトリ直下で、Node.js 24と[Pythonの依存関係](../requirements.txt)を用意します。単文字用の準備は初回に元データを取得し、ハッシュ値を確認します。ページの生成には[Tomoeのall.tdic](https://github.com/hiroyuki-komatsu/tomoe_data/blob/main/all.tdic)を使います。フォントや再学習は不要です。
 
@@ -160,9 +160,12 @@ npm install --no-save --package-lock=false playwright@1.62.1
 npx playwright install chromium
 node tests/demo.cjs
 node benchmarks/single-gallery.cjs
+KANA_GALLERY=1 node tests/guide-hand.cjs
 ```
 
 [1文字認識の画面](../docs/ocr-single.png)は、見本から「あ」「の」「山」を順に認識して「文章に追加」を押し、句点を付けた後のスクリーンショットです。表示されるミリ秒数は実行環境によって変わります。テストはPC幅とスマホ幅で手書き、同一写真からの連続入力、候補の選択、文章の編集、コピー、同じタブでの復元、文脈補正を確認します。
+
+[手書き原稿版の画面](../docs/ocr-hand-page.png)は縦書きの合成メモを認識して「ハ」と枠を照合したものです。開発ガイドからダウンロードしたZIPとコピー用HTMLの動作確認には unzip を使います。
 
 次の2枚は、上の手順で開発用原稿を生成した後に `node benchmarks/gallery.cjs` で再生成できます。
 

@@ -22,16 +22,20 @@ const recognize = await createHandwritingReader();
 const { data, width, height } = canvas.getContext('2d')
   .getImageData(0, 0, canvas.width, canvas.height);
 const page = recognize(data, width, height);
-console.log(page.vertical, page.text, page.lines);
+console.log(page.vertical, page.text);
+const first = page.lines[0]?.characters[0];
+if (first) console.log(first.text, first.box, first.candidates);
 ```
 
 Node.js 22 以降では、展開先を作業ディレクトリにして `createHandwritingReader(readFile)` に `node:fs/promises` の readFile を渡します。入力は8ビットRGBAで各辺8px以上、合計650万画素以下です。推論は同期処理です。画面を止めない使い方は worker.mjs を参照してください。候補の confidence は正解確率を表しません。
 
 ## 容量と処理
 
-11～20乗の下位64ビットを符号付き整数として重みに変換します。文字の境界を複数試し、判定が曖昧な文字は太さと縦横比を補正して再判定します。5個のKPCファイルと英数字用の埋め込み重み、漢字の組み合わせとカタカナ語の辞書、文字表、Wasm、コード、デモ、ライセンスを合わせて展開時に3,000,000バイト以内です。実行時には各重みを展開するため、これより多くのメモリが必要です。
+11～20乗の下位64ビットを符号付き整数として重みに変換します。文字の境界を複数試し、判定が曖昧な文字は太さと縦横比を補正して再判定します。文字の境界と中心を予測するモデルにも同じ復元方式を使います。モデルと辞書は合計2,373,529バイトです。配布サイズにはさらにWasmやデモなどが含まれ、実行時のメモリ使用量とも異なります。
 
-[元リポジトリ](https://github.com/tsuyoshi-otake/kana-power-context) の v0.8.0 に含まれる手書き原稿向けの試作版です。再配布時は LICENSE.txt、NOTICE.txt と、同梱の data/TATOEBA-AUTHORS.txt、data/MOZC-LICENSE.txt、data/MOZC-DICTIONARY-NOTICE.txt、web/handwriting/LICENSE.txt を保持してください。評価用の画像・正解文は含んでいません。
+[元リポジトリ](https://github.com/tsuyoshi-otake/kana-power-context) · [手書き原稿の実行例](https://tsuyoshi-otake.github.io/kana-power-context/developer.html#hand) · [評価条件](https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/jawildtext)
+
+再配布時は LICENSE.txt、NOTICE.txt と、同梱の data/TATOEBA-AUTHORS.txt、data/MOZC-LICENSE.txt、data/MOZC-DICTIONARY-NOTICE.txt、web/handwriting/LICENSE.txt を保持してください。評価用の画像・正解文は含んでいません。
 
 ## 辞書と学習データ
 

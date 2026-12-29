@@ -1,3 +1,5 @@
+import { handwritingMemo } from '../ocr/ink-memo.js?v=2';
+import { runHand, handCode } from './guide-hand.js';
 import { recognize } from '../kana.js?v=5';
 import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
@@ -20,6 +22,7 @@ const hints = {
   single: '1文字だけを切り抜いた画像で試せます。JSONには上位の候補も含まれます。',
   context:
     '「富士」と「に登る」を前後に指定して1文字を補正します。JSONのplainが画像のみの第1候補です。',
+  hand: '縦書きと横書きを自動判定します。見本は単文字を並べた合成メモです。JSONで文字枠の位置も確認できます。',
   text: '横書きの行を上から順に読み、各文字の位置と候補を返します。',
   form: '罫線で囲まれた表のセルを読み、タブ区切りの本文とCSVを返します。',
   auto: '横書きの文章か罫線付き帳票かを自動判定します。1文字は専用モードで試してください。',
@@ -31,6 +34,7 @@ function singleImage() {
   return mode === 'single' || mode === 'context';
 }
 function sample() {
+  if (mode === 'hand') return handwritingMemo(true);
   if (mode === 'form') return formSample();
   if (!singleImage()) return samplePage();
   const canvas = document.createElement('canvas');
@@ -71,17 +75,17 @@ async function run() {
   $('image').replaceChildren();
   $('hint').textContent = hints[mode];
   try {
-    const image = source ? await picture(source, singleImage()) : sample();
+    const image = source ? await picture(source, singleImage() || mode === 'hand') : await sample();
     if (signal.aborted) return;
     image.setAttribute('aria-label', source ? '選択した画像' : '認識する見本');
     $('image').replaceChildren(image);
-    const data = await recognize(image, {
-      ...options(),
-      signal,
-      onProgress: (done, total) => {
-        if (!signal.aborted) $('state').textContent = '認識中 ' + done + ' / ' + total;
-      },
-    });
+    const onProgress = (done, total) => {
+      if (!signal.aborted) $('state').textContent = '認識中 ' + done + ' / ' + total;
+    };
+    const data =
+      mode === 'hand'
+        ? await runHand(image, signal, onProgress)
+        : await recognize(image, { ...options(), signal, onProgress });
     if (signal.aborted) return;
     result = data;
     display();
@@ -140,11 +144,25 @@ for (const key of ['text', 'json', 'csv'])
   };
 
 function renderCode() {
-  const folder = mode === 'single' ? 'kana-single' : 'kana-ocr';
-  $('packageName').textContent = mode === 'single' ? '1文字専用SDK' : 'フル版SDK';
+  const hand = mode === 'hand';
+  const folder = hand ? 'kana-power-hand' : mode === 'single' ? 'kana-single' : 'kana-ocr';
+  $('inputType').textContent = hand
+    ? 'JavaScript例はCanvasの画素を読みます。HTML例は画像ファイルを読み込み、Workerで処理します。'
+    : '画像ファイルか描画済みのCanvasを渡します。';
+  for (const id of ['downloadSingle', 'downloadHand', 'download']) {
+    $(id).classList.toggle(
+      'primary',
+      id === (hand ? 'downloadHand' : mode === 'single' ? 'downloadSingle' : 'download'),
+    );
+  }
+  $('packageName').textContent = hand
+    ? '手書き原稿版SDK'
+    : mode === 'single'
+      ? '1文字専用SDK'
+      : 'フル版SDK';
   $('directory').textContent = folder;
-  $('tryPath').textContent = '/' + folder + '/example.html';
-  $('roughLabel').hidden = mode === 'form';
+  $('tryPath').textContent = '/' + folder + (hand ? '/index.html' : '/example.html');
+  $('roughLabel').hidden = hand || mode === 'form';
   const entries = Object.entries(options()).map(
     ([name, value]) => name + ': ' + (typeof value === 'string' ? "'" + value + "'" : value),
   );
@@ -159,40 +177,42 @@ function renderCode() {
   const js = "import { recognize } from './" + folder + "/kana.js';";
   const call = 'const result = await recognize(file' + args + ');';
   const html = $('html').getAttribute('aria-pressed') === 'true';
-  const snippet = html
-    ? [
-        '<!doctype html>',
-        '<meta charset="utf-8">',
-        '<input id="file" type="file" accept="image/png,image/jpeg,image/webp">',
-        '<pre id="out"></pre>',
-        '<script type="module">',
-        '  ' + js,
-        "  const out = document.querySelector('#out');",
-        "  document.querySelector('#file').onchange = async ({ target }) => {",
-        '    const file = target.files[0];',
-        '    if (!file) return;',
-        '    target.disabled = true;',
-        "    out.textContent = '認識中…';",
-        '    try {',
-        '      ' + call,
-        '      out.textContent = result.text;',
-        '      ' + detail,
-        '    } catch (error) {',
-        '      out.textContent = error.message;',
-        '    } finally {',
-        '      target.disabled = false;',
-        '    }',
-        '  };',
-        '</script>',
-      ].join('\n')
-    : [
-        js,
-        '',
-        '// file は画像ファイルまたは Canvas',
-        call,
-        'console.log(result.text);',
-        detail,
-      ].join('\n');
+  const snippet = hand
+    ? handCode(html)
+    : html
+      ? [
+          '<!doctype html>',
+          '<meta charset="utf-8">',
+          '<input id="file" type="file" accept="image/png,image/jpeg,image/webp">',
+          '<pre id="out"></pre>',
+          '<script type="module">',
+          '  ' + js,
+          "  const out = document.querySelector('#out');",
+          "  document.querySelector('#file').onchange = async ({ target }) => {",
+          '    const file = target.files[0];',
+          '    if (!file) return;',
+          '    target.disabled = true;',
+          "    out.textContent = '認識中…';",
+          '    try {',
+          '      ' + call,
+          '      out.textContent = result.text;',
+          '      ' + detail,
+          '    } catch (error) {',
+          '      out.textContent = error.message;',
+          '    } finally {',
+          '      target.disabled = false;',
+          '    }',
+          '  };',
+          '</script>',
+        ].join('\n')
+      : [
+          js,
+          '',
+          '// file は画像ファイルまたは Canvas',
+          call,
+          'console.log(result.text);',
+          detail,
+        ].join('\n');
   const pre = $('snippet');
   pre.replaceChildren();
   for (const token of snippet.split(

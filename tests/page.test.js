@@ -168,7 +168,9 @@ test('Single-character recognition is the default and the A4 CER matches the sav
       edits += page[key].edits;
     }
     const rate = ((100 * edits) / (data.pages.length * truth.length)).toFixed(2) + '%';
-    assert.ok(readme.split('## 1文字認識の評価')[0].includes(rate));
+    assert.ok(
+      readme.split('## A4全文OCRと帳票')[1].split('## Webアプリに組み込む')[0].includes(rate),
+    );
     if (key === 'context') assert.ok(page.includes(rate));
   }
 });

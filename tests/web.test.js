@@ -110,6 +110,18 @@ test('the demo and README match the compact model files and held-out predictions
           )
         : bytes.slice(0, count);
     const size = (used.reduce((sum, n) => sum + n, 0) / 1e6).toFixed(2) + ' MB';
+    if (mode === 'joint') {
+      // The nine-glyph NPZ experiment has no browser mode. Check its own report.
+      const doc = await readFile('docs/python.md', 'utf8');
+      const score = correct.toLocaleString('en-US') + ' / 1,820';
+      assert.ok(
+        doc
+          .split('\n')
+          .some((row) => row.includes(size) && row.includes(score) && row.includes(rate)),
+      );
+      assert.ok(!html.includes('data-mode="joint"') && !readme.includes(rate));
+      continue;
+    }
     const block = html.split('data-mode="' + mode + '"')[1]?.split('</dd>')[0];
     assert.ok(block?.includes(size) && block.includes(rate), mode + ' on Pages');
     const score = correct.toLocaleString('en-US') + ' / 1,820';

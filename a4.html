@@ -14,9 +14,9 @@
     />
     <title>A4全文OCR・帳票認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="ocr/style.css?v=8" />
-    <link rel="stylesheet" href="web/site.css?v=2" />
-    <script type="module" src="ocr/app.js?v=10"></script>
+    <link rel="stylesheet" href="ocr/style.css?v=9" />
+    <link rel="stylesheet" href="web/site.css?v=3" />
+    <script type="module" src="ocr/app.js?v=11"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -71,6 +71,7 @@
         />
       </symbol>
     </svg>
+    <a class="skip-link" href="#demo">本文へ移動</a>
     <header class="site-head">
       <nav aria-label="メイン">
         <a class="identity" href="./">
@@ -78,9 +79,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
-          aria-label="v0.8.0 リリースノート"
-          >v0.8.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
+          aria-label="v0.8.1 リリースノート"
+          >v0.8.1</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
@@ -99,28 +100,24 @@
         </a>
       </nav>
     </header>
-    <main class="wrap">
-      <div class="intro">
+    <main class="wrap a4-page" id="demo">
+      <section class="page-lead" aria-labelledby="title">
         <div>
-          <h1>A4全文OCR <span>試験版</span></h1>
-          <p>横書きの文章はTXT、罫線付きの表はCSVで保存できます。<a href="hand.html">縦書きの写真はこちら</a></p>
+          <h1 id="title">A4文書と帳票を読む <span>試験版</span></h1>
+          <p>画面に書くか、原稿の写真を選びます。横書きの文章はTXT、罫線のある表はCSVに保存できます。</p>
         </div>
-        <div class="stats">
-          <div class="spec">
-            <svg><use href="#secure" /></svg>端末内で処理<span
-              >日本語モデル <strong>1.89 MB</strong></span
-            >
-          </div>
-          <a
-            class="cer"
-            href="https://github.com/tsuyoshi-otake/kana-power-context#印刷原稿の認識結果"
-            title="手書き風は302文字を3条件で評価。印刷は18枚・延べ2,395文字で、うち3枚は調整に未使用"
-            target="_blank"
-            rel="noopener noreferrer"
-            >合成原稿の文字誤り率 <span>手書き風</span><strong>0.11%</strong> <span>印刷18枚</span
-            ><strong>0.00%</strong> ↗</a
-          >
-        </div>
+        <a class="figures" href="#a4-score" aria-label="日本語モデルと合成原稿での文字誤り率">
+          <span>日本語モデル <strong>1.89 MB</strong></span>
+          <span>合成手書きの誤り率<strong>0.11<small>%</small></strong></span>
+        </a>
+      </section>
+      <div class="sample-bar">
+        <span>見本で試す</span>
+        <button id="sample" aria-pressed="false">横書き文</button>
+        <button id="memoSample" aria-pressed="false">メモ</button>
+        <button id="formSample" aria-pressed="false">見積書</button>
+        <small>合成した横書き原稿と罫線付きの表</small>
+        <span class="local-only">端末内で処理</span>
       </div>
       <noscript>JavaScriptとWebAssemblyが使えるブラウザで開いてください。</noscript>
       <div class="panels">
@@ -230,11 +227,7 @@
             <button id="resume" hidden aria-haspopup="dialog" aria-controls="notebook">
               書き足す
             </button>
-            <button id="memoSample">実筆メモ</button>
-            <button id="formSample">帳票の見本</button>
-            <button id="sample">
-              <svg><use href="#reset-icon" /></svg>手書きの見本
-            </button>
+            <a class="vertical-link" href="hand.html">縦書きの手書き写真はこちら →</a>
           </div>
         </section>
       </div>
@@ -276,16 +269,10 @@
       <div class="notes">
         <h2>読み取りのヒント</h2>
         <p>
-          自動判定が違うときは「原稿」を切り替えて再認識してください。「傾き補正」は紙全体の傾きを直します。横書きの手書きメモには「走り書き補正」で、字ごとの傾きや文字をつなぐ細い線を補正できます。処理には少し時間がかかります。帳票には適用しません。
+          自動判定が違うときは「原稿」を切り替えて再認識してください。「傾き補正」は紙全体の傾きを直します。横書きのメモには「走り書き補正」で、字ごとの傾きや文字をつなぐ細い線を補正できます。処理には少し時間がかかります。帳票には適用しません。
         </p>
         <p>
-          帳票の英数字には10,466バイトの補助モデルを加えます（合計1.90
-          MB）。金額・口座番号・氏名などは必ず原稿と照合してください。手書き風は同じ302文字を3条件で、印刷は端末に同じフォントがある18枚で評価しました。実際の写真・帳票での精度は独立評価していません。<a
-            href="https://github.com/tsuyoshi-otake/kana-power-context#全文ocrの仕組み"
-            target="_blank"
-            rel="noopener noreferrer"
-            >仕組みと検証結果 ↗</a
-          >
+          帳票では英数字の補助モデルを含めて1.90 MBを使います。氏名・金額・番号は元の画像と照合してください。
         </p>
         <p>
           「白黒反転」で文字色を入れ替えて試せます。<a
@@ -296,6 +283,16 @@
           >
         </p>
       </div>
+      <section class="evidence" id="a4-score">
+        <h2>合成原稿での文字誤り率</h2>
+        <p>文字の読み違い・抜け・余分な文字の合計を正解文字数で割った値です。小さいほど正確です。</p>
+        <dl>
+          <div><dt>手書き風 · 補正なし</dt><dd>1.55%</dd></div>
+          <div><dt>手書き風 · 文脈補正あり</dt><dd>0.11%</dd></div>
+          <div><dt>印刷 · 18枚</dt><dd>0.00%</dd></div>
+        </dl>
+        <p>手書き風は同じ302字を3条件で、印刷は端末に同じフォントがある条件で計2,395字を評価しました。実際の写真や帳票の精度は未測定です。<a href="https://github.com/tsuyoshi-otake/kana-power-context#a4全文ocrと帳票">評価条件と出力例 ↗</a></p>
+      </section>
       <section class="sdk-banner">
         <div>
           <h2>全文OCRをアプリで使う</h2>
@@ -308,11 +305,11 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
-        >v0.8.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
+        >v0.8.1 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
-        >Apache 2.0 · 商用利用と再配布 ↗</a
+        >商用利用と再配布 ↗</a
       >
     </footer>
     <dialog id="notebook" aria-labelledby="writeTitle" aria-describedby="writeHint">
