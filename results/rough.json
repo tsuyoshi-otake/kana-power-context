@@ -1,0 +1,34 @@
+{
+  "outside-original": {
+    "total": 800,
+    "base": 751,
+    "rough": 753,
+    "gained": 10,
+    "lost": 8,
+    "retried": 266
+  },
+  "outside-distorted": {
+    "total": 800,
+    "base": 669,
+    "rough": 684,
+    "gained": 26,
+    "lost": 11,
+    "retried": 447
+  },
+  "tomoe-original": {
+    "total": 304,
+    "base": 304,
+    "rough": 304,
+    "gained": 0,
+    "lost": 0,
+    "retried": 95
+  },
+  "tomoe-distorted": {
+    "total": 304,
+    "base": 287,
+    "rough": 299,
+    "gained": 12,
+    "lost": 0,
+    "retried": 179
+  }
+}

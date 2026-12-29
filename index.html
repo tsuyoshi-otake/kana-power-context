@@ -27,11 +27,11 @@
     <meta property="og:image:alt" content="手書きの「あ」を読み取り、5つの候補を表示したデモ画面" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="web/style.css?v=6" />
+    <link rel="stylesheet" href="web/style.css?v=7" />
     <link rel="stylesheet" href="web/sentence.css?v=1" />
     <link rel="stylesheet" href="web/site.css?v=1" />
     <script src="web/legacy.js"></script>
-    <script type="module" src="web/app.js?v=9"></script>
+    <script type="module" src="web/app.js?v=10"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -89,9 +89,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
-          aria-label="v0.4.0 リリースノート"
-          >v0.4.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0"
+          aria-label="v0.5.0 リリースノート"
+          >v0.5.0</a
         >
         <div class="sections">
           <a aria-current="page" href="./">1文字認識</a>
@@ -187,6 +187,11 @@
                   <svg><use href="#trash" /></svg><span>クリア</span>
                 </button>
               </div>
+            </div>
+            <div class="roughOptions">
+              <label><input id="roughMode" type="checkbox" />走り書き補正</label>
+              <span>傾いた字を読み直します</span>
+              <button id="roughExample">「ね」で試す</button>
             </div>
             <div class="surface" id="surface">
               <div id="drawing">
@@ -360,25 +365,24 @@
           文脈は例文と単文字画像を組み合わせました。99.45%は前後の正しい文字が分かる場合の値です。漢字やA4全文は別に評価しています。
         </p>
       </section>
-      <section class="update" aria-label="v0.4.0の変更点">
+      <section class="update" aria-label="v0.5.0の変更点">
         <div class="changes">
-          <h2>さらに小さく、太字にも強く</h2>
+          <h2>走り書きを、もう一度読む</h2>
           <p>
-            v0.4.0の画像モデルは<strong>886,795バイト</strong>。前版から7.39%削減し、手書きかなの正解数を維持しました。
+            「走り書き補正」をオンにすると、候補が競る字を左右に傾けて読み直します。画像モデルは<strong>886,795バイト</strong>のままです。
           </p>
           <p>
-            線の太さを推定して補正することで、Noto Sans CJK JP
-            Boldの6,540文字で正解率が<strong>68.17%から97.71%</strong>に上がりました。
+            手書きひらがな800枚に傾きや線の揺れを加えたテストで、正解は<strong>669枚から684枚</strong>に増えました。実際の走り書きでの精度は未測定です。
           </p>
-          <a href="https://github.com/tsuyoshi-otake/kana-power-context#ブラウザ版の小型化"
-            >書体別の比較を見る <svg aria-hidden="true"><use href="#ext" /></svg
+          <a href="https://github.com/tsuyoshi-otake/kana-power-context#走り書き補正"
+            >補正の効果と限界を見る <svg aria-hidden="true"><use href="#ext" /></svg
           ></a>
         </div>
         <figure>
           <figcaption>1文字用の画像モデル <small>1 MB = 1,000,000 B</small></figcaption>
           <div>v0.2.0<i></i><b>1,457,021 B</b></div>
           <div>v0.3.0<i></i><b>957,533 B</b></div>
-          <div>v0.4.0<i></i><b>886,795 B</b></div>
+          <div>v0.5.0<i></i><b>886,795 B</b></div>
         </figure>
       </section>
       <details id="mechanism">
@@ -416,7 +420,7 @@
       <section class="sdk-banner">
         <div>
           <h2>Webアプリに組み込む</h2>
-          <p>1文字専用SDKはWasm、型定義、サンプルを含めて展開後も956,625バイトです。</p>
+          <p>1文字専用SDKはWasm、型定義、サンプルを含めて展開後も958,976バイトです。</p>
         </div>
         <a href="developer.html"
           ><svg aria-hidden="true"><use href="#code" /></svg>開発ガイドとSDK <span>→</span></a
@@ -427,8 +431,8 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
-        >v0.4.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0"
+        >v0.5.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >Apache 2.0 · 商用利用と再配布 ↗</a

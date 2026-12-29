@@ -14,9 +14,9 @@
     />
     <title>A4全文OCR・帳票認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="ocr/style.css?v=6" />
+    <link rel="stylesheet" href="ocr/style.css?v=7" />
     <link rel="stylesheet" href="web/site.css?v=1" />
-    <script type="module" src="ocr/app.js?v=8"></script>
+    <script type="module" src="ocr/app.js?v=9"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -78,9 +78,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
-          aria-label="v0.4.0 リリースノート"
-          >v0.4.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0"
+          aria-label="v0.5.0 リリースノート"
+          >v0.5.0</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
@@ -262,12 +262,13 @@
           </select></label
         >
         <label><input id="deskew" type="checkbox" checked />傾き補正</label>
+        <label><input id="rough" type="checkbox" />走り書き補正</label>
         <button id="run" class="primary">再認識</button>
       </div>
       <div class="notes">
         <h2>読み取りのヒント</h2>
         <p>
-          自動判定が違うときは「原稿」を切り替えて再認識してください。筆跡・文字幅・傾き補正の設定は横書き用です。帳票では罫線を使って自動補正します。
+          自動判定が違うときは「原稿」を切り替えて再認識してください。「傾き補正」は紙全体の傾きを直します。横書きの手書きメモには「走り書き補正」で、字ごとの傾きや文字をつなぐ細い線を補正できます。処理には少し時間がかかります。帳票には適用しません。
         </p>
         <p>
           帳票の英数字には10,466バイトの補助モデルを加えます（合計1.90
@@ -290,7 +291,7 @@
       <section class="sdk-banner">
         <div>
           <h2>全文OCRをアプリで使う</h2>
-          <p>フル版SDKで横書きの行と座標、表のセルやCSVを取得できます。ZIPは3.01 MBです。</p>
+          <p>フル版SDKで横書きの行と座標、表のセルやCSVを取得できます。ZIPは3.02 MBです。</p>
         </div>
         <a href="developer.html#form">帳票のコードを試す <span>→</span></a>
       </section>
@@ -299,8 +300,8 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
-        >v0.4.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0"
+        >v0.5.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >Apache 2.0 · 商用利用と再配布 ↗</a
@@ -354,6 +355,7 @@
           <button id="zoomIn" aria-label="用紙を拡大">＋</button>
         </div>
         <label><input id="guides" type="checkbox" checked />罫線</label>
+        <label><input id="inkRough" type="checkbox" />走り書き補正</label>
         <p id="writeHint" role="status">指・ペン・マウスで、字間を空けて横書きしてください。</p>
         <button id="readInk" class="primary" disabled>
           <svg><use href="#scan" /></svg>全文を認識

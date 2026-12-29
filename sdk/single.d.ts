@@ -9,6 +9,7 @@ export type ImageSource =
 export interface SingleOptions {
   mode?: 'single';
   invert?: boolean;
+  rough?: boolean;
   signal?: AbortSignal;
 }
 export interface SingleResult {

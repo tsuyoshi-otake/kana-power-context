@@ -1,13 +1,13 @@
 import { openModels } from '../web/models.js?v=4';
 import { loadLineModels } from '../web/language.js?v=2';
 import { loadVision, rank } from '../web/vision.js?v=2';
-import { normalize } from '../web/image.js';
+import { normalize, roughScores } from '../web/image.js?v=2';
 import { kanaChoices } from './kana-shape.js?v=7';
 import { thinView } from './ink-views.js';
 import { voicedBase } from './dakuten.js?v=2';
 import { confirmPrint, preferInk } from './typeset.js?v=2';
 import { decodeLine } from './sequence.js?v=2';
-import { crop, originalBox } from './layout.js?v=7';
+import { crop, originalBox } from './layout.js?v=8';
 
 // On a short, predominantly kana sample, repeated evidence for one script
 // can disambiguate glyphs such as い and ハ. A single confident character
@@ -30,8 +30,9 @@ export async function createReader(read) {
     const [base, accent] = ch.normalize('NFD');
     if (accent === '\u3099' && scriptOf(base)) bases.set(id, symbols.indexOf(base));
   }
-  function readGlyph(pixels, textLine, handwriting) {
-    const logits = vision(pixels.big, pixels.small, true);
+  function readGlyph(pixels, textLine, handwriting, rough) {
+    const first = vision(pixels.big, pixels.small, true);
+    const logits = rough ? roughScores(vision, pixels.big, first, true) : first;
     let ranking = rank(logits);
     // A merged stroke can make a kanji look like kana. On handwritten
     // lines, allow a second view regardless of the first candidate's script.
@@ -65,7 +66,7 @@ export async function createReader(read) {
     const pixels = crop(page, box);
     if (!pixels) return [{ id: language.unknown, score: 0 }];
     const handwriting = page.slope !== undefined && !page.pitch;
-    const raw = readGlyph(pixels, page.slope !== undefined, handwriting);
+    const raw = readGlyph(pixels, page.slope !== undefined, handwriting, page.rough);
     const uncertain = handwriting && raw[0].score - raw[1].score < 2;
     const list = raw
       .filter((x) => symbols[x.id] !== 'REJECT')

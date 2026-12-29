@@ -155,3 +155,54 @@ export function normalize(ink, w, h) {
   for (let i = 0; i < th; i++) big.set(crop.subarray(i * tw, (i + 1) * tw), (y + i) * 64 + x);
   return { big, small: resize(big, 64, 64, 32, 32) };
 }
+
+// Inverse-map the padded image so that shallow pen strokes stay connected.
+function slant(big, a, b) {
+  const ink = new Uint8Array(96 * 96);
+  for (let y = 0; y < 96; y++)
+    for (let x = 0; x < 96; x++) {
+      const u = x - 16 + a * (y - 47.5),
+        v = y - 16 + b * (x - 47.5);
+      if (u < 0 || v < 0 || u >= 63 || v >= 63) continue;
+      const i = Math.floor(u),
+        j = Math.floor(v),
+        k = j * 64 + i,
+        dx = u - i,
+        dy = v - j;
+      const value =
+        (1 - dy) * ((1 - dx) * big[k] + dx * big[k + 1]) +
+        dy * ((1 - dx) * big[k + 64] + dx * big[k + 65]);
+      if (value >= 51) ink[y * 96 + x] = Math.round(value);
+    }
+  return normalize(ink, 96, 96);
+}
+
+// Combine uncertain readings on the same scale as the language decoder.
+// Discount views with close runners-up and give the untouched input two votes.
+export function roughScores(vision, big, original, balanced = false) {
+  const sum = new Float64Array(original.length);
+  function add(scores, weight) {
+    let best = -Infinity,
+      next = -Infinity;
+    for (const z of scores) {
+      if (z > best) {
+        next = best;
+        best = z;
+      } else if (z > next) next = z;
+    }
+    if (scores === original && best - next >= 4) return false;
+    for (let i = 0; i < scores.length; i++)
+      sum[i] += weight * Math.exp((scores[i] - next / 2) / 2.5);
+    return true;
+  }
+  if (!add(original, 2)) return original;
+  for (const sign of [-1, 1])
+    for (const [a, b] of [
+      [0.32, -0.28],
+      [0.38, 0],
+    ]) {
+      const view = slant(big, sign * a, sign * b);
+      if (view) add(vision(view.big, view.small, balanced), 1);
+    }
+  return sum.map((n) => 2.5 * Math.log(n));
+}

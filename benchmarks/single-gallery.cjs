@@ -45,6 +45,14 @@ async function capture() {
       path: 'docs/ocr-single.png',
       clip: { x: 0, y: 0, width: 1280, height: Math.ceil(y + height + 18) },
     });
+    await page.locator('#roughExample').click();
+    await waitFor('ね');
+    await page.locator('#roughMode').uncheck();
+    await waitFor('高');
+    await page.locator('#roughMode').check();
+    await waitFor('ね');
+    assert.equal(await text.inputValue(), 'あの山。');
+    await page.locator('.panels').screenshot({ path: 'docs/ocr-rough.png' });
   } finally {
     await browser.close();
   }

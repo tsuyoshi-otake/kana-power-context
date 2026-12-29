@@ -38,6 +38,20 @@ async function exercise(browser, width) {
   await wait('あ');
   assert.equal(await current(), '');
   assert.equal(models.length, 3);
+  // Switch modes on the same raster. The worker must not reuse the previous ranking.
+  await click('roughExample');
+  await wait('ね');
+  assert.ok(await el('roughMode').isChecked());
+  await click('roughMode');
+  await wait('高');
+  await click('roughMode');
+  await wait('ね');
+  assert.equal(models.length, 3);
+  await click(mobile ? 'quickAdd' : 'commit');
+  assert.equal(await current(), 'ね');
+  await click('roughMode');
+  await click('removeLast');
+  await sample('あ');
   await el('choices').locator('button').nth(1).click();
   const alt = await el('glyph').textContent();
   assert.notEqual(alt, 'あ');

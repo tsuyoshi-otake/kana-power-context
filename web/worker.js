@@ -1,8 +1,10 @@
+import { roughScores } from './image.js?v=2';
 import { openSingle } from './models.js?v=6';
 import { loadVision, rank } from './vision.js?v=4';
 
 let vision, language, labels, models;
 let lastImage = -1,
+  lastRough,
   visual;
 const simplify = (candidates) => candidates.slice(0, 5).map(({ id }) => labels[id]);
 
@@ -19,11 +21,14 @@ async function init() {
 }
 init();
 self.onmessage = async ({ data }) => {
-  const { id, imageId, pixels, left, right } = data;
+  const { id, imageId, pixels, left, right, rough = false } = data;
   try {
     const start = performance.now();
-    if (imageId !== lastImage) {
-      visual = rank(vision(pixels.big, pixels.small), models.profile);
+    if (imageId !== lastImage || rough !== lastRough) {
+      const { big, small } = pixels;
+      const scores = vision(big, small);
+      visual = rank(rough ? roughScores(vision, big, scores) : scores, models.profile);
+      lastRough = rough;
       lastImage = imageId;
     }
     const raw = visual;

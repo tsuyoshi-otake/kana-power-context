@@ -115,10 +115,65 @@ export function preparePage(rgba, w, h, { threshold = 25, deskew = true } = {}) 
   // Preserve the margins. Store the inverse transform for clickable boxes.
   const pad = Math.ceil((Math.abs(slope) * w) / 2);
   const height = h + 2 * pad;
-  const offsets = Int32Array.from({ length: w }, (_, x) => pad - Math.round((x - (w >> 1)) * slope));
+  const offsets = Int32Array.from(
+    { length: w },
+    (_, x) => pad - Math.round((x - (w >> 1)) * slope),
+  );
   const ink = new Uint8Array(w * height);
   for (let i = 0; i < raw.length; i++) if (raw[i]) ink[i + offsets[i % w] * w] = 255;
   stripRules(ink, w, height);
   const scale = clean(ink, w, height);
   return { ink, w, h: height, slope, offsets, scale };
+}
+
+// Thin pen trails can join two letters. Open the binary ink with a cross
+// scaled to the line, leaving light rows and detached marks alone.
+export function trimTrails(page, lines) {
+  const { ink, w, scale } = page;
+  const radius = clamp(Math.round(scale / 50), 1, 4);
+  for (const { t, b } of lines) {
+    const row = ink.subarray(t * w, b * w);
+    const core = new Uint8Array(row.length);
+    let total = 0,
+      kept = 0;
+    for (let i = 0; i < row.length; i++) {
+      if (!row[i]) continue;
+      total++;
+      const x = i % w;
+      if (x < radius || x + radius >= w) continue;
+      let r = 1;
+      while (r <= radius && row[i - r] && row[i + r] && row[i - w * r] && row[i + w * r]) r++;
+      if (r > radius) for (let d = -radius; d <= radius; d++) core[i + d] = core[i + w * d] = 255;
+    }
+    for (const value of core) if (value) kept++;
+    if (kept < 0.8 * total || kept === total) continue;
+
+    // Only remove thin runs attached at both ends. Neither an isolated
+    // dakuten nor a trailing flick at the edge of a letter is a bridge.
+    const queue = new Int32Array(total - kept);
+    for (let start = 0; start < row.length; start++) {
+      if (!row[start] || core[start]) continue;
+      let left = w,
+        right = -1,
+        end = 1;
+      queue[0] = start;
+      core[start] = 1;
+      for (let j = 0; j < end; j++) {
+        const p = queue[j],
+          x = p % w;
+        for (let y = p - w; y <= p + w; y += w)
+          for (let q = y - (x > 0 ? 1 : 0); q <= y + (x < w - 1 ? 1 : 0); q++) {
+            if (!row[q]) continue;
+            if (core[q] === 255) {
+              left = Math.min(left, q % w);
+              right = Math.max(right, q % w);
+            } else if (!core[q]) {
+              core[q] = 1;
+              queue[end++] = q;
+            }
+          }
+      }
+      if (right - left >= scale * 0.11) for (let j = 0; j < end; j++) row[queue[j]] = 0;
+    }
+  }
 }

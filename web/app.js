@@ -1,11 +1,11 @@
-import { normalize, photoMask } from './image.js';
+import { normalize, photoMask } from './image.js?v=2';
 import { createSentence } from './sentence.js?v=1';
-import { drawSample, samples } from './samples.js';
+import { drawSample, samples } from './samples.js?v=2';
 const $ = (s) => document.getElementById(s);
 const pad = $('pad'),
   ctx = pad.getContext('2d', { willReadFrequently: true });
 let photoMode = false,
-  sample = 'あ',
+  sample = location.hash === '#rough' ? 'rough' : 'あ',
   strokes = [],
   active = null,
   photo = null,
@@ -96,7 +96,7 @@ function schedule(wait = 0) {
   if (!ready) return;
   debounce = setTimeout(() => {
     $('method').textContent = '認識中…';
-    worker.postMessage({ id, imageId, pixels, left, right });
+    worker.postMessage({ id, imageId, pixels, left, right, rough: $('roughMode').checked });
   }, wait);
 }
 function init() {
@@ -112,7 +112,7 @@ function init() {
     notify('モデルを読み込めません。最新版のブラウザで再試行してください。');
   };
   try {
-    const url = new URL('./worker.js?v=7', import.meta.url);
+    const url = new URL('./worker.js?v=8', import.meta.url);
     worker = new Worker(url, { type: 'module' });
   } catch {
     fail();
@@ -139,7 +139,11 @@ function init() {
     const context = !!($('left').value || $('right').value) && !d.warning;
     const clean = (list) => list.filter((x) => x !== 'REJECT');
     results(clean(d.ranked));
-    $('method').textContent = context ? '文脈で補正' : '画像のみ';
+    $('method').textContent = context
+      ? '文脈で補正'
+      : $('roughMode').checked
+        ? '走り書き補正'
+        : '画像のみ';
     const mode = context ? 'given' : 'image';
     $('size').textContent = document.querySelector(
       '[data-mode="' + mode + '"] dd span',
@@ -219,7 +223,8 @@ function update() {
 function controls() {
   $('sampleBadge').hidden = $('startHint').hidden = !sample;
   $('emptyHint').hidden = !!sample || !!strokes.length;
-  $('undo').hidden = photoMode;
+  $('roughExample').hidden = $('undo').hidden = photoMode;
+  $('sampleBadge').textContent = sample === 'rough' ? '走り書きの見本' : '見本';
   $('undo').disabled = !strokes.length;
   $('clear').disabled = photoMode ? !photo : !sample && !strokes.length;
   $('photoTools').hidden = !photoMode || !photo;
@@ -314,6 +319,17 @@ document.addEventListener('keydown', (e) => {
     undo();
   }
 });
+// The mobile sentence editor sticks to the top. Bring the next drawing or
+// crop below it after choosing a result further down the page.
+function revealInput() {
+  const editor = document.querySelector('.composer');
+  if (getComputedStyle(editor).position !== 'sticky') return;
+  const offset =
+    document.querySelector('.panel.input').getBoundingClientRect().top -
+    editor.getBoundingClientRect().bottom -
+    10;
+  if (offset < 0) window.scrollBy({ top: offset, behavior: 'instant' });
+}
 $('quickAdd').onclick = $('commit').onclick = () => {
   if ($('commit').disabled || !picked || active !== null || rectStart) return;
   sentence.append(picked);
@@ -326,6 +342,7 @@ $('quickAdd').onclick = $('commit').onclick = () => {
   } else {
     clearInput();
   }
+  revealInput();
 };
 function clearInput() {
   if (photoMode) {
@@ -356,6 +373,14 @@ function contextExample() {
   $('right').value = 'に登る';
   showSample('山');
 }
+$('roughMode').checked = sample === 'rough';
+$('roughMode').onchange = () => {
+  if (active === null) schedule();
+};
+$('roughExample').onclick = () => {
+  $('roughMode').checked = true;
+  showSample('rough');
+};
 $('tryContext').onclick = () => {
   if (photoMode || !sample) return;
   contextExample();
@@ -464,6 +489,7 @@ async function openPhoto(file) {
     $('contrast').value = '0';
     $('invert').checked = false;
     mode(true);
+    revealInput();
   } catch {
     notify('画像を開けません。PNGまたはJPEGでお試しください。');
   } finally {
@@ -523,7 +549,7 @@ new ResizeObserver(() => {
 
 function seed(n) {
   const notes = {
-    53: '「5」はv0.4.0の1文字用主モデルで、出力層の先頭にある文字です。',
+    53: '「5」は1文字用主モデルで、出力層の先頭にある文字です。',
     43: '＋ から正と負の重みが得られます。',
     32: '空白は13乗以降、下位64ビットがすべて0です。',
     64: '@ は10個すべての重みが0になります。',

@@ -610,3 +610,20 @@ footer {
     padding: 5px 4px;
   }
 }
+
+#roughLabel {
+  white-space: nowrap;
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--green);
+}
+#rough {
+  accent-color: var(--green);
+  vertical-align: middle;
+  margin: 0 6px 2px 0;
+  width: 16px;
+  height: 16px;
+}
+#hint {
+  flex: 1;
+}

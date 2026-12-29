@@ -1,8 +1,8 @@
 // Browser API. Keep the folders beside this module, including the module workers.
 import { picture } from './ocr/picture.js';
-import { recognize as startPage } from './ocr/job.js?v=8';
+import { recognize as startPage } from './ocr/job.js?v=9';
 import { checkAmounts, exportText } from './ocr/amounts.js';
-import { startSingle } from './web/character.js?v=2';
+import { startSingle } from './web/character.js?v=3';
 
 function textResult(rows, context) {
   const lines = rows.map((row) => {
@@ -45,6 +45,7 @@ export async function recognize(source, options = {}) {
     left = '',
     right = '',
     invert = false,
+    rough = false,
     context = true,
     deskew = true,
     spacing = 1,
@@ -67,8 +68,8 @@ export async function recognize(source, options = {}) {
     throw new RangeError('spacing は0.65〜1.4で指定してください。');
   if (!(Number.isInteger(threshold) && threshold >= 1 && threshold <= 254))
     throw new RangeError('threshold は1〜254の整数で指定してください。');
-  if (![context, deskew, invert].every((v) => typeof v === 'boolean'))
-    throw new TypeError('context・deskew・invert は true または false を指定してください。');
+  if (![context, deskew, invert, rough].every((v) => typeof v === 'boolean'))
+    throw new TypeError('context・deskew・invert・rough は true または false を指定してください。');
   if (onProgress !== undefined && typeof onProgress !== 'function')
     throw new TypeError('onProgress は関数で指定してください。');
   if (!globalThis.crypto?.subtle) throw new Error('HTTPS または localhost から開いてください。');
@@ -110,12 +111,12 @@ export async function recognize(source, options = {}) {
       };
     try {
       if (mode === 'single') {
-        stop = startSingle(image, { left, right, invert }, done, fail);
+        stop = startSingle(image, { left, right, invert, rough }, done, fail);
       } else {
         const idle = () => {};
         stop = startPage(
           image,
-          { mode, threshold, spacing, deskew },
+          { mode, threshold, spacing, deskew, rough },
           {
             layout: idle,
             grid: idle,

@@ -1,4 +1,4 @@
-import { recognize } from './job.js?v=8';
+import { recognize } from './job.js?v=9';
 import { preview, picture } from './preview.js';
 import { formSample } from './form-sample.js';
 import { samplePage } from './sample.js';
@@ -47,6 +47,7 @@ function run() {
     threshold: Number($('threshold').value),
     spacing: Number($('spacing').value),
     deskew: $('deskew').checked,
+    rough: $('rough').checked,
   };
   stop = recognize(view.image(), options, {
     grid(boxes) {
@@ -95,8 +96,13 @@ $('cancel').onclick = () => {
 $('run').onclick = () => {
   if (output.canReplace()) run();
 };
+function syncOptions() {
+  $('rough').disabled = $('format').value === 'form';
+}
+$('format').onchange = syncOptions;
 function start(canvas, label) {
   if (label !== '入力画像') $('format').value = 'auto';
+  syncOptions();
   name = label;
   original = canvas;
   $('source').textContent = name;
@@ -109,6 +115,7 @@ function example() {
   generation++;
   $('threshold').value = '25';
   $('spacing').value = '1';
+  $('rough').checked = false;
   $('context').checked = $('deskew').checked = true;
   start(samplePage(), '見本・A4');
 }
@@ -192,6 +199,7 @@ const write = handwriting(
   output.canReplace,
   (canvas) => {
     generation++;
+    $('rough').checked = $('inkRough').checked;
     start(canvas, '手書き・A4');
     if (matchMedia('(max-width: 830px)').matches)
       document.querySelector('.result').scrollIntoView({ block: 'start' });
@@ -203,6 +211,7 @@ const write = handwriting(
 );
 function openPad() {
   generation++;
+  $('inkRough').checked = $('rough').checked;
   write();
 }
 $('handwrite').onclick = $('resume').onclick = openPad;

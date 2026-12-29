@@ -1,7 +1,7 @@
 import { normalize } from '../web/image.js';
 import { fixedPitch, rejoinPrint } from './typeset.js';
 import { voicedBase, splitRing } from './dakuten.js?v=2';
-import { preparePage } from './paper.js';
+import { preparePage, trimTrails } from './paper.js?v=2';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 function quantile(list, q) {
@@ -329,6 +329,29 @@ function characters(page, row, spacing) {
       result.push({ ...rect, mark });
     i = prev;
   }
+  if (page.rough) {
+    // A uniform-width pen may not taper in the gap. When the partition
+    // has already separated two letters, omit the single line crossing it.
+    const thin = (x) => cols[x] && bottom[x] - top[x] <= H * 0.11;
+    for (let i = 1; i < result.length; i++) {
+      const left = result[i],
+        right = result[i - 1];
+      if (left.mark || right.mark || left.x + left.width !== right.x) continue;
+      let a = right.x,
+        b = a;
+      while (a > left.x && thin(a - 1)) a--;
+      while (b < right.x + right.width && thin(b)) b++;
+      if (
+        b - a < H * 0.12 ||
+        b - a > H * 0.78 ||
+        Math.min(a - left.x, right.x + right.width - b) < H * 0.38
+      )
+        continue;
+      left.width = a - left.x;
+      right.width -= b - right.x;
+      right.x = b;
+    }
+  }
   return result.concat(stops).sort((a, b) => a.x - b.x);
 }
 
@@ -368,10 +391,14 @@ function joinVoiced(page, boxes) {
 
 export function segment(rgba, w, h, options = {}) {
   const page = preparePage(rgba, w, h, options);
+  if (options.rough) {
+    page.rough = true;
+    trimTrails(page, bands(page));
+  }
   const lines = bands(page)
     .map((row) => joinVoiced(page, characters(page, row, clamp(options.spacing ?? 1, 0.65, 1.4))))
     .filter((row) => row.length);
-  const pitch = (options.spacing ?? 1) === 1 ? fixedPitch(lines) : 0;
+  const pitch = !page.rough && (options.spacing ?? 1) === 1 ? fixedPitch(lines) : 0;
   if (pitch) for (let i = 0; i < lines.length; i++) lines[i] = rejoinPrint(lines[i], pitch);
   const count = lines.reduce((n, line) => n + line.length, 0);
   if (count > 2500)

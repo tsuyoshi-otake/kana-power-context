@@ -2,13 +2,44 @@
 
 **0.89 MBで、漢字・ひらがな・カタカナなど6,540文字をブラウザ内で認識。** 手書きかな1,820枚の正解率は、画像のみで **96.59%**、前後の正しい文字を指定すると **99.45%** でした。
 
-[**手書きで試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[写真を貼り付ける](https://tsuyoshi-otake.github.io/kana-power-context/#photo)　·　[A4全文OCR](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票を試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[開発ガイドとSDK](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)
+[**手書きで試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[走り書きを試す](https://tsuyoshi-otake.github.io/kana-power-context/#rough)　·　[写真を貼り付ける](https://tsuyoshi-otake.github.io/kana-power-context/#photo)　·　[A4全文OCR](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票を試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[開発ガイドとSDK](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)
 
 [![実際のデモで「あ」「の」「山」を順に認識して句点を加え、上部に「あの山。」が残った画面。次の「あ」はまだ候補の状態](docs/ocr-single.png)](https://tsuyoshi-otake.github.io/kana-power-context/)
 
 **1文字ずつ書いて、文章にできます。** 見本の上に書いて候補を選び、「文章に追加」を押すと、画面上部に文字が残ります。書き途中の候補は入りません。画像と文章は端末内で処理し、APIキーも推論サーバーも使いません。
 
-## v0.4.0で変わったこと
+## 走り書き補正
+
+**v0.5.0で、傾いた字や隣の字まで線がつながったメモを読み直せるようになりました。** [手書きの「ね」で試す](https://tsuyoshi-otake.github.io/kana-power-context/#rough)と、同じ筆跡のまま「走り書き補正」を切り替えられます。見本では第1候補が「高」から「ね」に変わります。
+
+[![走り書き補正のデモ。右に傾いた見本を第1候補の「ね」と認識した画面](docs/ocr-rough.png)](https://tsuyoshi-otake.github.io/kana-power-context/#rough)
+
+- **1文字**　手書きでも写真でも、入力欄の上のチェックを入れるとすぐに読み直します。書いた文字や選んだ範囲はそのままです。
+- **[A4の横書き](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)**　手書き画面でチェックして「全文を認識」。写真の場合は「読み取り設定」でチェックして「再認識」を押します。帳票には適用しません。
+- **SDK**　`recognize(file, { mode: 'single', rough: true })`。横書きなら `mode: 'text'` を指定します。
+
+候補の点差が小さい字だけ、左右への回転や傾き補正を加えた4枚を同じモデルで読みます。元画像の判定を重視しながら、5枚分の候補をまとめます。A4では、字と字を結ぶ細い線も切り分けます。**追加のモデルは不要**です。計算量が増え、補正前のほうが正しい場合もあるので、初期設定はオフです。
+
+| 1文字の第1候補・文脈なし | 通常 | 走り書き補正 | 正解に変化 | 誤答に変化 |
+|---|---:|---:|---:|---:|
+| 手書きひらがな800枚に傾き・幅の変化・揺れを合成 | 669/800（83.63%） | **684/800（85.50%）** | 26 | 11 |
+| 同じ手書きひらがなの原画像 | 751/800（93.88%） | **753/800（94.13%）** | 10 | 8 |
+| Tomoeの登録字形304枚に同じ種類の変形を合成 | 287/304（94.41%） | **299/304（98.36%）** | 12 | 0 |
+| 同じ登録字形の原画像 | 304/304 | 304/304 | 0 | 0 |
+
+A4の横書きでは、別の2原稿・計84文字に、字の傾き・高さのばらつきと、前の字の終点から次の字の始点に続く線を合成しました。同じ文章を3条件で比較し、文脈補正を有効にして採点しました。
+
+| つなぎ線の条件 | 通常の文字誤り率 | 走り書き補正の文字誤り率 |
+|---|---:|---:|
+| なし | 1/84（1.19%） | **0/84** |
+| 細い線 | 15/84（17.86%） | **0/84** |
+| 文字と同じ太さ | 18/84（21.43%） | **11/84（13.10%）** |
+
+**実際に急いで書いたメモでの正解率は未測定です。** 上のテストは変形の影響を見るための小規模な比較です。画を大きく省いた字、重なった字、太い続け字には誤読が残ります。[評価条件と再現手順](benchmarks/README.md#走り書き補正) · [1文字の集計](results/rough.json) · [全文の入出力](results/rough-page.json)
+
+## 画像モデルの小型化
+
+v0.5.0はv0.4.0の重みと通常モードの判定処理を引き継いでいます。
 
 | 1文字認識 | v0.3.0 | v0.4.0 |
 |---|---:|---:|
@@ -18,9 +49,9 @@
 | 印刷の太字・Noto Sans CJK JP Bold | 68.17% | **97.71%** |
 | 印刷の太字・Zen Kaku Gothic New Bold | 78.63% | **98.36%** |
 
-**1文字専用SDKは、展開後も1 MB未満です。** モデル、JavaScript、WebAssembly、文字表、型定義、実行例、ライセンスを合わせた18ファイルが **956,625バイト**。前版の画像モデルだけのサイズを下回ります。小型化の鍵は、ASCIIコードを11〜20乗し、**64ビット整数のオーバーフロー**で10個ずつ重みを作る方式です。
+**1文字専用SDKは、展開後も1 MB未満です。** モデル、JavaScript、WebAssembly、文字表、型定義、実行例、ライセンスを合わせた18ファイルが **958,976バイト**。小型化の鍵は、ASCIIコードを11〜20乗し、**64ビット整数のオーバーフロー**で10個ずつ重みを作る方式です。
 
-[**1文字専用SDKをダウンロード**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.4.0/kana-single.zip)　·　[フル版SDK](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.4.0/kana-ocr.zip)　·　[全データの比較](#ブラウザ版の小型化)　·　[重みの生成を試す](https://tsuyoshi-otake.github.io/kana-power-context/#mechanism)　·　[商用利用と再配布](#商用利用と再配布)
+[**1文字専用SDKをダウンロード**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-single.zip)　·　[フル版SDK](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-ocr.zip)　·　[全データの比較](#ブラウザ版の小型化)　·　[重みの生成を試す](https://tsuyoshi-otake.github.io/kana-power-context/#mechanism)　·　[商用利用と再配布](#商用利用と再配布)
 
 ## 用途に合わせて試す
 
@@ -58,12 +89,12 @@ A4と帳票は試験版です。手書き風の合成原稿では、文脈補正
 
 ## Webアプリに組み込む
 
-[**開発ガイドで実行してみる ↗**](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)　·　[1文字専用の仕様](sdk/single.md)　·　[フル版のAPI仕様とHTML](sdk/README.md)　·　[リリースとSHA-256](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0)
+[**開発ガイドで実行してみる ↗**](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)　·　[1文字専用の仕様](sdk/single.md)　·　[フル版のAPI仕様とHTML](sdk/README.md)　·　[リリースとSHA-256](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0)
 
-| v0.4.0の配布ファイル | 用途 | ZIP | 展開後 |
+| v0.5.0の配布ファイル | 用途 | ZIP | 展開後 |
 |---|---|---:|---:|
-| [**kana-single.zip**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.4.0/kana-single.zip) | 画像1文字、上位候補 | 919,014 B | **956,625 B** |
-| [kana-ocr.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.4.0/kana-ocr.zip) | 1文字、文脈補正、A4、帳票 | 3,014,017 B | 3,188,017 B |
+| [**kana-single.zip**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-single.zip) | 画像1文字、上位候補 | 919,898 B | **958,976 B** |
+| [kana-ocr.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-ocr.zip) | 1文字、文脈補正、A4、帳票 | 3,016,023 B | 3,193,877 B |
 
 どちらもJavaScriptとTypeScriptで使えます。上の文章欄はデモ側の機能です。SDKは画像ごとに候補を返すので、アプリ側で選んだ文字をつなげます。[Apache License 2.0](LICENSE.txt) の条件で商用利用できます。[対象と再配布の条件](#商用利用と再配布)
 
@@ -174,7 +205,7 @@ const weights = Array.from({ length: 10 }, (_, j) => {
 
 [**A4に直接書く ↗**](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)　·　[写真や見本から読む](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[見積書をCSVにする](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)
 
-横書きの文書や罫線で区切られた帳票を1枚ずつ処理します。**縦書き・段組み・PDFには未対応**です。金額、氏名、番号は元の画像と照合してください。v0.4.0でもA4と帳票には従来と同じモデルを使っています。
+横書きの文書や罫線で区切られた帳票を1枚ずつ処理します。**縦書き・段組み・PDFには未対応**です。金額、氏名、番号は元の画像と照合してください。v0.5.0でもA4と帳票の重みは変更していません。
 
 <details>
 <summary>手書き・撮影・校正・CSV保存の操作と制限</summary>
@@ -238,7 +269,7 @@ const weights = Array.from({ length: 10 }, (_, j) => {
 
 ## 印刷原稿の認識結果
 
-**印刷18枚・延べ2,395文字で文字誤り率0.00%**。v0.2.0で再評価した結果です。v0.4.0でもA4用の重みと判定方法は同じです。
+**印刷18枚・延べ2,395文字で文字誤り率0.00%**。v0.2.0で再評価した結果です。v0.5.0の通常モードでもA4用の重みと判定方法は同じです。
 
 | ブラウザ版の評価 | 枚数 | 正解文字数 | 誤り |
 |---|---:|---:|---:|

@@ -1284,3 +1284,33 @@ details[open] .chevron {
 .intro p span {
   display: inline-block;
 }
+
+.roughOptions,
+.roughOptions label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.roughOptions {
+  color: var(--muted);
+  font-size: 12px;
+  margin: -5px 0 10px;
+  min-height: 32px;
+}
+.roughOptions label {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 32px;
+  cursor: pointer;
+}
+.roughOptions button {
+  padding: 7px 10px;
+  color: var(--green);
+  background: var(--tint);
+  font-size: 12px;
+  margin-left: auto;
+}
+@media (max-width: 940px) {
+  .roughOptions span { display: none; }
+}

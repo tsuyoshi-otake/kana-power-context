@@ -30,22 +30,26 @@
     <h1>日本語の1文字を読み取る</h1>
     <p>余白を残して1文字だけを切り抜いた画像を選んでください。画像は端末内で処理します。</p>
     <input id="source" type="file" accept="image/*" aria-label="1文字の画像" />
+    <label><input type="checkbox" id="rough" />走り書き補正</label>
     <output id="result" for="source"></output>
     <script type="module">
       import { recognize } from './kana.js';
       const source = document.querySelector('#source');
       const result = document.querySelector('#result');
-      source.onchange = async () => {
+      const rough = document.querySelector('#rough');
+      source.onchange = rough.onchange = async () => {
         if (!source.files.length) return;
-        source.disabled = true;
+        source.disabled = rough.disabled = true;
         result.value = '読み取り中…';
         try {
-          const { candidates } = await recognize(source.files[0]);
+          const { candidates } = await recognize(source.files[0], {
+            rough: rough.checked,
+          });
           result.value = candidates.join('　');
         } catch (error) {
           result.value = error.message;
         } finally {
-          source.disabled = false;
+          source.disabled = rough.disabled = false;
         }
       };
     </script>

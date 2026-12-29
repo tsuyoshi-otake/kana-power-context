@@ -1,7 +1,7 @@
-import { recognize } from '../kana.js?v=4';
+import { recognize } from '../kana.js?v=5';
 import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
-import { drawSample } from '../web/samples.js';
+import { drawSample } from '../web/samples.js?v=2';
 import { picture } from '../ocr/picture.js';
 import { archive } from './archive.js?v=2';
 import { assemble } from './files.js?v=3';
@@ -99,9 +99,19 @@ async function run() {
 }
 
 function options() {
-  if (mode === 'context') return { mode: 'single', left: '富士', right: 'に登る' };
-  return mode === 'auto' ? {} : { mode };
+  const opts =
+    mode === 'context'
+      ? { mode: 'single', left: '富士', right: 'に登る' }
+      : mode === 'auto'
+        ? {}
+        : { mode };
+  if (mode !== 'form' && $('rough').checked) opts.rough = true;
+  return opts;
 }
+$('rough').onchange = () => {
+  renderCode();
+  run();
+};
 
 for (const button of modes)
   button.onclick = () => {
@@ -133,7 +143,10 @@ function renderCode() {
   $('packageName').textContent = mode === 'single' ? '1文字専用SDK' : 'フル版SDK';
   $('directory').textContent = folder;
   $('tryPath').textContent = '/' + folder + '/example.html';
-  const entries = Object.entries(options()).map(([name, value]) => name + ": '" + value + "'");
+  $('roughLabel').hidden = mode === 'form';
+  const entries = Object.entries(options()).map(
+    ([name, value]) => name + ': ' + (typeof value === 'string' ? "'" + value + "'" : value),
+  );
   const args = entries.length ? ', { ' + entries.join(', ') + ' }' : '';
   const detail = {
     single: 'console.log(result.candidates);',

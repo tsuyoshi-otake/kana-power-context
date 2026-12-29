@@ -2,6 +2,34 @@
 
 [1文字認識の小型化と再評価](#ブラウザ用モデルの再構築と比較) · [デモの動作テストと画面の再生成](#readmeの画像を再生成する) · [印刷原稿の評価](#印刷原稿をブラウザで検証する) · [Python版の実験](../docs/python.md)
 
+## 走り書き補正
+
+[1文字の集計](../results/rough.json) · [横書きの入出力](../results/rough-page.json) · [比較表](../README.md#走り書き補正)
+
+リポジトリ直下で、Node.js 24と[Pythonの依存関係](../requirements.txt)を用意します。単文字用の準備は初回に元データを取得し、ハッシュ値を確認します。ページの生成には[Tomoeのall.tdic](https://github.com/hiroyuki-komatsu/tomoe_data/blob/main/all.tdic)を使います。フォントや再学習は不要です。
+
+```sh
+PYTHONPATH=src python benchmarks/glyphs.py --rough
+node benchmarks/rough.mjs 4 > cache/rough.json
+node benchmarks/rough-page.mjs /path/to/all.tdic > cache/rough-page.json
+diff -u results/rough.json cache/rough.json
+diff -u results/rough-page.json cache/rough-page.json
+```
+
+### 1文字の比較
+
+[rough.mjs](rough.mjs) は同じ画像で通常判定と補正ありの第1候補を比較します。引数は並列数（1～16、既定は4）です。文脈や文字種は指定しません。結果の `gained` は正解に変わった枚数、`lost` は誤答に変わった枚数、`retried` は追加推論を行った枚数です。
+
+- Inoueの手書きひらがなは50字種それぞれの先頭4枚を補正方法の選択に使い、残る16枚ずつ、計800枚で比較しました。Tomoeは登録順の0始まりで30の倍数を開発に使い、10で割った余りが1の304枚で比較しました。いずれも旧版の評価に使ったデータを含みます。
+- 64×64の原画像に、画像番号で固定した擬似乱数を使って傾き、横幅の変化、局所的な波打ちを加え、二値化して再正規化しました。原画像の結果は別集計です。筆順の省略や実際の筆記速度の分布は再現していません。
+- 通常の上位2候補の点差が4未満の場合、回転に近い変換2通りと左右へのせん断2通りを追加します。各画像の第2候補の点数で重みを調整し、原画像を2倍に重み付けして全クラスの点数を合成します。既存の文脈補正はこの処理の後です。
+
+### 横書きの比較
+
+[rough-page.mjs](rough-page.mjs) はTomoeの字形に字ごとの傾き、位置ずれと筆画の乱れを加えます。字の線幅は3.1ピクセルです。隣接する字の境界を一つおきに選び、前の字の終点と次の字の始点を結びます。`linkWidth` はつなぐ線の太さで、0は線なし、1.45は細い線、3.1は文字と同じ太さです。
+
+両条件とも画像全体を横書きモードで処理し、文字分割と文脈補正を含む最終結果を[既存の採点方法](score.mjs)で比較します。正解文、文字位置、筆順は認識器に渡しません。1原稿35文字（`development: true`）を開発用に使いました。表には残り2原稿、計84文字について、編集距離の合計を84で割った文字誤り率を条件別に載せています。この小規模な合成テストから実際の走り書きの精度は推定できません。
+
 ## 全文OCRの比較を再現する
 
 [トップに戻る](../README.md)　·　[旅行記など6枚の全出力](../results/ocr-holdout.json)　·　[開発用6枚の全出力](../results/ocr-comparison.json)　·　[改善前の出力](../results/ocr-baseline.json)

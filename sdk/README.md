@@ -6,7 +6,7 @@
 
 モデルの合計は1文字の画像だけで **0.89 MB**、前後の文字を指定すると **1.43 MB**、A4の横書きで **1.89 MB** です。帳票の英数字を含めると **1.90 MB** です。v0.4.0では1文字用の出力層と線の太さに応じた画像・スコアの補正を変更したため、個々の文字の判定や候補順位が変わる場合があります。
 
-フル版のZIPは約3.01 MBです。1文字用とA4用の画像モデルを別々に同梱し、実行時には選んだモードの重みだけを読み込みます。画像1文字だけを扱う場合は[開発ガイド](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)から1文字専用SDK（ZIPで1 MB未満）も入手できます。
+フル版のZIPは約3.02 MBです。1文字用とA4用の画像モデルを別々に同梱し、実行時には選んだモードの重みだけを読み込みます。画像1文字だけを扱う場合は[開発ガイド](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)から1文字専用SDK（ZIPで1 MB未満）も入手できます。
 
 **旧版から更新する場合**　`recognize()` の呼び出し方は同じです。フォルダ一式を入れ替え、静的ファイルのキャッシュを更新してください。`models/packed/*.kpc` はブラウザが可逆展開します。未知の拡張子が拒否されるサーバーでは `.kpc` のMIMEタイプを `application/octet-stream` に設定します。
 
@@ -69,6 +69,17 @@ console.log(result.text, result.candidates);
 ```
 
 `left` と `right` は任意で、直前・直後の各4文字までを使います。白地の黒文字が標準です。黒地の白文字は `invert: true` を指定します。
+
+### 走り書きを読み直す
+
+`rough: true` で、候補が競る字を左右に傾けた画像でも判定します。横書きでは、隣の字につながる細い線も切り分けます。1文字用のZIPでも利用できます。通常はオフです。追加のモデルは不要ですが、対象の文字は最大4回追加で判定します。線が太く重なった字や省略した字は読み違えることがあります。
+
+```js
+const one = await recognize(canvas, { mode: 'single', rough: true });
+const memo = await recognize(file, { mode: 'text', rough: true });
+```
+
+`auto` で横書きと判定した場合も有効です。帳票には適用しません。 `plain` は走り書き補正を適用した後、文脈を使う前の候補です。
 
 ### 本文と位置を取得する
 

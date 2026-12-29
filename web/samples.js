@@ -30,6 +30,15 @@ export function drawSample(ctx, name, length = ctx.canvas.width) {
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#203431';
-  for (const path of samples[name]) ctx.stroke(new Path2D(path));
+  if (name === 'rough') {
+    // Two rapid strokes with a rightward slant. Only the resulting pixels
+    // reach the recognizer, exactly as for the other examples.
+    ctx.transform(1, -0.1, -0.48, 1, 76.8, 16);
+    ctx.stroke(
+      new Path2D(
+        'M53 120 L135 80 L32 232 M129 37 Q81 122 109 259 C106 113 223 85 246 110 C305 203 174 274 161 224 Q170 185 283 262',
+      ),
+    );
+  } else for (const path of samples[name]) ctx.stroke(new Path2D(path));
   ctx.restore();
 }

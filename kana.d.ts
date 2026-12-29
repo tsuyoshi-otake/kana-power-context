@@ -8,6 +8,8 @@ export type ImageSource =
   | HTMLImageElement;
 
 export interface Options {
+  /** Retry ambiguous handwritten glyphs in single and horizontal text modes. Ignored for forms. */
+  rough?: boolean;
   signal?: AbortSignal;
 }
 export interface SingleOptions extends Options {

@@ -13,6 +13,6 @@ const result = await recognize(file, { mode: 'single' });
 console.log(result.text, result.candidates);
 ```
 
-`file` には画像のFile、Blob、Canvas、ImageData等を渡せます。白文字の画像は `invert: true`、中止には `signal` を指定できます。静的配信で `.kpc` や `.wasm` がブロックされていないか確認してください。
+`file` には画像のFile、Blob、Canvas、ImageData等を渡せます。走り書きには `rough: true` を指定すると、候補が競る字を最大4回追加で判定します。白文字には `invert: true`、中止には `signal` を指定できます。静的配信で `.kpc` や `.wasm` がブロックされていないか確認してください。
 
 前後の文字を使った補正とA4・帳票には[フル版SDK](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)を使います。精度の測定条件は[README](https://github.com/tsuyoshi-otake/kana-power-context)に掲載しています。再配布時は LICENSE.txt と NOTICE.txt を同梱してください。
