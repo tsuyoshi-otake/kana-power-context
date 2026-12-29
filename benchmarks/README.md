@@ -1,4 +1,8 @@
-# 全文OCRの比較を再現する
+# 日本語OCRの評価を再現する
+
+[1文字認識の小型化と再評価](#ブラウザ用モデルの再構築と比較) · [デモの動作テストと画面の再生成](#readmeの画像を再生成する) · [印刷原稿の評価](#印刷原稿をブラウザで検証する) · [Python版の実験](../docs/python.md)
+
+## 全文OCRの比較を再現する
 
 [トップに戻る](../README.md)　·　[旅行記など6枚の全出力](../results/ocr-holdout.json)　·　[開発用6枚の全出力](../results/ocr-comparison.json)　·　[改善前の出力](../results/ocr-baseline.json)
 
@@ -121,13 +125,18 @@ diff -u results/ocr-print.json cache/print-result.json
 
 ## READMEの画像を再生成する
 
-上の開発用原稿を生成後、1つ目の端末で `python -m http.server 8250 --bind 127.0.0.1` を起動します。日本語フォントのある環境で、別の端末から実行します。
+リポジトリのルートで `python -m http.server 8250 --bind 127.0.0.1` を起動します。日本語フォントのある環境で、別の端末から次を実行します。1文字版のテストと画面の再生成には評価用の外部データは不要です。
 
 ```sh
 npm install --no-save --package-lock=false playwright@1.62.1
 npx playwright install chromium
-node benchmarks/gallery.cjs
+node tests/demo.cjs
+node benchmarks/single-gallery.cjs
 ```
+
+[1文字認識の画面](../docs/ocr-single.png)は、見本から「あ」「の」「山」を順に認識して「文章に追加」を押し、句点を付けた後のスクリーンショットです。表示されるミリ秒数は実行環境によって変わります。テストはPC幅とスマホ幅で手書き、同一写真からの連続入力、候補の選択、文章の編集、コピー、同じタブでの復元、文脈補正を確認します。
+
+次の2枚は、上の手順で開発用原稿を生成した後に `node benchmarks/gallery.cjs` で再生成できます。
 
 [見積書](../docs/ocr-form.png)はデモの見本を、[手紙](../docs/ocr-letter.png)は開発用の入力をブラウザで認識します。左に原稿、右に出力欄の全文を配置します。見積書のタブ区切りは表に整形しています。手紙は公開した認識結果と一致することを検証してから画像を書き出します。
 

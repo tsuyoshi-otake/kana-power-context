@@ -41,7 +41,6 @@ button,
 a,
 label,
 .tools,
-.navlinks,
 .wrap:not(main),
 .toolbar,
 .statusbar,
@@ -72,7 +71,6 @@ a {
   white-space: nowrap;
 }
 button,
-.repo,
 select {
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -81,7 +79,6 @@ select {
   padding: 7px 12px;
 }
 button:enabled:hover,
-.repo:hover,
 button[aria-pressed='true'] {
   background: var(--soft);
   color: var(--green);
@@ -130,39 +127,12 @@ a:hover {
   width: min(1100px, 93%);
   margin: auto;
 }
-nav,
 footer,
 .toolbar,
 .switch,
 .intro,
 .check-title {
   justify-content: space-between;
-}
-header {
-  border-bottom: 1px solid var(--line);
-  background: white;
-}
-nav {
-  height: 68px;
-}
-.brand {
-  font-size: 19px;
-  font-weight: 735;
-  letter-spacing: -0.6px;
-  gap: 11px;
-}
-.navlinks {
-  gap: 24px;
-}
-nav a {
-  color: inherit;
-}
-.repo {
-  gap: 6px;
-}
-.repo .small {
-  width: 14px;
-  height: 14px;
 }
 .intro {
   margin: 24px 0 20px;
@@ -551,20 +521,6 @@ footer a {
   .wrap {
     width: min(93%, 580px);
   }
-  nav {
-    height: 58px;
-  }
-  .brand {
-    font-size: 16px;
-    gap: 7px;
-  }
-  .brand img {
-    width: 30px;
-    height: 30px;
-  }
-  .navlinks {
-    gap: 15px;
-  }
   .intro {
     align-items: flex-start;
     flex-direction: column;
@@ -623,15 +579,8 @@ footer a {
   }
 }
 @media (max-width: 540px) {
-  .repo {
-    padding: 8px;
-  }
-  .repo .small,
   .repo span {
     display: none;
-  }
-  .navlinks {
-    gap: 11px;
   }
   .panel {
     padding: 13px;
@@ -674,12 +623,6 @@ footer a {
   }
 }
 @media (max-width: 390px) {
-  .brand {
-    font-size: 14px;
-  }
-  .navlinks a {
-    font-size: 12px;
-  }
   .toolbar button:not(.primary) svg,
   #sample svg,
   .tools svg {
@@ -1104,20 +1047,27 @@ html:has(#notebook[open]) {
     gap: 12px;
   }
 }
-@media (max-width: 560px) {
-  .navlinks {
-    gap: 13px;
-  }
-  .repo span,
-  .repo .small {
-    display: none;
-  }
+.intro p {
+  max-width: 40em;
+  text-wrap: pretty;
 }
-@media (max-width: 465px) {
-  .brand span {
-    display: none;
-  }
-  .navlinks {
-    gap: 17px;
+.stats {
+  flex-shrink: 0;
+}
+.notes h2 {
+  font-size: 16px;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+.notes {
+  line-height: 1.8;
+  font-size: 13px;
+}
+.notes p + p {
+  margin-top: 5px;
+}
+@media (max-width: 830px) {
+  .intro p {
+    max-width: 29em;
   }
 }

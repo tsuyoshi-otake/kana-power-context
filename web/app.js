@@ -1,4 +1,5 @@
 import { normalize, photoMask } from './image.js';
+import { createSentence } from './sentence.js?v=1';
 import { drawSample, samples } from './samples.js';
 const $ = (s) => document.getElementById(s);
 const pad = $('pad'),
@@ -26,6 +27,8 @@ function notify(msg) {
   clearTimeout(toast);
   toast = setTimeout(() => ($('message').hidden = true), 4000);
 }
+const sentence = createSentence($, notify);
+
 function status(text, kind = 'ready') {
   $('status').className = 'status ' + kind;
   $('statusText').textContent = text;
@@ -36,7 +39,9 @@ function choose(i) {
   $('glyph').textContent = picked;
   $('insert').textContent = picked || '?';
   $('waiting').hidden = !!picked;
-  $('copy').disabled = !picked;
+  $('resultActions').hidden = !picked;
+  $('quickAdd').textContent = picked ? '「' + picked + '」を追加' : '文字を追加';
+  $('quickAdd').disabled = $('commit').disabled = $('copy').disabled = !picked;
   $('rankLabel').textContent = '第' + (i + 1) + '候補';
   $('unicode').textContent = picked
     ? 'U+' + picked.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')
@@ -71,12 +76,19 @@ function results(list = []) {
     $('contextHint').textContent = hint;
   }
 }
-function schedule(wait = 0) {
+function invalidate() {
+  ++task;
   clearTimeout(debounce);
-  const id = ++task,
+  $('quickAdd').disabled = $('commit').disabled = $('copy').disabled = true;
+  for (const b of $('choices').children) b.disabled = true;
+}
+function schedule(wait = 0) {
+  invalidate();
+  const id = task,
     left = $('left').value,
     right = $('right').value;
   $('resetContext').hidden = !(left || right);
+  $('tryContext').hidden = !!(photoMode || !sample || left || right);
   if (!pixels) {
     results();
     return;
@@ -129,7 +141,9 @@ function init() {
     results(clean(d.ranked));
     $('method').textContent = context ? '文脈で補正' : '画像のみ';
     const mode = context ? 'given' : 'image';
-    $('size').textContent = document.querySelector('[data-mode="' + mode + '"] dd span').textContent;
+    $('size').textContent = document.querySelector(
+      '[data-mode="' + mode + '"] dd span',
+    ).textContent;
     $('timing').textContent = d.ms + ' ms';
     const before = clean(d.plain)[0];
     $('contextHint').textContent = d.warning
@@ -160,10 +174,16 @@ $('copy').onclick = async () => {
 };
 for (const field of [$('left'), $('right')]) {
   field.oninput = (e) => {
-    if (!e.isComposing) schedule(160);
+    if (e.isComposing) invalidate();
+    else schedule(160);
   };
   field.oncompositionend = () => schedule(160);
 }
+$('useSentence').onclick = () => {
+  $('left').value = sentence.trailingText();
+  $('right').value = '';
+  schedule();
+};
 $('resetContext').onclick = () => {
   $('left').value = '';
   $('right').value = '';
@@ -250,10 +270,10 @@ pad.onpointerdown = (e) => {
   e.preventDefault();
   pad.setPointerCapture(e.pointerId);
   active = e.pointerId;
-  ++task;
-  clearTimeout(debounce);
+  invalidate();
   if (sample) {
     sample = '';
+    $('tryContext').hidden = true;
     results();
   }
   strokes.push({ points: [point(e)], width: +$('width').value });
@@ -288,17 +308,31 @@ document.addEventListener('keydown', (e) => {
     !photoMode &&
     (e.ctrlKey || e.metaKey) &&
     e.key.toLowerCase() === 'z' &&
-    e.target.tagName !== 'INPUT'
+    !e.target.matches('input, textarea')
   ) {
     e.preventDefault();
     undo();
   }
 });
-$('clear').onclick = () => {
+$('quickAdd').onclick = $('commit').onclick = () => {
+  if ($('commit').disabled || !picked || active !== null || rectStart) return;
+  sentence.append(picked);
+  $('left').value = $('right').value = '';
+  if (photoMode) {
+    // Keep the page in view for selecting the next character from the same photo.
+    pixels = null;
+    schedule();
+    $('photoTip').textContent = '次に読みたい文字をドラッグして囲んでください。';
+  } else {
+    clearInput();
+  }
+};
+function clearInput() {
   if (photoMode) {
     photo = null;
     crop = null;
     $('photoCanvas').width = 1;
+    rectStart = null;
     $('photoTip').textContent = '白い紙に濃い文字で書いた写真がおすすめです。';
   } else {
     sample = '';
@@ -308,18 +342,30 @@ $('clear').onclick = () => {
   }
   controls();
   update();
+}
+$('clear').onclick = clearInput;
+function showSample(name) {
+  sample = name;
+  strokes = [];
+  active = null;
+  render();
+  update();
+}
+function contextExample() {
+  $('left').value = '富士';
+  $('right').value = 'に登る';
+  showSample('山');
+}
+$('tryContext').onclick = () => {
+  if (photoMode || !sample) return;
+  contextExample();
+  $('resetContext').focus({ preventScroll: true });
 };
 for (const name of Object.keys(samples)) {
   const b = document.createElement('button');
   b.textContent = name;
   b.setAttribute('aria-label', '見本 ' + name);
-  b.onclick = () => {
-    sample = name;
-    strokes = [];
-    active = null;
-    render();
-    update();
-  };
+  b.onclick = () => showSample(name);
   $('samples').append(b);
 }
 
@@ -477,13 +523,15 @@ new ResizeObserver(() => {
 
 function seed(n) {
   const notes = {
-    79: 'O は実際の出力層の先頭バイトです。',
+    53: '「5」はv0.4.0の1文字用主モデルで、出力層の先頭にある文字です。',
     43: '＋ から正と負の重みが得られます。',
     32: '空白は13乗以降、下位64ビットがすべて0です。',
     64: '@ は10個すべての重みが0になります。',
   };
-  $('seedInfo').textContent = 'ASCII ' + n + ' ⁄ ' + notes[n] + ' この比較は認識結果に影響しません。';
-  for (const b of $('seeds').children) b.setAttribute('aria-pressed', String(+b.dataset.byte === n));
+  $('seedInfo').textContent =
+    'ASCII ' + n + ' ⁄ ' + notes[n] + ' この比較は認識結果に影響しません。';
+  for (const b of $('seeds').children)
+    b.setAttribute('aria-pressed', String(+b.dataset.byte === n));
   $('values').replaceChildren();
   for (let i = 11; i <= 20; i++) {
     const x = BigInt.asIntN(64, BigInt(n) ** BigInt(i)),
@@ -505,8 +553,12 @@ for (const b of $('seeds').children) b.onclick = () => seed(+b.dataset.byte);
 $('how').onclick = () => {
   $('mechanism').open = true;
 };
-seed(79);
+if (location.hash === '#mechanism') $('mechanism').open = true;
+seed(53);
 results();
-render();
-update();
+if (location.hash === '#context') {
+  contextExample();
+} else {
+  mode(location.hash === '#photo');
+}
 init();

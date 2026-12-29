@@ -7,15 +7,18 @@ import { archive } from './archive.js?v=2';
 import { assemble } from './files.js?v=3';
 
 const $ = (id) => document.getElementById(id);
-let mode = 'single',
+const modes = [...document.querySelectorAll('[data-mode]')];
+const initial = modes.find((tab) => tab.dataset.mode === location.hash.slice(1)) ?? modes[0];
+let mode = initial.dataset.mode,
   output = 'text',
   result,
   controller,
   source,
   timer;
-const modes = [...document.querySelectorAll('[data-mode]')];
 const hints = {
   single: '1文字だけを切り抜いた画像で試せます。JSONには上位の候補も含まれます。',
+  context:
+    '「富士」と「に登る」を前後に指定して1文字を補正します。JSONのplainが画像のみの第1候補です。',
   text: '横書きの行を上から順に読み、各文字の位置と候補を返します。',
   form: '罫線で囲まれた表のセルを読み、タブ区切りの本文とCSVを返します。',
   auto: '横書きの文章か罫線付き帳票かを自動判定します。1文字は専用モードで試してください。',
@@ -23,9 +26,12 @@ const hints = {
 function choose(ids, id) {
   for (const key of ids) $(key).setAttribute('aria-pressed', String(id === key));
 }
+function singleImage() {
+  return mode === 'single' || mode === 'context';
+}
 function sample() {
   if (mode === 'form') return formSample();
-  if (mode !== 'single') return samplePage();
+  if (!singleImage()) return samplePage();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 320;
   const ctx = canvas.getContext('2d');
@@ -64,12 +70,12 @@ async function run() {
   $('image').replaceChildren();
   $('hint').textContent = hints[mode];
   try {
-    const image = source ? await picture(source, mode === 'single') : sample();
+    const image = source ? await picture(source, singleImage()) : sample();
     if (signal.aborted) return;
     image.setAttribute('aria-label', source ? '選択した画像' : '認識する見本');
     $('image').replaceChildren(image);
     const data = await recognize(image, {
-      mode,
+      ...options(),
       signal,
       onProgress: (done, total) => {
         if (!signal.aborted) $('state').textContent = '認識中 ' + done + ' / ' + total;
@@ -92,9 +98,15 @@ async function run() {
   }
 }
 
+function options() {
+  if (mode === 'context') return { mode: 'single', left: '富士', right: 'に登る' };
+  return mode === 'auto' ? {} : { mode };
+}
+
 for (const button of modes)
   button.onclick = () => {
     mode = button.dataset.mode;
+    history.replaceState(null, '', '#' + mode);
     for (const tab of modes) tab.setAttribute('aria-pressed', String(tab === button));
     renderCode();
     run();
@@ -117,14 +129,20 @@ for (const key of ['text', 'json', 'csv'])
   };
 
 function renderCode() {
-  const args = mode === 'auto' ? '' : ", { mode: '" + mode + "' }";
+  const folder = mode === 'single' ? 'kana-single' : 'kana-ocr';
+  $('packageName').textContent = mode === 'single' ? '1文字専用SDK' : 'フル版SDK';
+  $('directory').textContent = folder;
+  $('tryPath').textContent = '/' + folder + '/example.html';
+  const entries = Object.entries(options()).map(([name, value]) => name + ": '" + value + "'");
+  const args = entries.length ? ', { ' + entries.join(', ') + ' }' : '';
   const detail = {
     single: 'console.log(result.candidates);',
+    context: 'console.log(result.plain, result.candidates);',
     text: 'console.log(result.lines);',
     form: 'console.log(result.csv);',
     auto: 'console.log(result.kind);',
   }[mode];
-  const js = "import { recognize } from './kana-ocr/kana.js';";
+  const js = "import { recognize } from './" + folder + "/kana.js';";
   const call = 'const result = await recognize(file' + args + ');';
   const html = $('html').getAttribute('aria-pressed') === 'true';
   const snippet = html
@@ -238,5 +256,6 @@ async function download(single) {
     $('download').disabled = $('downloadSingle').disabled = false;
   }
 }
+for (const tab of modes) tab.setAttribute('aria-pressed', String(tab === initial));
 renderCode();
 run();

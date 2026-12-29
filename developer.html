@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#f7f8f5" />
+    <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="日本語の1文字・横書き文・帳票をブラウザで認識。動くコード例と、Wasm・軽量モデル・TypeScript型定義をまとめたSDKを配布しています。"
+      content="日本語OCRをWebアプリに組み込むための実行例。1文字専用SDKは展開後956,625バイト。文脈補正・横書き文・帳票にはフル版を使えます。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -14,48 +14,75 @@
     />
     <title>開発ガイド · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="sdk/guide.css?v=4" />
-    <script type="module" src="sdk/guide.js?v=5"></script>
+    <link rel="stylesheet" href="sdk/guide.css?v=5" />
+    <link rel="stylesheet" href="web/site.css?v=1" />
+    <script type="module" src="sdk/guide.js?v=6"></script>
   </head>
   <body>
-    <header>
-      <nav class="wrap" aria-label="メイン">
-        <a class="brand" href="./" aria-label="Kana Power Context"
-          ><img src="web/mark.svg" width="35" height="35" alt="" /><span
-            >Kana Power Context</span
-          ></a
+    <header class="site-head">
+      <nav aria-label="メイン">
+        <a class="identity" href="./">
+          <img src="web/mark.svg" width="36" height="36" alt="" />Kana Power Context
+        </a>
+        <a
+          class="version"
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
+          aria-label="v0.4.0 リリースノート"
+          >v0.4.0</a
         >
-        <div class="links">
-          <a href="./">1文字認識</a><a href="a4.html">A4全文OCR</a
-          ><a aria-current="page" href="developer.html">開発ガイド</a
-          ><a href="https://github.com/tsuyoshi-otake/kana-power-context">GitHub ↗</a>
+        <div class="sections">
+          <a href="./">1文字認識</a>
+          <a href="a4.html">A4全文OCR</a>
+          <a aria-current="page" href="developer.html">開発ガイド</a>
         </div>
+        <a
+          class="github"
+          aria-label="GitHub"
+          href="https://github.com/tsuyoshi-otake/kana-power-context"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path
+              fill="currentColor"
+              stroke="none"
+              d="M12 .8a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2.1c-3.2.6-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.7 1.3 3.4 1 .1-.7.4-1.2.7-1.5-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.1v3.1c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .8Z"
+            /></svg
+          >GitHub
+        </a>
       </nav>
     </header>
     <main class="wrap">
       <section class="hero">
         <div>
-          <p class="eyebrow">JavaScript / TypeScript</p>
+          <p class="eyebrow">JavaScript · TypeScript · WebAssembly</p>
           <h1>Webアプリに<span>日本語OCRを組み込む</span></h1>
           <p>
-            画像を渡すと、本文・文字の位置・表のデータが返ります。処理はブラウザ内で完結します。
+            1文字専用SDKは展開後も<strong>956,625バイト</strong>。画像モデルは886,795バイトです。<br />前後の文字を使った補正や全文・帳票にはフル版を選んでください。
           </p>
         </div>
         <div class="get">
           <button class="primary" id="downloadSingle">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
-            >1文字専用 SDK · 0.92 MB
+            >1文字専用SDK · ZIP 0.92 MB
           </button>
-          <button id="download">全文・帳票・文脈も含む SDK · 3.01 MB</button>
-          <p id="zipState" role="status">どちらもWasmとモデルを同梱</p>
+          <button id="download">フル版SDK · ZIP 3.01 MB</button>
+          <p id="zipState" role="status">モデル・Wasm・型定義・実行例を同梱</p>
         </div>
       </section>
+      <noscript
+        >動作確認にはJavaScriptが必要です。<a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
+          >GitHubからSDKを入手</a
+        ></noscript
+      >
       <section class="card" aria-labelledby="tryTitle">
         <div class="toolbar">
           <h2 id="tryTitle">見本や画像で試す</h2>
           <div class="modes" role="group" aria-label="認識するもの">
             <button data-mode="single" aria-pressed="true">1文字</button>
+            <button data-mode="context" aria-pressed="false">文脈補正</button>
             <button data-mode="text" aria-pressed="false">横書き文</button>
             <button data-mode="form" aria-pressed="false">帳票</button>
             <button data-mode="auto" aria-pressed="false">自動</button>
@@ -91,23 +118,29 @@
         </div>
       </section>
       <section aria-labelledby="useTitle" class="integration">
-        <h2 id="useTitle">組み込み方</h2>
+        <h2 id="useTitle">組み込み方 <span id="packageName">1文字専用SDK</span></h2>
         <div class="setup">
           <ol>
             <li>
               <strong>ZIPを展開する</strong>
-              <p><code>kana-ocr</code> フォルダを丸ごと、アプリの公開フォルダに置きます。</p>
+              <p>
+                <code id="directory">kana-single</code>
+                フォルダを丸ごと、アプリの公開フォルダに置きます。
+              </p>
             </li>
             <li>
               <strong>認識関数を呼ぶ</strong>
               <p>
-                画像ファイルか描画済みのCanvasを渡します。上の見本を切り替えるとコードも変わります。
+                画像ファイルか描画済みのCanvasを渡します。見本を切り替えると、SDKのパスとコードも切り替わります。
               </p>
             </li>
             <li>
               <strong>ローカルで動かす</strong>
               <p>
-                公開フォルダでHTTPサーバーを起動し、<code>/kana-ocr/example.html</code> を開きます。
+                公開フォルダでHTTPサーバーを起動し、<code id="tryPath"
+                  >/kana-single/example.html</code
+                >
+                を開きます。
               </p>
             </li>
           </ol>
@@ -128,6 +161,38 @@
           ><button id="copyCommand">コピー</button>
         </div>
       </section>
+      <section class="packages" aria-labelledby="packagesTitle">
+        <h2 id="packagesTitle">SDKの選び方</h2>
+        <div class="package-list">
+          <div>
+            <h3>1文字専用 <code>kana-single.zip</code></h3>
+            <p>
+              漢字・かなの画像1枚から最大5候補を返します。文字入力欄や読み方の分からない漢字の検索に。
+            </p>
+            <p>ZIP 919,014 B ／ 展開後 956,625 B（18ファイル）</p>
+            <a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/main/sdk/single.md"
+              >1文字専用の仕様 ↗</a
+            >
+          </div>
+          <div>
+            <h3>フル版 <code>kana-ocr.zip</code></h3>
+            <p>
+              1文字と前後の文脈、横書き文、罫線付き帳票に対応。原稿の種類に合わせてモデルを読み込みます。
+            </p>
+            <p>ZIP 3,014,017 B ／ 展開後 3,188,017 B（49ファイル）</p>
+            <a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk#readme"
+              >フル版のAPI仕様 ↗</a
+            >
+          </div>
+        </div>
+        <p>
+          表記はv0.4.0の配布サイズです。上のボタンはファイルを検証して端末内でZIPを作るため、圧縮後のサイズは環境によって変わります。公開済みZIPとSHA-256は<a
+            href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
+            >GitHub Releases ↗</a
+          >
+          から入手できます。
+        </p>
+      </section>
       <div class="more">
         <section>
           <h2>実装のヒント</h2>
@@ -135,9 +200,9 @@
             HTTPSまたはlocalhostで配信します。推論にはWeb WorkerとWebAssembly
             SIMDを使います。サーバー側の推論処理やAPIキーは不要です。
           </p>
-          <a href="example.html">最小サンプルを開く ↗</a>　<a
+          <a href="example.html">フル版の最小サンプル ↗</a>　<a
             href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk#readme"
-            >API仕様・座標・エラー処理 ↗</a
+            >座標・エラー処理 ↗</a
           >
         </section>
         <section>
@@ -152,9 +217,16 @@
         </section>
       </div>
     </main>
-    <footer class="wrap">
-      Kana Power Context
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context">GitHub ↗</a>
+    <footer class="site-end">
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context"
+        >Kana Power Context <span>↗</span></a
+      >
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
+        >v0.4.0 リリースノート ↗</a
+      >
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
+        >Apache 2.0 · 商用利用と再配布 ↗</a
+      >
     </footer>
     <div hidden role="status" id="message"></div>
   </body>

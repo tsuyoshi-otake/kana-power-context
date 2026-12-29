@@ -1,0 +1,184 @@
+// Run with Playwright against the local demo as described in benchmarks/README.md.
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const base = 'http://127.0.0.1:8250/';
+
+async function exercise(browser, width) {
+  const mobile = width < 600;
+  const page = await browser.newPage({
+    locale: 'ja-JP',
+    viewport: { width, height: mobile ? 844 : 900 },
+    isMobile: mobile,
+    hasTouch: mobile,
+    permissions: ['clipboard-read', 'clipboard-write'],
+  });
+  const errors = [],
+    models = [];
+  page.setDefaultTimeout(15000);
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('response', (r) => {
+    if (!r.ok() && r.status() !== 304) errors.push([r.status(), r.url()]);
+    if (r.url().endsWith('.kpc')) models.push(r.url());
+  });
+  const el = (id) => page.locator('#' + id);
+  const click = (id) => (mobile ? el(id).tap() : el(id).click());
+  const current = () => el('sentence').inputValue();
+  const wait = (ch) =>
+    page.waitForFunction(
+      (expected) =>
+        !document.querySelector('#commit').disabled &&
+        (!expected || document.querySelector('#glyph').textContent === expected),
+      ch,
+    );
+  const sample = async (ch) => {
+    await page.getByRole('button', { name: '見本 ' + ch, exact: true }).click();
+    await wait(ch);
+  };
+  await page.goto(base);
+  await wait('あ');
+  assert.equal(await current(), '');
+  assert.equal(models.length, 3);
+  await el('choices').locator('button').nth(1).click();
+  const alt = await el('glyph').textContent();
+  assert.notEqual(alt, 'あ');
+  assert.equal(await el('quickAdd').textContent(), '「' + alt + '」を追加');
+  assert.equal(await current(), '');
+  await click(mobile ? 'quickAdd' : 'commit');
+  assert.equal(await current(), alt);
+  assert.ok(await el('commit').isDisabled());
+  await click('removeLast');
+  await sample('あ');
+  await click(mobile ? 'quickAdd' : 'commit');
+  await sample('の');
+  await click('commit');
+  await sample('山');
+  assert.equal(models.length, 3);
+  await click('useSentence');
+  await page.waitForFunction(() => document.querySelector('#method').textContent === '文脈で補正');
+  assert.equal(await el('left').inputValue(), 'あの');
+  assert.equal(models.length, 6);
+  await click('resetContext');
+  await wait('山');
+  await click('commit');
+  await click('period');
+  await click('newLine');
+  assert.equal(await current(), 'あの山。\n');
+  await click('copyAll');
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), await current());
+  await page.reload();
+  await wait('あ');
+  await click('clear');
+  assert.equal(await current(), 'あの山。\n');
+  await el('sentence').fill('文𠮷は\u3099');
+  assert.equal(await el('count').textContent(), '3文字');
+  await click('removeLast');
+  assert.equal(await current(), '文𠮷');
+  await click('removeLast');
+  await click('comma');
+  await click('clearAll');
+  assert.equal(await current(), '');
+  await click('clearAll');
+  assert.equal(await current(), '文、');
+
+  // Draw three separate strokes. No intermediate prediction enters the text.
+  await el('pad').scrollIntoViewIfNeeded();
+  const box = await el('pad').boundingBox();
+  const point = ([x, y]) => [
+    box.x + box.width / 2 + ((x - 160) * box.height) / 320,
+    box.y + (y * box.height) / 320,
+  ];
+  for (const [from, ...points] of [
+    [
+      [155, 44],
+      [155, 244],
+    ],
+    [
+      [67, 119],
+      [68, 248],
+      [250, 241],
+    ],
+    [
+      [252, 114],
+      [250, 262],
+    ],
+  ]) {
+    await page.mouse.move(...point(from));
+    await page.mouse.down();
+    for (const xy of points) await page.mouse.move(...point(xy), { steps: 5 });
+    await page.mouse.up();
+  }
+  await wait('山');
+  assert.equal(await current(), '文、');
+  await click('commit');
+  assert.equal(await current(), '文、山');
+
+  // The same photo stays available for the next crop.
+  const bytes = await page.evaluate(async () => {
+    const { drawSample } = await import('./web/samples.js');
+    const c = document.createElement('canvas');
+    c.width = 640;
+    c.height = 320;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 640, 320);
+    drawSample(ctx, 'あ', 320);
+    ctx.translate(320, 0);
+    drawSample(ctx, '山', 320);
+    return c.toDataURL().split(',')[1];
+  });
+  await el('file').setInputFiles({
+    name: 'two.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(bytes, 'base64'),
+  });
+  await el('photoCanvas').waitFor({ state: 'visible' });
+  for (const [i, ch] of ['あ', '山'].entries()) {
+    await el('photoCanvas').scrollIntoViewIfNeeded();
+    const r = await el('photoCanvas').boundingBox();
+    await page.mouse.move(r.x + (i * r.width) / 2 + 1, r.y + 2);
+    await page.mouse.down();
+    await page.mouse.move(r.x + ((i + 1) * r.width) / 2 - 1, r.y + r.height - 2, { steps: 5 });
+    await page.mouse.up();
+    await wait(ch);
+    await click('commit');
+    assert.ok(await el('photoCanvas').isVisible());
+  }
+  assert.equal(await current(), '文、山あ山');
+  await click('clearAll');
+  await page.reload();
+  await wait('あ');
+  assert.equal(await current(), '');
+  await click('tryContext');
+  await wait('山');
+  assert.equal(await el('size').textContent(), '1.43 MB');
+  assert.equal(await current(), '');
+  await click('how');
+  await page.locator('[data-byte="64"]').click();
+  assert.ok(
+    await el('values')
+      .locator('div')
+      .evaluateAll(
+        (rows) => rows.length === 10 && rows.every((r) => r.lastChild.textContent === '0'),
+      ),
+  );
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  assert.deepEqual(errors, []);
+  await page.close();
+  console.log('Single demo passed at ' + width + 'px');
+}
+async function check() {
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROMIUM_BIN,
+    headless: true,
+  });
+  try {
+    await exercise(browser, 1280);
+    await exercise(browser, 390);
+  } finally {
+    await browser.close();
+  }
+}
+check().catch((e) => {
+  console.error(e);
+  process.exitCode = 1;
+});

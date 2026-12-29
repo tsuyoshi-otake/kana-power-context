@@ -14,7 +14,8 @@
     />
     <title>A4全文OCR・帳票認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="ocr/style.css?v=5" />
+    <link rel="stylesheet" href="ocr/style.css?v=6" />
+    <link rel="stylesheet" href="web/site.css?v=1" />
     <script type="module" src="ocr/app.js?v=8"></script>
   </head>
   <body>
@@ -53,7 +54,9 @@
         <rect x="8" y="8" width="13" height="13" rx="2" />
         <path d="M15 5V3H3v12h2" />
       </symbol>
-      <symbol id="save-icon" viewBox="0 0 24 24"><path d="M12 3v13m-5-5 5 5 5-5M3 16v4h18v-4" /></symbol>
+      <symbol id="save-icon" viewBox="0 0 24 24">
+        <path d="M12 3v13m-5-5 5 5 5-5M3 16v4h18v-4" />
+      </symbol>
       <symbol id="turn" viewBox="0 0 24 24"><path d="M20 10a8.2 8.2 0 1 0 0 5m0-11v6h-6" /></symbol>
       <symbol id="crop-icon" viewBox="0 0 24 24"><path d="M6 2v16h16M2 6h16v16" /></symbol>
       <symbol id="scan" viewBox="0 0 24 24">
@@ -68,30 +71,38 @@
         />
       </symbol>
     </svg>
-    <header>
-      <nav class="wrap" aria-label="メイン">
-        <a class="brand" href="./"
-          ><img src="web/mark.svg" alt="Kana Power Context" width="36" height="36" /><span aria-hidden="true">Kana Power Context</span></a
+    <header class="site-head">
+      <nav aria-label="メイン">
+        <a class="identity" href="./">
+          <img src="web/mark.svg" width="36" height="36" alt="" />Kana Power Context
+        </a>
+        <a
+          class="version"
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
+          aria-label="v0.4.0 リリースノート"
+          >v0.4.0</a
         >
-        <div class="navlinks">
-          <a href="./">1文字認識</a><a href="developer.html">開発ガイド</a
-          ><a
-            aria-label="GitHub"
-            class="repo"
-            href="https://github.com/tsuyoshi-otake/kana-power-context"
-            target="_blank"
-            rel="noopener noreferrer"
-            ><svg><use href="#gh" /></svg><span>GitHub</span
-            ><svg class="small"><use href="#arrow" /></svg
-          ></a>
+        <div class="sections">
+          <a href="./">1文字認識</a>
+          <a aria-current="page" href="a4.html">A4全文OCR</a>
+          <a href="developer.html">開発ガイド</a>
         </div>
+        <a
+          class="github"
+          aria-label="GitHub"
+          href="https://github.com/tsuyoshi-otake/kana-power-context"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <svg aria-hidden="true" viewBox="0 0 24 24"><use href="#gh" /></svg>GitHub
+        </a>
       </nav>
     </header>
     <main class="wrap">
       <div class="intro">
         <div>
           <h1>A4全文OCR <span>試験版</span></h1>
-          <p>横書きの手書き文や、納品書・申請書の表を読み取ります。</p>
+          <p>手書きや写真から、横書きの文章はTXT、罫線付きの表はCSVで保存できます。</p>
         </div>
         <div class="stats">
           <div class="spec">
@@ -105,8 +116,8 @@
             title="手書き風は302文字を3条件で評価。印刷は18枚・延べ2,395文字で、うち3枚は調整に未使用"
             target="_blank"
             rel="noopener noreferrer"
-            >合成原稿の文字誤り率 <span>手書き</span><strong>0.11%</strong>
-            <span>印刷18枚</span><strong>0.00%</strong> ↗</a
+            >合成原稿の文字誤り率 <span>手書き風</span><strong>0.11%</strong> <span>印刷18枚</span
+            ><strong>0.00%</strong> ↗</a
           >
         </div>
       </div>
@@ -116,7 +127,12 @@
           <div class="toolbar">
             <h2>原稿</h2>
             <div class="actions sources">
-              <button id="handwrite" class="primary" aria-haspopup="dialog" aria-controls="notebook">
+              <button
+                id="handwrite"
+                class="primary"
+                aria-haspopup="dialog"
+                aria-controls="notebook"
+              >
                 <svg><use href="#pen-icon" /></svg><span id="writeLabel">手書き</span>
               </button>
               <button id="open">
@@ -210,7 +226,9 @@
           </div>
           <div class="switch">
             <label><input type="checkbox" id="context" checked />文脈で補正</label>
-            <button id="resume" hidden aria-haspopup="dialog" aria-controls="notebook">書き足す</button>
+            <button id="resume" hidden aria-haspopup="dialog" aria-controls="notebook">
+              書き足す
+            </button>
             <button id="formSample">帳票の見本</button>
             <button id="sample">
               <svg><use href="#reset-icon" /></svg>手書きの見本
@@ -247,11 +265,13 @@
         <button id="run" class="primary">再認識</button>
       </div>
       <div class="notes">
+        <h2>読み取りのヒント</h2>
         <p>
           自動判定が違うときは「原稿」を切り替えて再認識してください。筆跡・文字幅・傾き補正の設定は横書き用です。帳票では罫線を使って自動補正します。
         </p>
         <p>
-          帳票の英数字には10,466バイトの補助モデルを使います。金額・口座番号・氏名などは必ず原稿と照合してください。上の文字誤り率は合成した文章での測定値です。<a
+          帳票の英数字には10,466バイトの補助モデルを加えます（合計1.90
+          MB）。金額・口座番号・氏名などは必ず原稿と照合してください。手書き風は同じ302文字を3条件で、印刷は端末に同じフォントがある18枚で評価しました。実際の写真・帳票での精度は独立評価していません。<a
             href="https://github.com/tsuyoshi-otake/kana-power-context#全文ocrの仕組み"
             target="_blank"
             rel="noopener noreferrer"
@@ -267,14 +287,23 @@
           >
         </p>
       </div>
+      <section class="sdk-banner">
+        <div>
+          <h2>全文OCRをアプリで使う</h2>
+          <p>フル版SDKで横書きの行と座標、表のセルやCSVを取得できます。ZIPは3.01 MBです。</p>
+        </div>
+        <a href="developer.html#form">帳票のコードを試す <span>→</span></a>
+      </section>
     </main>
-    <footer class="wrap">
-      <span>Kana Power Context</span
-      ><a
-        href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
-        target="_blank"
-        rel="noopener noreferrer"
-        >商用利用OK・利用条件 ↗</a
+    <footer class="site-end">
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context"
+        >Kana Power Context <span>↗</span></a
+      >
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.4.0"
+        >v0.4.0 リリースノート ↗</a
+      >
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
+        >Apache 2.0 · 商用利用と再配布 ↗</a
       >
     </footer>
     <dialog id="notebook" aria-labelledby="writeTitle" aria-describedby="writeHint">
@@ -291,7 +320,9 @@
             <svg><use href="#move-icon" /></svg>移動
           </button>
         </div>
-        <label class="pen-size">太さ<input id="nib" type="range" min="4" max="22" value="10" /></label>
+        <label class="pen-size"
+          >太さ<input id="nib" type="range" min="4" max="22" value="10"
+        /></label>
         <div class="actions history">
           <button id="undo" aria-label="元に戻す" title="元に戻す" disabled>
             <svg><use href="#undo-icon" /></svg>

@@ -1,0 +1,343 @@
+/* Confirmed text stays visible while choosing the next character. */
+.composer {
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: white;
+  margin-bottom: 16px;
+  padding: 9px 19px 12px;
+  box-shadow: 0 2px 4px #1b3b3405;
+}
+.composer:focus-within {
+  border-color: #70a698;
+}
+.composerBar,
+.editorTools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.composerBar {
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+#sentenceTitle {
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--ink);
+  cursor: text;
+}
+#storage {
+  font-size: 12px;
+}
+#storage::before {
+  content: '·';
+  margin-right: 10px;
+}
+.editorTools {
+  margin-left: auto;
+  gap: 3px;
+}
+.editorTools button {
+  padding: 6px 10px;
+  min-height: 33px;
+  line-height: 1.5;
+  gap: 5px;
+}
+.editorTools svg {
+  width: 16px;
+  height: 16px;
+}
+#comma,
+#period {
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 6px 5px 10px;
+  width: 34px;
+  color: var(--ink);
+}
+#copyAll {
+  background: var(--soft);
+  color: var(--green);
+  margin-left: 5px;
+}
+#copyAll:enabled:hover {
+  background: #cdece0;
+}
+#sentence {
+  width: 100%;
+  display: block;
+  min-width: 0;
+  font-weight: 500;
+  font-family: inherit;
+  font-size: 21px;
+  line-height: 1.65;
+  letter-spacing: 0.03em;
+  padding: 2px 0;
+  border: 0;
+  margin: 3px 0 0;
+  min-height: 39px;
+  max-height: 144px;
+  color: var(--ink);
+  resize: none;
+  caret-color: var(--green);
+  background: transparent;
+  scroll-margin-top: 150px;
+}
+#sentence:focus-visible {
+  outline: 0;
+  box-shadow: 0 2px var(--green);
+}
+#sentence::placeholder {
+  font-weight: 400;
+  letter-spacing: 0;
+  color: #677d74;
+  font-size: 15px;
+}
+.resultActions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#commit {
+  background: #fff;
+  color: #0b5147;
+  padding: 11px 14px;
+  font-size: 14px;
+  box-shadow: 0 2px 3px #063e3977;
+}
+#commit:hover:enabled {
+  background: #dcf8ea;
+}
+#commit svg {
+  width: 17px;
+  stroke-width: 2.4;
+}
+.resultActions :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+}
+#copy {
+  background: transparent;
+  border-color: transparent;
+  padding: 7px 10px;
+}
+#copy:enabled:hover {
+  background: #ffffff22;
+}
+#useSentence {
+  margin-left: auto;
+  color: var(--green);
+  font-size: 12px;
+  padding: 6px;
+  line-height: 1.5;
+}
+#useSentence:not([hidden]) + #tryContext {
+  display: none;
+}
+@media (max-width: 1020px) {
+  #commit {
+    padding: 10px;
+    font-size: 13px;
+  }
+  #best {
+    gap: 10px;
+    padding: 12px;
+  }
+  .reading {
+    gap: 12px;
+  }
+  #glyph {
+    font-size: 72px;
+  }
+  #script {
+    font-size: 16px;
+  }
+  .composer {
+    padding: 9px 15px;
+  }
+}
+@media (max-width: 830px) {
+  .composer {
+    padding: 8px 12px 9px;
+    margin-bottom: 12px;
+  }
+  .composerBar {
+    gap: 6px;
+  }
+  #storage {
+    margin-left: auto;
+  }
+  #storage::before {
+    content: none;
+  }
+  .editorTools {
+    gap: 2px;
+  }
+  .editorTools button {
+    font-size: 12px;
+    padding: 5px 8px;
+    min-height: 34px;
+  }
+  #removeLast span {
+    display: none;
+  }
+  #removeLast {
+    padding: 6px 8px;
+  }
+  #sentence {
+    font-size: 19px;
+    max-height: 97px;
+  }
+  #sentence::placeholder {
+    font-size: 13px;
+  }
+  .resultActions {
+    gap: 2px;
+  }
+  #copy {
+    font-size: 12px;
+  }
+  .workspace button {
+    scroll-margin-top: 175px;
+  }
+}
+#quickAdd {
+  display: none;
+}
+@media (max-width: 620px) {
+  #quickAdd {
+    display: flex;
+    grid-row: 2;
+    grid-column: 4;
+    color: white;
+    background: var(--green);
+    min-height: 36px;
+    min-width: 92px;
+    font-size: 12px;
+    padding: 7px;
+  }
+  #quickAdd:enabled:hover {
+    background: #075345;
+  }
+  #storage {
+    grid-column: 3/-1;
+  }
+  .editorTools {
+    flex: 1 0 100%;
+    justify-content: space-between;
+    border-top: 1px solid #edf2ef;
+    padding-top: 4px;
+  }
+  .composerBar {
+    display: contents;
+  }
+  #sentenceTitle,
+  #count,
+  #storage {
+    line-height: 1.4;
+  }
+  .composer {
+    display: grid;
+    grid-template-columns: auto auto 1fr auto;
+    align-items: center;
+    gap: 4px 8px;
+    padding: 11px 13px 8px;
+  }
+  #sentenceTitle {
+    font-size: 14px;
+  }
+  #count,
+  #storage {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .editorTools {
+    grid-column: 1/-1;
+  }
+  #sentence {
+    grid-row: 2;
+    grid-column: 1/-2;
+    min-height: 32px;
+    line-height: 1.5;
+    margin: 0;
+  }
+  #copyAll {
+    margin-left: 0;
+  }
+}
+@media (max-width: 500px) {
+  #glyph {
+    font-size: 60px;
+  }
+  #script {
+    font-size: 15px;
+  }
+  #best {
+    padding: 7px 12px;
+  }
+  #commit {
+    padding: 8px 11px;
+    gap: 4px;
+  }
+  #copy {
+    padding: 5px 7px;
+  }
+  .context small {
+    display: none;
+  }
+}
+@media (max-width: 370px) {
+  #glyph {
+    font-size: 50px;
+  }
+  #script {
+    font-size: 13px;
+  }
+  #best {
+    padding: 6px 8px;
+    gap: 5px;
+  }
+  .reading {
+    gap: 7px;
+  }
+  .context .labelRow {
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  #commit {
+    padding: 8px 7px;
+    font-size: 12px;
+  }
+  #commit svg {
+    width: 14px;
+  }
+  .resultActions {
+    gap: 4px;
+  }
+  #copy {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+  #copyAll svg {
+    display: none;
+  }
+  .editorTools button {
+    padding: 4px 6px;
+  }
+  #sentence::placeholder {
+    font-size: 12px;
+  }
+  #comma,
+  #period {
+    width: 27px;
+  }
+}
+@media (max-width: 830px) and (min-height: 560px) {
+  .composer {
+    position: sticky;
+    z-index: 1;
+    top: 4px;
+    box-shadow: 0 2px 8px #143b2c0f;
+  }
+}

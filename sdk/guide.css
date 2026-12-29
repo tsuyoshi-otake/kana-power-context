@@ -68,13 +68,6 @@ button:disabled {
   width: min(1064px, 92%);
   margin: auto;
 }
-header {
-  background: white;
-  border-bottom: 1px solid var(--rule);
-}
-nav,
-.brand,
-.links,
 .hero,
 .toolbar,
 .row,
@@ -87,26 +80,6 @@ footer,
   justify-content: space-between;
   gap: 12px;
 }
-nav {
-  height: 69px;
-}
-nav a {
-  color: var(--ink);
-}
-nav a[aria-current] {
-  color: var(--green);
-  box-shadow: 0 2px var(--green);
-  padding: 0 0 3px;
-}
-.brand {
-  font-weight: 730;
-  font-size: 19px;
-  letter-spacing: -0.7px;
-  gap: 10px;
-}
-.links {
-  gap: 24px;
-}
 .hero {
   margin: 31px 0 23px;
 }
@@ -116,7 +89,9 @@ p {
 .eyebrow {
   color: var(--green);
   font:
-    600 13px/1.6 ui-monospace,
+    600 13px/1.6 'SFMono-Regular',
+    Consolas,
+    'Liberation Mono',
     monospace;
 }
 h1 span {
@@ -428,12 +403,6 @@ footer {
   text-align: center;
 }
 @media (max-width: 820px) {
-  .links {
-    gap: 14px;
-  }
-  .brand {
-    font-size: 16px;
-  }
   .card {
     padding: 16px;
   }
@@ -449,16 +418,6 @@ footer {
   }
 }
 @media (max-width: 680px) {
-  .brand span {
-    display: none;
-  }
-  nav {
-    height: 59px;
-  }
-  .links {
-    gap: 13px;
-    font-size: 13px;
-  }
   .hero,
   .toolbar,
   .footline {
@@ -520,16 +479,6 @@ footer {
   }
 }
 @media (max-width: 390px) {
-  .links {
-    font-size: 12px;
-    gap: 9px;
-  }
-  nav {
-    gap: 5px;
-  }
-  .brand img {
-    width: 29px;
-  }
   body {
     font-size: 13px;
   }
@@ -542,5 +491,122 @@ footer {
   }
   .dark .row {
     padding: 8px;
+  }
+}
+.hero strong {
+  color: var(--green);
+}
+#zipState {
+  max-width: 320px;
+  justify-self: center;
+}
+#packageName {
+  display: inline-block;
+  vertical-align: middle;
+  font-size: 13px;
+  color: var(--green);
+  background: var(--soft);
+  padding: 4px 9px;
+  border-radius: 6px;
+  margin-left: 6px;
+}
+.packages {
+  margin: 36px 0 22px;
+}
+.package-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 28px;
+  background: white;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  padding: 22px 24px;
+  margin: 15px 0;
+}
+.package-list div + div {
+  border-left: 1px solid var(--rule);
+  padding-left: 28px;
+}
+.package-list h3 {
+  font-size: 17px;
+}
+.package-list code {
+  margin-left: 6px;
+}
+.package-list p {
+  margin: 6px 0 9px;
+}
+.packages > p {
+  font-size: 13px;
+}
+#result.glyph {
+  color: white;
+  background: #0b5147;
+  font:
+    74px 'Yu Mincho',
+    'Noto Serif CJK JP',
+    serif;
+}
+@media (max-width: 940px) {
+  .modes button {
+    padding: 6px 12px;
+  }
+}
+@media (max-width: 830px) {
+  .hero,
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .hero {
+    margin: 20px 0;
+  }
+  .get {
+    width: 100%;
+    align-self: center;
+  }
+  .modes button {
+    padding: 8px 4px;
+    flex: 1;
+  }
+  .setup,
+  .package-list {
+    grid-template-columns: 1fr;
+  }
+  .package-list {
+    gap: 16px;
+    padding: 17px;
+  }
+  .package-list div + div {
+    padding: 16px 0 0;
+    border-top: 1px solid var(--rule);
+    border-left: none;
+  }
+  .package-list p {
+    font-size: 13px;
+  }
+}
+@media (max-width: 490px) {
+  .modes button {
+    font-size: 12px;
+    padding: 8px 1px;
+  }
+  .hero br {
+    display: none;
+  }
+  .hero p {
+    font-size: 13px;
+  }
+  .modes {
+    padding: 3px;
+  }
+}
+@media (max-width: 365px) {
+  .modes button {
+    font-size: 11px;
+  }
+  .tools button {
+    padding: 5px 4px;
   }
 }
