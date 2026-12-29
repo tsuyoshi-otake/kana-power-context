@@ -186,3 +186,21 @@ test('the next character can help select a complete radical group', () => {
   reader.pair = () => 0;
   assert.equal(plain(), '日月日朝');
 });
+
+test('a large gap between stacked parts can be reconsidered in a vertical column', () => {
+  const { line, frame } = sample(true);
+  frame(2, 5, 18, 20);
+  frame(29, 5, 10, 20);
+  frame(47, 5, 10, 20);
+  frame(70, 5, 18, 20);
+  assert.equal(handCells(line).length, 4);
+  const heights = (partial) =>
+    readHandLine(line, (_, boxes) =>
+      boxes.map(({ height }) => ({
+        plain: height === 28 ? '昌' : '日',
+        confidence: height === 10 ? partial : 0.98,
+      })),
+    ).map((b) => b.height);
+  assert.deepEqual(heights(0.22), [18, 28, 18]);
+  assert.deepEqual(heights(0.95), [18, 10, 10, 18]);
+});

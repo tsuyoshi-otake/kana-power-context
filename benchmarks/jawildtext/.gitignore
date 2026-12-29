@@ -8,3 +8,8 @@
 /ref.json
 /subset.json
 /actual*.json
+/hand-v0.7/
+/without-position/
+/boxes/
+/boxes-v0.7/
+/v0.7-reader.mjs

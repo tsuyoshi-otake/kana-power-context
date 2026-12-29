@@ -15,6 +15,7 @@ const sources = [
   'README.md',
   'index.html',
   'worker.mjs',
+  'web/boxes.mjs',
   'web/reader.d.mts',
   ...['fold5', 'hi_5', 'power_ascii', 'language', 'cloze'].map(
     (n) => 'models/packed/' + n + '.kpc',
@@ -23,7 +24,7 @@ const sources = [
 
 function source(path) {
   if (path === 'web/reader.mjs') return 'web/hand-sdk.mjs';
-  if (['README.md', 'index.html', 'worker.mjs', 'web/reader.d.mts'].includes(path))
+  if (['README.md', 'index.html', 'worker.mjs', 'web/boxes.mjs', 'web/reader.d.mts'].includes(path))
     return 'sdk/hand/' + path;
   return path;
 }

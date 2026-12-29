@@ -97,3 +97,42 @@ test('protect confident Japanese cells even in a row of narrow strokes', () => {
     '小小',
   );
 });
+
+// None of the proposed cells has the right width for its glyph.
+function offgrid(text, shift) {
+  const [ink, w, h] = field(text);
+  const cuts = [4, ...Array.from({ length: text.length }, (_, i) => 4 + 20 * i + shift), w - 10];
+  const cells = cuts.slice(1).map((end, i) => ({
+    x: cuts[i],
+    width: end - cuts[i],
+    y: 4,
+    height: 22,
+    confidence: 0.22,
+    plain: 'ん',
+    choices: ['ん'],
+  }));
+  return mixedLine({ ink, w, h, vertical: false }, cells);
+}
+test('recover glyphs crossing tentative cell boundaries and report tight boxes', () => {
+  for (const text of ['TEA', '0247', 'AT047']) {
+    for (const shift of [5, 7, 9]) {
+      const out = offgrid(text, shift);
+      assert.equal(out.map((b) => b.choices[0]).join(''), text);
+      for (const [i, b] of out.entries()) {
+        assert.equal(b.x, 4 + i * 20);
+        assert.equal(b.width, 14);
+        assert.equal(b.y, 4);
+        assert.equal(b.height, 22);
+      }
+    }
+  }
+});
+test('preserve a run longer than twelve connected components', () => {
+  const text = '024170241702417';
+  assert.equal(
+    read(text, text.length)
+      .map((b) => b.choices[0])
+      .join(''),
+    text,
+  );
+});

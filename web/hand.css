@@ -285,3 +285,16 @@ summary {
     padding: 8px 7px;
   }
 }
+
+#boxes[aria-pressed='true'] {
+  background: #006551;
+  border-color: #006551;
+  color: white;
+}
+#box-info {
+  display: block;
+  color: #006551;
+  font-weight: 600;
+  margin-top: 10px;
+  line-height: 1.6;
+}

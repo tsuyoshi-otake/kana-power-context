@@ -1,3 +1,4 @@
+import { boxInspector } from '../sdk/hand/web/boxes.mjs';
 import { handwritingMemo } from '../ocr/ink-memo.js?v=2';
 const $ = (s) => document.querySelector(s),
   canvas = $('canvas'),
@@ -19,6 +20,7 @@ function count() {
     : '';
 }
 out.oninput = count;
+const inspector = boxInspector(canvas, out, $('#boxes'), $('#box-info'));
 function cancel() {
   if (worker) worker.terminate();
   worker = null;
@@ -26,6 +28,7 @@ function cancel() {
   out.readOnly = false;
 }
 function reset() {
+  inspector.clear();
   version++;
   direction = '';
   cancel();
@@ -52,6 +55,7 @@ async function load(file, rotate = false, sample = false) {
   if (!file && !rotate) return;
   if (out.value && !confirm('読み取り結果を新しい原稿で置き換えますか？')) return;
   const id = ++version;
+  inspector.clear();
   cancel();
   status('画像を準備しています');
   try {
@@ -95,7 +99,7 @@ async function load(file, rotate = false, sample = false) {
     $('#stop').hidden = false;
     started = performance.now();
     status('モデルを準備しています');
-    worker = new Worker(new URL('./hand-worker.js?v=2', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./hand-worker.js?v=3', import.meta.url), { type: 'module' });
     worker.onerror = () => {
       if (id === version) {
         cancel();
@@ -115,6 +119,7 @@ async function load(file, rotate = false, sample = false) {
       }
       direction = data.result.vertical ? '縦書き · ' : '横書き · ';
       out.value = data.result.text;
+      inspector.show(data.result);
       count();
       status(
         out.value

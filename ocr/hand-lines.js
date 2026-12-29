@@ -12,8 +12,9 @@ function across(c, vertical) {
 }
 function project(page, anchors, vertical) {
   const S = page.scale,
-    pad = Math.ceil(Math.max(page.w, page.h) * 0.28) + 8;
-  const step = Math.max(S / 10, Math.max(page.w, page.h) / 16384),
+    side = Math.max(page.w, page.h);
+  const step = Math.max(S / 10, side / 16384),
+    pad = Math.ceil(side * 0.28) + 8 + Math.ceil((side * 0.14) / step) * step,
     len = Math.ceil(((vertical ? page.w : page.h) + 2 * pad) / step) + 3;
   const f = new Float64Array(len),
     buffer = new Float64Array(len);
@@ -49,14 +50,21 @@ function project(page, anchors, vertical) {
   }
   let best = 0,
     slope = 0;
-  const consider = (x) => {
+  const consider = (x, floor = 0) => {
     const g = accumulator(x);
-    if (g > best) {
+    if (g > best && g > floor) {
       slope = x;
       best = g;
     }
   };
   for (let k = -20; k <= 20; k++) consider(0.01 * k);
+  // Try wider angles only when a steeper line clearly explains more
+  // of the projected ink. This avoids picking diagonals in square grids.
+  const floor = best * 1.08;
+  for (let k = 22; k <= 40; k += 2) {
+    consider(k * 0.01, floor);
+    consider(-k * 0.01, floor);
+  }
   const initial = slope;
   for (let k = -4; k <= 4; k++) consider(initial + 0.002 * k);
   accumulator(slope);
@@ -168,7 +176,7 @@ function rowExtent(row, S, vertical) {
 
 // Copy each connected component as a unit. Shearing along a line removes
 // page skew while leaving thin strokes connected.
-function extract(page, row, vertical, limit) {
+function extract(page, row, vertical, limit, edge) {
   const { scale: S, points, w } = page;
   // Include thin kana and dashes at either end, even when no individual
   // stroke was thick enough to seed a line. Exclude isolated specks.
@@ -204,6 +212,22 @@ function extract(page, row, vertical, limit) {
       distance < 0.66 * S || (distance < 1.18 * S && c.area >= (u > end ? 0.01 : 0.016) * S * S)
     );
   });
+  if (edge && binding(row, S, vertical, pieces)) return null;
+  // A compact separated mark ahead of an item can warp the first
+  // character box when it is normalized to the size of a full glyph.
+  if (pieces.length >= 5 && row.width > 4) {
+    const start = vertical ? 't' : 'l';
+    const stop = vertical ? 'b' : 'r';
+    const first = pieces.reduce((a, c) => (a[start] < c[start] ? a : c));
+    if (
+      first.size < S * 0.4 &&
+      first.area >= first.cw * first.ch * 0.6 &&
+      Math.min(first.cw, first.ch) >= first.size * 0.56 &&
+      Math.abs(across(first, vertical) - row.b - row.m * along(first, vertical)) < S * 0.31 &&
+      pieces.every((c) => c === first || c[start] > first[stop] + S * 0.25)
+    )
+      pieces.splice(pieces.indexOf(first), 1);
+  }
   let l = Infinity,
     r = -Infinity,
     t = Infinity,
@@ -238,6 +262,37 @@ function extract(page, row, vertical, limit) {
       ink[vertical ? a * width + d : d * width + a] = 255;
     }
   return { w: width, h: height, ink, scale: S, vertical, origin: l, cross: t, slope: row.m };
+}
+
+// A regular row of dense, nearly square marks at the outside of a
+// notebook can be binding holes. Require uniform spacing and line
+// alignment as well as shape; most repeated characters are hollow.
+function binding(row, S, vertical, pieces) {
+  if (row.width < 3 || row.density < 0.17) return false;
+  const blobs = pieces
+    .filter(
+      (c) =>
+        c.size > 0.5 * S &&
+        c.size < 1.45 * S &&
+        Math.min(c.ch, c.cw) > 0.6 * c.size &&
+        c.area > c.ch * c.cw * 0.55,
+    )
+    .sort((a, b) => along(a, vertical) - along(b, vertical));
+  if (blobs.length < Math.max(5, row.n * 0.7)) return false;
+  const first = along(blobs[0], vertical);
+  const step = (along(blobs[blobs.length - 1], vertical) - first) / (blobs.length - 1);
+  return (
+    step > S &&
+    step < 4 * S &&
+    blobs.every((c, i) => {
+      const u = along(c, vertical);
+      return (
+        Math.abs(u - first - i * step) < step * 0.13 &&
+        Math.abs(across(c, vertical) - row.m * u - row.b) < 0.13 * S &&
+        Math.abs(c.size - blobs[0].size) < 0.25 * S
+      );
+    })
+  );
 }
 
 export function handLines(rgba, w, h) {
@@ -334,7 +389,9 @@ export function groupHandLines(page) {
   const lines = [];
   let limit = 4 * w * h;
   for (const row of selected) {
-    const line = extract(page, row, vertical, limit);
+    const edge =
+      selected.length >= 3 && (row === selected[0] || row === selected[selected.length - 1]);
+    const line = extract(page, row, vertical, limit, edge);
     if (line) {
       lines.push(line);
       limit -= line.ink.length;

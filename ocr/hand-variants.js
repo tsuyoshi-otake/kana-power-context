@@ -6,8 +6,16 @@ const voiced = /[\u3099\u309a]/u;
 // A sharp score alone can reward a detached radical or an isolated
 // voicing mark. Keep the original aspect and baseline alongside the
 // visual alternatives. The width here advances along the writing axis.
-function candidates(e, vertical, v) {
+function candidates(e, vertical, v, trustPosition = true) {
   let value = -0.25 * e.cost - (e.extra ? 0.06 : 0);
+  // Compare cuts at the predicted boundary and centre. Narrow Latin
+  // runs are split in a later pass, so avoid rewarding each stroke here.
+  if (trustPosition && e.center !== undefined) {
+    // A strongly recognized kanji can have the same profile as a narrow
+    // Latin character. Let the optical evidence override the script prior.
+    const latin = v?.confidence > 0.8 && han(v.plain) ? 0.19 : 0.55;
+    value += 0.62 * (e.bound - 0.8) + 0.26 * (e.center - 0.78) - latin * e.latin + 0.13 * e.stop;
+  }
   if (!v) return [{ ch: '', value }];
   const { box, side } = e;
   const w = (vertical ? box.height : box.width) / side;
@@ -42,17 +50,36 @@ function candidates(e, vertical, v) {
   return list;
 }
 
+// The centre of a single glyph may be entirely white. If a full-size
+// optical match spans that valley with very high confidence, compare the
+// competing sub-boxes using the same geometric and optical terms alone.
+function ambiguousCenters(edges, vision, vertical) {
+  const intervals = [];
+  let i = 0;
+  for (const e of edges) {
+    if (!e.box) continue;
+    const v = vision[i++];
+    if (e.to - e.from < 2 || !(e.center < 0.32) || v.confidence < 0.95 || e.mark) continue;
+    const w = (vertical ? e.box.height : e.box.width) / e.side;
+    const h = (vertical ? e.box.width : e.box.height) / e.side;
+    if (w >= 0.7 && w <= 1.4 && h >= 0.55 && h <= 1.4) intervals.push(e);
+  }
+  return intervals;
+}
+
 // The best suffix only depends on the latest character. Merge equivalent
 // states at every fragment boundary. No glyph is emitted here; the full
 // line decoder receives the selected boxes and all their original scores.
 function select(edges, vertical, vision, pair) {
+  const ambiguous = ambiguousCenters(edges, vision, vertical);
   const states = [new Map([['', { ch: '', score: 0 }]])];
   let index = 0;
   for (const edge of edges) {
     const glyph = edge.box ? vision[index++] : null;
     if (!states[edge.from]) continue;
     const out = (states[edge.to] ??= new Map());
-    for (const { ch, value } of candidates(edge, vertical, glyph)) {
+    const trustPosition = !ambiguous.some((full) => full.from <= edge.from && full.to >= edge.to);
+    for (const { ch, value } of candidates(edge, vertical, glyph, trustPosition)) {
       for (const prev of states[edge.from].values()) {
         const link =
           pair && han(ch) && han(prev.ch)

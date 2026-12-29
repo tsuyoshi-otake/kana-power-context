@@ -4,6 +4,8 @@
 
 ## ブラウザで試す
 
+読み取り後、「文字枠」を押して原稿上の文字を選ぶと、本文の対応箇所を選択できます。本文を編集すると位置の連動は止まります。枠は読み取りに使った縮小後の画像の座標です。
+
 ZIPを展開し、index.html のある場所で次のコマンドを実行します。Python の標準機能だけを使います。
 
 ```sh
@@ -29,9 +31,10 @@ Node.js 22 以降では、展開先を作業ディレクトリにして `createH
 
 11～20乗の下位64ビットを符号付き整数として重みに変換します。文字の境界を複数試し、判定が曖昧な文字は太さと縦横比を補正して再判定します。5個のKPCファイルと英数字用の埋め込み重み、漢字の組み合わせとカタカナ語の辞書、文字表、Wasm、コード、デモ、ライセンスを合わせて展開時に3,000,000バイト以内です。実行時には各重みを展開するため、これより多くのメモリが必要です。
 
-[元リポジトリ](https://github.com/tsuyoshi-otake/kana-power-context) の v0.7.0 に含まれる手書き原稿向けの試作版です。再配布時は LICENSE.txt、NOTICE.txt と、同梱の data/TATOEBA-AUTHORS.txt、data/MOZC-LICENSE.txt、data/MOZC-DICTIONARY-NOTICE.txt、web/handwriting/LICENSE.txt を保持してください。評価用の画像・正解文は含んでいません。
+[元リポジトリ](https://github.com/tsuyoshi-otake/kana-power-context) の v0.8.0 に含まれる手書き原稿向けの試作版です。再配布時は LICENSE.txt、NOTICE.txt と、同梱の data/TATOEBA-AUTHORS.txt、data/MOZC-LICENSE.txt、data/MOZC-DICTIONARY-NOTICE.txt、web/handwriting/LICENSE.txt を保持してください。評価用の画像・正解文は含んでいません。
 
-## 辞書と英数字の学習データ
+## 辞書と学習データ
 
 - `models/packed/terms.bin` は [Mozcオープンソース辞書](https://github.com/google/mozc/tree/master/src/data/dictionary_oss) からカタカナ語と漢字の組を選び、語の先頭の重複部分を省き、出現数や変換コストを量子化したデータです。辞書原本は含んでいません。利用条件は data/MOZC-LICENSE.txt と data/MOZC-DICTIONARY-NOTICE.txt にあります。
 - 英数字の認識器は、自作の筆画、Brenden LakeのOmniglot（MIT）の英字と日本語、SIL Open Font License表記の30書体で描いた文字から学習しました。書体の一覧とSHA-256はリポジトリの src/hand-latin-fonts.json にあります。フォントと学習画像は同梱していません。
+- 文字の境界と中心を推定する畳み込みネットワークは、Zen Kurenaido、Zen Maru Gothic、Hina MinchoとOmniglotの単文字から構成した行画像で学習しました。JaWildTextの原稿と正解文は学習に使っていません。元の文字画像とフォントは同梱していません。

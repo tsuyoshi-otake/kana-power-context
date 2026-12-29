@@ -64,8 +64,7 @@ function classify(line, box) {
   return logits;
 }
 
-// All edges lie inside the original cell. Each edge joins two projection
-// boundaries, so replacing one multi-letter cell cannot reread other ink.
+// Candidate boundaries at blank columns and valleys through touching strokes.
 function partitions(line, cell, side) {
   const { w, ink } = line,
     { x, y, width, height } = cell;
@@ -116,7 +115,7 @@ function partitions(line, cell, side) {
     }
   }
   if (start !== -1) spans.push([start, width]);
-  if (!spans.length || spans.length > 12) return [];
+  if (!spans.length || spans.length > Math.min(64, 12 + (5 * width) / side)) return [];
   for (let i = 0; i < spans.length; i++) {
     let top = y + height,
       bottom = 0,
@@ -152,7 +151,17 @@ function partitions(line, cell, side) {
       });
     }
   }
-  steps.count = spans.length;
+  steps.spans = spans.map(([a, b]) => {
+    let top = y + height,
+      bottom = 0,
+      area = 0;
+    for (let k = a; k < b; k++) {
+      top = Math.min(top, cols[k].top);
+      bottom = Math.max(bottom, cols[k].bottom);
+      area += cols[k].area;
+    }
+    return { left: x + a, right: x + b, top, bottom, area, cut: cols[a].bridge / side };
+  });
   return steps;
 }
 const confusable = /^[ー一二三丁十七口〇ロニエハカイリルクンノソワコメスヘへろしらりのんくいこ]$/u;
@@ -184,7 +193,6 @@ function choices(slot, side) {
     if (c === '1') z = Math.max(z, raw[18] - 0.35, raw[47] - 0.4);
     if (c === 'l' && W / H < 0.25 && H > 0.53) z = Math.max(z, raw[76] + 5.8);
     if (c === 'I' && H > 0.5 && W / H < 0.28) z = Math.max(z, raw[76] + 7.8);
-    if (kind === 2 && c === 'l') z -= 2;
     if (H < 0.38 && kind < 2) z -= 1.5;
     if (H < 0.27 && kind < 3) z -= 3.2;
     if (H > 0.95 && kind === 2) z -= 0.8;
@@ -195,7 +203,7 @@ function choices(slot, side) {
   all.sort((a, b) => b.z - a.z);
   const max = all[0].z;
   const others = all.slice(0, 5).map((a) => a.c);
-  const evidence = clamp((max - raw[76]) * 0.225, -2.5, 2.45);
+  const evidence = clamp((max - raw[76]) * 0.265, -2.5, 2.45);
   const margin = clamp((max - all[1].z) * 0.08, 0, 0.48);
   const geo = clamp((0.76 - W / H) * 1.3, -1, 0.38) - Math.max(0, W - 0.72) * 3;
   return top
@@ -236,32 +244,96 @@ export function mixedLine(line, cells) {
   });
   if (vert || side < 6) return adjusted;
   const start = 2.58;
-  // Dynamic programming over Japanese cells and their narrower subsets.
-  // A skip edge retains the original label and geometry. Latin runs pay
-  // an entry penalty so a single narrow radical rarely changes scripts.
-  let states = [{ score: 0, kind: -1 }];
+  // A shared projection graph lets a Latin character straddle a Japanese
+  // boundary. The Japanese hypothesis still covers the entire original
+  // cell and protected cells cannot be consumed by a crossing edge.
+  const spans = [],
+    edges = [],
+    originals = [],
+    info = [];
   for (const [idx, b] of adjusted.entries()) {
-    const next = [best(states, { original: b, kind: -1 })];
     const c = b.choices[0];
     const visual = confusable.test(c) ? 0.5 : 1;
+    const nearby =
+      kana(c) &&
+      ((kana(first[idx - 1]) && adjusted[idx - 1].confidence > 0.68) ||
+        (kana(first[idx + 1]) && adjusted[idx + 1].confidence > 0.68));
     const block =
+      (nearby ? 1.15 : 0) +
       clamp((b.confidence - 0.48) * 4, 0, 2.4) * visual +
       (/^\p{Script=Han}$/u.test(c) && !confusable.test(c) ? 0.55 : 0);
-    if ((b.confidence > 0.945 && visual === 1 && !b.mark) || (b.confidence > 0.75 && c === 'の')) {
-      states = next;
-      continue;
-    }
-    const rows = partitions(line, b, side);
-    if (!rows.length) {
-      states = next;
-      continue;
-    }
-    const dp = [states];
+    const locked =
+      (b.confidence > 0.945 && visual === 1 && !b.mark) || (b.confidence > 0.98 && c === 'の');
+    const rows = locked ? [] : partitions(line, b, side);
+    const base = spans.length;
     const gap = idx ? (b.x - adjusted[idx - 1].x - adjusted[idx - 1].width) / side : 0;
-    for (const slot of rows) {
-      const before = dp[slot.i];
-      if (!before) continue;
-      let out = (dp[slot.end] ??= []);
+    info.push({ block, gap, c, base });
+    if (!rows.spans) spans.push({ idx, locked: true });
+    else {
+      for (const r of rows.spans) spans.push({ ...r, idx });
+      for (const slot of rows) (edges[base + slot.i] ??= []).push({ ...slot, to: base + slot.end });
+    }
+    originals[base] = { b, end: spans.length };
+  }
+  // A Japanese boundary can bisect a continuous stroke. Charge a cut
+  // only when the Latin path keeps that boundary between two glyphs.
+  for (let p = 1; p < spans.length; p++) {
+    const left = spans[p - 1],
+      right = spans[p];
+    if (left.locked || right.locked || left.idx === right.idx) continue;
+    const gap = (right.left - left.right) / side;
+    if (gap > 0.16 || gap < -0.05) continue;
+    if (gap === 0) {
+      let count = 0;
+      for (let y = Math.max(left.top, right.top); y < Math.min(left.bottom, right.bottom); y++) {
+        const at = y * line.w + right.left;
+        if (line.ink[at - 1] && line.ink[at]) count++;
+      }
+      right.join = count / side;
+    }
+    let top = Infinity,
+      bottom = 0,
+      area = 0;
+    for (let a = p - 1; a >= Math.max(0, p - 4) && spans[a].idx === left.idx; a--) {
+      const s = spans[a];
+      top = Math.min(top, s.top);
+      bottom = Math.max(bottom, s.bottom);
+      area += s.area;
+      let y = top,
+        h = bottom,
+        sum = area;
+      for (let b = p; b < Math.min(spans.length, p + 4) && spans[b].idx === right.idx; b++) {
+        const t = spans[b];
+        y = Math.min(y, t.top);
+        h = Math.max(h, t.bottom);
+        sum += t.area;
+        const width = t.right - s.left,
+          height = h - y;
+        if (width > side * 1.12 || height > side * 1.45) break;
+        if (height < side * 0.25 || sum < 3 || width < 1) continue;
+        const box = { x: s.left, y, width, height };
+        const penalty = s.cut * 24 + Math.max(0, gap - 0.02) * 7 + 0.18 + info[right.idx].block;
+        (edges[a] ??= []).push({
+          i: a - info[left.idx].base,
+          to: b + 1,
+          box,
+          raw: classify(line, box),
+          penalty,
+        });
+      }
+    }
+  }
+  const dp = [[{ score: 0, kind: -1 }]];
+  for (let pos = 0; pos < spans.length; pos++) {
+    const before = dp[pos];
+    if (!before) continue;
+    if (originals[pos]) {
+      const { b, end } = originals[pos];
+      (dp[end] ??= [])[4] = best(before.filter(Boolean), { original: b, kind: -1 });
+    }
+    const { c, block, gap } = info[spans[pos].idx];
+    for (const slot of edges[pos] || []) {
+      const out = (dp[slot.to] ??= []);
       for (const item of choices(slot, side)) {
         let high = out[item.kind]?.score ?? -Infinity;
         for (const prev of before) {
@@ -279,9 +351,17 @@ export function mixedLine(line, cells) {
           if (!isStart && prev.item.c === '=' && item.kind === 0) cost -= 0.45;
           if (!isStart && prev.item.c === '=' && item.kind === 1 && item.c === 'I') cost += 0.6;
           if (!isStart && prev.kind === 0 && item.kind === 0) cost -= 0.18;
+          if (!isStart && prev.kind === 2 && item.kind === 2) cost -= 0.36;
+          if (!isStart && prev.kind === 1 && item.kind === 2) cost -= 0.2;
           if (!isStart && prev.kind === 1 && item.kind === 1) cost -= 0.12;
           if (!isStart && prev.kind === 0 && item.c === '%') cost -= 0.36;
           if (item.c === '.' && (prev.kind !== 0 || prev.item.c === '.')) cost += 1;
+          if (item.c === '.' && prev.kind === 0) {
+            const a = prev.item.box,
+              b = item.box;
+            if (b.y + b.height / 2 > a.y + a.height * 0.6 && b.x - a.x - a.width < 0.27 * side)
+              cost -= 0.3;
+          }
           if (slot.i && item.c === ')' && prev.item?.c !== '(') cost += 0.9;
           if (slot.i && /^[()/:]$/.test(item.c)) cost += 0.65;
           if (
@@ -297,7 +377,21 @@ export function mixedLine(line, cells) {
             const imbalance = Math.abs(Math.log(h1 / h0));
             cost += 0.75 * Math.max(0, imbalance - 0.34);
           }
+          // Relative height and baseline agreement prefer whole characters
+          // over narrow stroke fragments in a run of capitals or digits.
+          if (!isStart && item.kind < 2 && prev.kind < 2 && item.c !== '.' && prev.item.c !== '.') {
+            const a = prev.item.box,
+              b = item.box;
+            const dy = Math.abs(a.y + a.height - b.y - b.height) / side;
+            const dh = Math.abs(a.height - b.height) / side;
+            const dx = (b.x - a.x - a.width) / side;
+            const skew = Math.max(0, dy - 0.12) + Math.max(0, dh - 0.17);
+            cost += 2.4 * skew;
+            if (prev.kind === item.kind && dy < 0.18 && dh < 0.26 && dx < 0.32) cost -= 0.55;
+            if ((a.width < 0.25 * a.height || b.width < 0.25 * b.height) && dx < 0.045) cost += 1.5;
+          }
           if (slot.i) cost += 0.24;
+          if (spans[pos].join) cost += spans[pos].join * 24;
           let score = prev.score + item.score - cost - 0.15;
           if (!slot.i)
             score -=
@@ -310,8 +404,8 @@ export function mixedLine(line, cells) {
         }
       }
     }
-    states = next.concat((dp[rows.count] || []).filter(Boolean));
   }
+  const states = dp[spans.length].filter(Boolean);
   const result = [];
   for (let step = best(states, {}).prev; step.prev; step = step.prev)
     result.push(step.original || pack(step.item));

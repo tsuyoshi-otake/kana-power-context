@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="日本語OCRをWebアプリに組み込むための実行例。1文字専用SDKは展開後958,972バイト。縦書き・横書きの手書き原稿版は展開後2,416,912バイト。帳票にはフル版を使えます。"
+      content="日本語OCRをWebアプリに組み込むための実行例。1文字専用SDKは展開後958,972バイト。縦書き・横書きの手書き原稿版は展開後2,579,486バイト。帳票にはフル版を使えます。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -16,7 +16,7 @@
     <link rel="icon" href="web/mark.svg" />
     <link rel="stylesheet" href="sdk/guide.css?v=7" />
     <link rel="stylesheet" href="web/site.css?v=2" />
-    <script type="module" src="sdk/guide.js?v=9"></script>
+    <script type="module" src="sdk/guide.js?v=10"></script>
   </head>
   <body>
     <header class="site-head">
@@ -26,9 +26,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.7.0"
-          aria-label="v0.7.0 リリースノート"
-          >v0.7.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
+          aria-label="v0.8.0 リリースノート"
+          >v0.8.0</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
@@ -68,14 +68,14 @@
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
             >1文字専用SDK · ZIP 0.92 MB
           </button>
-          <button id="downloadHand">手書き原稿版 · ZIP 2.27 MB</button>
+          <button id="downloadHand">手書き原稿版 · ZIP 2.38 MB</button>
           <button id="download">フル版SDK · ZIP 3.02 MB</button>
           <p id="zipState" role="status">モデル・Wasm・型定義・実行例を同梱</p>
         </div>
       </section>
       <noscript
         >動作確認にはJavaScriptが必要です。<a
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.7.0"
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
           >GitHubからSDKを入手</a
         ></noscript
       >
@@ -179,8 +179,8 @@
           </div>
           <div id="hand-sdk">
             <h3>手書き原稿版 <code>kana-power-hand.zip</code></h3>
-            <p>縦書き・横書きを自動判定し、本文、行、文字ごとの位置と候補を返します。実筆1,065枚での全文スコアは0.6801です。</p>
-            <p>ZIP 約2.27 MB ／ 展開後 2,416,912 B（20ファイル）</p>
+            <p>縦書き・横書きを自動判定します。各文字の矩形は <code>lines[i].characters[j].box</code> から取得できます。実筆1,065枚での全文スコアは0.6872です。</p>
+            <p>ZIP 約2.38 MB ／ 展開後 2,579,486 B（21ファイル）</p>
             <a href="hand.html#vertical">縦書きの見本</a> ·
             <a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk/hand#readme">API仕様 ↗</a>
           </div>
@@ -196,8 +196,8 @@
           </div>
         </div>
         <p>
-          表記はv0.7.0の配布サイズです。上のボタンはファイルを検証して端末内でZIPを作るため、圧縮後のサイズは環境によって変わります。公開済みZIPとSHA-256は<a
-            href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.7.0"
+          表記はv0.8.0の配布サイズです。上のボタンはファイルを検証して端末内でZIPを作るため、圧縮後のサイズは環境によって変わります。公開済みZIPとSHA-256は<a
+            href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
             >GitHub Releases ↗</a
           >
           から入手できます。
@@ -231,8 +231,8 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.7.0"
-        >v0.7.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.0"
+        >v0.8.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >Apache 2.0 · 商用利用と再配布 ↗</a

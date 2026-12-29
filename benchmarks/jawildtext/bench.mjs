@@ -3,7 +3,6 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { segment } from '../../ocr/layout.js';
 import { createReader } from '../../ocr/reader.js';
-import { createHandwritingReader } from '../../ocr/hand-page.js';
 import { createHandwritingReader as openSdk } from '../../web/hand-sdk.mjs';
 import { validationIds } from './verify.mjs';
 
@@ -11,7 +10,7 @@ const dir = fileURLToPath(new URL('.', import.meta.url));
 const [mode, worker = '1', upper = '1065', lower = '0'] = process.argv.slice(2);
 const name = mode;
 if (
-  !['baseline', 'hand', 'sdk64'].includes(mode) ||
+  !['baseline', 'hand', 'without-position', 'sdk64', 'boxes', 'boxes-v0.7'].includes(mode) ||
   !worker ||
   !Number.isInteger(+lower) ||
   !Number.isInteger(+upper) ||
@@ -20,9 +19,34 @@ if (
   +lower >= +upper
 )
   throw new Error(
-    'node benchmarks/jawildtext/bench.mjs <baseline|hand|sdk64> [worker-number] [to] [from]',
+    'node benchmarks/jawildtext/bench.mjs <baseline|hand|without-position|sdk64|boxes|boxes-v0.7> [worker-number] [to] [from]',
   );
-const open = { baseline: createReader, hand: createHandwritingReader, sdk64: openSdk }[mode];
+// In the ablation run only, replace the map before loading any handwriting modules.
+// Leave the normal SDK and the regular benchmark's module graph unchanged.
+if (mode === 'without-position') {
+  const { registerHooks } = await import('node:module');
+  const target = new URL('../../ocr/hand-position.js', import.meta.url).href;
+  let intercepted = false;
+  const hooks = registerHooks({
+    load(url, context, next) {
+      if (url !== target) return next(url, context);
+      intercepted = true;
+      return {
+        format: 'module',
+        shortCircuit: true,
+        source: 'export function positionMap(){return null}',
+      };
+    },
+  });
+  await import('../../ocr/hand-page.js');
+  hooks.deregister();
+  if (!intercepted) throw new Error('Position map was not disabled');
+}
+const { createHandwritingReader } = await import('../../ocr/hand-page.js');
+const open =
+  mode === 'boxes-v0.7'
+    ? (await import('./v0.7-reader.mjs')).createHandwritingReader
+    : ({ baseline: createReader, sdk64: openSdk, boxes: openSdk }[mode] ?? createHandwritingReader);
 const run = await open(readFile);
 const subset = mode === 'sdk64' ? new Set(await validationIds()) : null;
 const dest = dir + name + '/';
@@ -44,6 +68,8 @@ function infer(rgba, w, h) {
     }
   }
   const result = run(rgba, w, h);
+  if (mode === 'boxes' || mode === 'boxes-v0.7')
+    return result.lines.map((line) => line.characters.map(({ box }) => box));
   const candidates = result.lines.map((row) => row.characters.map((c) => c.candidates));
   return {
     text: result.text,
@@ -78,7 +104,7 @@ for (let k = +lower; k < +upper; k++) {
     const output = infer(rgba, w, h);
     fs.writeFileSync(save + '.tmp', JSON.stringify(output));
     fs.renameSync(save + '.tmp', save);
-    console.log(worker, k, output.count, Math.round(performance.now() - start));
+    console.log(worker, k, output.count ?? output.length, Math.round(performance.now() - start));
   } finally {
     fs.unlinkSync(save + '.lock');
   }

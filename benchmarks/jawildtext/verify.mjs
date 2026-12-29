@@ -28,7 +28,7 @@ export async function verify(base = dir) {
       .update('\n');
   }
   const digest = hash.digest('hex');
-  assert.equal(digest, '65d5027b616b5ab92d88595e1b28b1cf95cec8d74c4cc7b26e0bd08635c26c55');
+  assert.equal(digest, 'c118222e6968efe535f74c715f03a1e021a8c00540d2d7df95acfd93374e9f14');
   console.log('64 pages checked', digest);
 }
 

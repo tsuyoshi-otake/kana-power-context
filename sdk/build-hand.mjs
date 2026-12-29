@@ -65,7 +65,7 @@ const result = await esbuild.build({
 files.set('web/reader.mjs', result.outputFiles[0].contents);
 const bytes = () => [...files.values()].reduce((n, b) => n + b.length, 0);
 console.log('Model assets, reader and notices', bytes());
-for (const name of ['index.html', 'worker.mjs', 'README.md', 'web/reader.d.mts']) {
+for (const name of ['index.html', 'worker.mjs', 'README.md', 'web/boxes.mjs', 'web/reader.d.mts']) {
   files.set(name, await readFile('sdk/hand/' + name));
 }
 const total = bytes();

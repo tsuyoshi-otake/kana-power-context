@@ -1,0 +1,26 @@
+{
+  "hand-v0.7": {
+    "pages": 1065,
+    "score": 0.68010915,
+    "pages_matching_lengths_by_line": 15,
+    "fixed_line_lengths_min_edits": 10804,
+    "fixed_line_lengths_max_score": 0.90695229,
+    "absolute_character_count_difference": 9039
+  },
+  "without-position": {
+    "pages": 1065,
+    "score": 0.68571853,
+    "pages_matching_lengths_by_line": 16,
+    "fixed_line_lengths_min_edits": 10404,
+    "fixed_line_lengths_max_score": 0.91069503,
+    "absolute_character_count_difference": 8640
+  },
+  "hand": {
+    "pages": 1065,
+    "score": 0.68720788,
+    "pages_matching_lengths_by_line": 20,
+    "fixed_line_lengths_min_edits": 10543,
+    "fixed_line_lengths_max_score": 0.90951347,
+    "absolute_character_count_difference": 8833
+  }
+}

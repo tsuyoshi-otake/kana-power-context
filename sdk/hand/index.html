@@ -40,6 +40,9 @@ textarea{display:block;border:1px solid #d5dfd9;padding:18px;font:18px/2 "Noto S
 [hidden]{display:none!important}
 #help{padding:16px;margin-bottom:15px;background:#ffefca;border-radius:7px}
 @media(max-width:760px){main{padding:14px}.grid{grid-template-columns:100%}#stage,textarea{height:38vh}section{padding:13px}header{font-size:14px}.bar{gap:7px}button{padding:8px 10px}}
+
+#boxes[aria-pressed="true"] {background:#006551;border-color:#006551;color:white}
+#box-info {display:block;color:#006551;font-weight:600;margin-top:10px;line-height:1.6}
 </style>
 <main>
 <header><span id="logo">あ</span>Kana Power Context <a href="https://github.com/tsuyoshi-otake/kana-power-context" rel="noopener noreferrer" target="_blank">GitHub ↗</a></header>
@@ -59,7 +62,8 @@ textarea{display:block;border:1px solid #d5dfd9;padding:18px;font:18px/2 "Noto S
 </div>
 <canvas hidden aria-label="入力画像"></canvas></div>
 <div class="bottom"><small id="size">余白を小さくし、原稿を正面から撮影してください。</small><div class="buttons">
-<button id="zoom" disabled>拡大</button><button id="rotate" disabled>右に回転</button><button id="clear" disabled>消去</button></div></div>
+<button id="boxes" type="button" aria-pressed="false" aria-controls="box-info" disabled>文字枠</button><button id="zoom" disabled>拡大</button><button id="rotate" disabled>右に回転</button><button id="clear" disabled>消去</button></div></div>
+<small id="box-info" role="status" hidden></small>
 </section>
 <section>
 <div class="bar"><h2>読み取り結果</h2><div class="buttons">
@@ -68,9 +72,10 @@ textarea{display:block;border:1px solid #d5dfd9;padding:18px;font:18px/2 "Noto S
 <div class="bottom"><span id="status" role="status">画像を待っています</span><button id="stop" hidden>停止</button><small id="count"></small></div>
 </section>
 </div>
-<footer><span>試作版 · 64ビット整数の累乗で重みを生成 · 展開後 3 MB 以内</span><span>数式、英数字、つながった文字は原稿と照合してください。</span></footer>
+<footer><span>試作版 · 行全体から文字位置を推定 · 64ビットの整数オーバーフローで重みを生成</span><span>数式、英数字、つながった文字は原稿と照合してください。</span></footer>
 </main>
 <script type="module">
+import {boxInspector} from './web/boxes.mjs';
 const $=s=>document.querySelector(s), canvas=$('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true}), out=$('textarea');
 const buttons=['#copy','#save'], status=s=>$('#status').textContent=s;
 const local=location.protocol==='file:';
@@ -82,11 +87,13 @@ function count(){
  $('#count').textContent=v?direction+v.split('\n').length+'行 · '+[...v.replace(/\n/g,'')].length+'字':'';
 }
 out.oninput=count;
+const inspector=boxInspector(canvas,out,$('#boxes'),$('#box-info'));
 function cancel(){
  if(worker)worker.terminate();
  worker=null;$('#stop').hidden=true;out.readOnly=false;
 }
 function reset(){
+ inspector.clear();
  version++;cancel();out.value='';count();canvas.hidden=true;canvas.width=1;canvas.height=1;
  $('#empty').hidden=false;$('#stage').style.justifyContent='center';$('#stage').style.alignItems='center';$('#size').textContent='';$('#zoom').textContent='拡大';canvas.className='';
  for(const b of ['#rotate','#clear','#zoom'])$(b).disabled=true;
@@ -96,7 +103,7 @@ async function load(file,rotate=false){
  if(local){status('ローカルサーバーで開いてください');return}
  if(!file&&!rotate)return;
  if(out.value&& !confirm('読み取り結果を新しい原稿で置き換えますか？'))return;
- const id=++version;cancel();status('画像を準備しています');
+ const id=++version;cancel();inspector.clear();status('画像を準備しています');
  try{
  const img=await createImageBitmap(rotate?canvas:file);
  if(id!==version){img.close();return}
@@ -120,7 +127,7 @@ async function load(file,rotate=false){
  if(data.done){status('読み取り中　'+data.done+' / '+data.total+' 行');return}
  cancel();if(data.error){status(data.error);return}
  direction=data.result.vertical?'縦書き · ':'横書き · ';
- out.value=data.result.text;count();
+ out.value=data.result.text;count();inspector.show(data.result);
  status(out.value?'完了 · '+((performance.now()-started)/1000).toFixed(1)+' 秒':'文字列が見つかりません。原稿を大きく写してください。');
  };
  worker.postMessage({rgba:pixels.data,w:pixels.width,h:pixels.height},[pixels.data.buffer]);

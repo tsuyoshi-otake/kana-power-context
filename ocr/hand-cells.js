@@ -1,3 +1,4 @@
+import { positionMap } from './hand-position.js';
 // Advance along the line on axis u. A vertical column is traversed from
 // top to bottom; boxes always index the original, upright bitmap.
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -279,14 +280,59 @@ function endMark(line, p) {
   return { box, rest };
 }
 
+// Candidate boundaries too close to a neighbouring stroke can disappear
+// from the geometric projection. Only admit a narrow valley when there
+// is a separate character centre on both sides. Preserve the uncut edge.
+function explore(spans, p, heat, threshold) {
+  if (!heat || !threshold) return spans;
+  const { at, step } = heat;
+  const { cols, bridge, thick, side } = p;
+  const peak = (x, sign) => {
+    let top = 0;
+    for (let t = 3; t <= 11; t++) top = Math.max(top, at(x + t * step * sign, 1));
+    return top;
+  };
+  const result = [];
+  for (const original of spans) {
+    let { a, b, penalty } = original;
+    if (b - a > side * 0.55) {
+      const reach = Math.max(2, Math.ceil(side * 0.16));
+      const picks = [];
+      for (let x = a + reach; x + reach <= b; x++) {
+        const v = at(x, 0);
+        if (v < threshold || bridge[x] > 2.1 * thick || at(x, 1) > 0.29) continue;
+        const merit =
+          v - (0.19 * bridge[x]) / thick - (0.4 * Math.min(cols[x - 1], cols[x])) / side;
+        if (merit < threshold * 0.54 || Math.min(peak(x, -1), peak(x, 1)) < 0.47) continue;
+        picks.push({ x, merit });
+      }
+      const found = [];
+      for (const { x } of picks.sort((p, q) => q.merit - p.merit))
+        if (found.every((i) => Math.abs(i - x) > side * 0.39)) found.push(x);
+      for (const x of found.sort((a, b) => a - b)) {
+        result.push({ a, b: x, penalty });
+        a = x;
+        penalty = 0.35 + (0.42 * bridge[x]) / thick;
+      }
+    }
+    result.push({ a, b, penalty });
+  }
+  return result;
+}
+
 export function handPartitions(line, spacings, collect) {
   let p = project(line);
   if (!p) return spacings.map(() => []);
   const last = endMark(line, p);
   if (last) p = last.rest;
-  const spans = fragments(p);
+  const heat = collect ? positionMap(line, p) : null;
+  const spans = explore(fragments(p), p, heat, 0.52);
   const nominal = expectedWidth(line, p, spans);
-  if (collect) collect.side = p.side;
+  if (collect) {
+    collect.side = p.side;
+    collect.heat = heat;
+    collect.spans = spans;
+  }
   return spacings.map((spacing) => {
     const full = spacing === 1 ? collect : undefined;
     const path = partition(line, p, spans, nominal, spacing, full);
@@ -328,8 +374,46 @@ export function handLattice(line) {
     e.extra = !required.delete(key(e));
     const delta = forward[e.from] + e.cost + backward[e.to] - backward[0];
     if (!e.extra || delta < 0.92) result.push(e);
+    else if (
+      line.vertical &&
+      delta < 2.1 &&
+      e.box &&
+      Math.min(e.box.width, e.box.height) > 0.7 * e.side
+    ) {
+      // A wide gap between stacked radicals can outweigh even a strong
+      // visual match. Keep near-square alternatives in vertical columns,
+      // with a surcharge for departing from the best geometric path.
+      e.cost += (delta - 0.92) * 0.4;
+      result.push(e);
+    }
   }
   // A wider scale may propose edges absent at nominal width.
   for (const e of required.values()) result.push({ ...e, side: edges.side });
-  return result.sort((a, b) => a.to - b.to);
+  if (edges.heat) {
+    const { at, step } = edges.heat;
+    const spans = edges.spans;
+    for (const e of result) {
+      if (!e.box || e.to > spans.length) continue;
+      const a = spans[e.from].a,
+        b = spans[e.to - 1].b;
+      const x = e.from ? (spans[e.from - 1].b + a) / 2 : 0;
+      const mid = (a + b) / 2;
+      e.bound = e.from ? Math.max(at(x, 0), at(x - step * 0.52, 0), at(x + step * 0.52, 0)) : 1;
+      e.center = Math.max(at(mid, 1), at(mid - step, 1), at(mid + step, 1));
+      e.latin = at(mid, 6);
+      e.stop = at(mid, 7);
+    }
+  }
+  // Width filtering can strand fragments. Skip crops that cannot lie
+  // on any complete path, before invoking the visual recognizer.
+  result.sort((a, b) => a.to - b.to);
+  const starts = [true],
+    ends = [];
+  for (const e of result) if (starts[e.from]) starts[e.to] = true;
+  ends[forward.length - 1] = true;
+  for (let i = result.length - 1; i >= 0; i--) {
+    const e = result[i];
+    if (ends[e.to]) ends[e.from] = true;
+  }
+  return result.filter((e) => starts[e.from] && ends[e.to]);
 }
