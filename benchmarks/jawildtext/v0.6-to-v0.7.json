@@ -1,0 +1,67 @@
+{
+  "pages": 1065,
+  "dev_writers": 22,
+  "all_writers": 51,
+  "unseen_writer_pages": 515,
+  "unseen_writers": {
+    "v0.6.0": {
+      "pages": 515,
+      "score": 0.55405276,
+      "micro_cer": 0.45232382,
+      "length": 56265,
+      "edits": 25450,
+      "lines": 360,
+      "blank": 1,
+      "exact": 0,
+      "axis": 507
+    },
+    "v0.7.0": {
+      "pages": 515,
+      "score": 0.62317906,
+      "micro_cer": 0.38359549,
+      "length": 56265,
+      "edits": 21583,
+      "lines": 371,
+      "blank": 1,
+      "exact": 0,
+      "axis": 507
+    }
+  },
+  "pairwise": {
+    "better": 912,
+    "same": 64,
+    "worse": 89
+  },
+  "operations": {
+    "insert": 5885,
+    "delete": 7625,
+    "replace": 24058
+  },
+  "reference_chars": {
+    "han": 44434,
+    "hiragana": 27747,
+    "line_break": 4937,
+    "symbols_other": 7757,
+    "katakana": 20851,
+    "latin": 5382,
+    "digit": 4967
+  },
+  "substitutions_and_deletions": {
+    "han": 8432,
+    "hiragana": 4830,
+    "katakana": 6826,
+    "latin": 4331,
+    "symbols_other": 3678,
+    "digit": 3267,
+    "line_break": 319
+  },
+  "optimistic_fixed_top5": 0.72059818,
+  "text_hashes": [
+    "c181aa83edbff6222b830815ae95fa6432035112a1785f90e4df914875a9b757",
+    "0aeb68beed82394b0df1993d7067b361a90b81b26a89de80991bfa965ab9f0fa"
+  ],
+  "versions": [
+    "v0.6.0",
+    "v0.7.0"
+  ]
+}

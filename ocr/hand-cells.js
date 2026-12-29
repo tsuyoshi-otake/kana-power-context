@@ -136,7 +136,18 @@ function expectedWidth(line, p, spans) {
 
 // A path is a sequence of non-overlapping ranges of consecutive
 // fragments. Shape costs use the ink bounds, not the crop or margins.
-function partition(line, p, spans, nominal, spacing) {
+function cleanEdge(edge, side, thick) {
+  const { box, mark, area } = edge;
+  if (
+    area < Math.max(2, thick * thick * 0.45) ||
+    (!mark && Math.max(box.width, box.height) < side * 0.2)
+  )
+    edge.box = null;
+  else if (mark) box.mark = mark;
+  return edge;
+}
+
+function partition(line, p, spans, nominal, spacing, collect) {
   const { cols, top, bottom, side, thick, middle } = p;
   const scale = nominal * clamp(spacing, 0.65, 1.4);
   const costs = [0],
@@ -190,10 +201,14 @@ function partition(line, p, spans, nominal, spacing) {
         return shape + space + cut;
       }
       const value = costs[j] + cost(scale);
-      if (value < best) {
-        best = value;
+      if (collect || value < best) {
         const box = asBox(line.vertical, start, end, t, b);
-        back = { from: j, to: i + 1, cost: cost(nominal), mark, area, box };
+        const edge = { from: j, to: i + 1, cost: cost(nominal), mark, area, box };
+        if (collect) collect.push(cleanEdge({ ...edge, gap, low, side }, side, thick));
+        if (value < best) {
+          best = value;
+          back = edge;
+        }
       }
       inside = Math.max(inside, gap);
     }
@@ -203,14 +218,7 @@ function partition(line, p, spans, nominal, spacing) {
   const result = [];
   for (let i = spans.length; i > 0;) {
     const edge = prev[i - 1];
-    const { box, mark, area } = edge;
-    if (
-      area < Math.max(2, thick * thick * 0.45) ||
-      (!mark && Math.max(box.width, box.height) < side * 0.2)
-    )
-      edge.box = null;
-    else if (mark) box.mark = mark;
-    result.push(edge);
+    result.push(cleanEdge(edge, side, thick));
     i = edge.from;
   }
   return result.reverse();
@@ -271,16 +279,22 @@ function endMark(line, p) {
   return { box, rest };
 }
 
-export function handPartitions(line, spacings) {
+export function handPartitions(line, spacings, collect) {
   let p = project(line);
   if (!p) return spacings.map(() => []);
   const last = endMark(line, p);
   if (last) p = last.rest;
   const spans = fragments(p);
   const nominal = expectedWidth(line, p, spans);
+  if (collect) collect.side = p.side;
   return spacings.map((spacing) => {
-    const path = partition(line, p, spans, nominal, spacing);
-    if (last) path.push({ from: spans.length, to: spans.length + 1, box: last.box, cost: 0 });
+    const full = spacing === 1 ? collect : undefined;
+    const path = partition(line, p, spans, nominal, spacing, full);
+    if (last) {
+      const stop = { from: spans.length, to: spans.length + 1, box: last.box, cost: 0 };
+      path.push(stop);
+      if (full) full.push({ ...stop, mark: last.box.mark, side: p.side });
+    }
     return path;
   });
 }
@@ -289,4 +303,33 @@ export function handCells(line, spacing = 1) {
   return handPartitions(line, [spacing])[0]
     .map(({ box }) => box)
     .filter(Boolean);
+}
+
+// Preserve the best paths for three writing scales. An additional edge is
+// evaluated only if some complete path through it has low geometric cost.
+// The two passes avoid recognizing all possible groups of stroke fragments.
+export function handLattice(line) {
+  const edges = [];
+  const primary = handPartitions(line, [1, 0.82, 1.25], edges);
+  if (!edges.length) return [];
+  const forward = [0],
+    backward = [];
+  for (const e of edges)
+    forward[e.to] = Math.min(forward[e.from] + e.cost, forward[e.to] ?? Infinity);
+  backward[forward.length - 1] = 0;
+  for (let i = edges.length - 1; i >= 0; i--) {
+    const e = edges[i];
+    backward[e.from] = Math.min(backward[e.to] + e.cost, backward[e.from] ?? Infinity);
+  }
+  const key = (e) => e.from + ',' + e.to;
+  const required = new Map(primary.flat().map((e) => [key(e), e]));
+  const result = [];
+  for (const e of edges) {
+    e.extra = !required.delete(key(e));
+    const delta = forward[e.from] + e.cost + backward[e.to] - backward[0];
+    if (!e.extra || delta < 0.92) result.push(e);
+  }
+  // A wider scale may propose edges absent at nominal width.
+  for (const e of required.values()) result.push({ ...e, side: edges.side });
+  return result.sort((a, b) => a.to - b.to);
 }

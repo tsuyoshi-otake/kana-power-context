@@ -2,9 +2,10 @@ Japanese power-weight kana experiments, 2026-12-29
 
 Kana Power Context provides its own code and trained weights under the
 Apache License, Version 2.0 (see LICENSE.txt). This includes the project's
-kana and context weights in models/, models/compact/ and models/packed/ and the form
-recognizer in ocr/latin-data.js. Commercial use is permitted. This notice
-does not relicense third-party datasets, fonts or evaluation text.
+kana and context weights in models/, models/compact/ and models/packed/
+and the recognizers in ocr/latin-data.js and ocr/hand-latin-data.js.
+Commercial use is permitted. This notice does not relicense third-party
+datasets, fonts or evaluation text.
 
 The bundled models/power_ascii.npz is an independent modification of
 KanjiDNN_v4.onnx by gaiseras (Andreas Gaiser), licensed under Apache 2.0.
@@ -52,9 +53,9 @@ See data/TATOEBA-AUTHORS.txt for contributor credits and the per-example
 CSV files for sentence IDs. Modifications include deduplication, conversion to
 character codes and short test windows, modeling character co-occurrences
 and fitting language predictors. The original sentence dump is not bundled.
-The optional dictionary experiment uses Google Mozc, not needed by the
-shipped inference models. See data/MOZC-LICENSE.txt and
-data/MOZC-DICTIONARY-NOTICE.txt. The raw dictionary is not bundled.
+Only the handwriting page SDK uses a Mozc-derived dictionary. See its
+README (sdk/hand/README.md in source), data/MOZC-LICENSE.txt and
+data/MOZC-DICTIONARY-NOTICE.txt.
 The modular codebook idea is based on the MNIST example by Miles Cranmer.
 https://x.com/MilesCranmer/status/2137236204248764563
 

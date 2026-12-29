@@ -1,0 +1,122 @@
+[
+  {
+    "name": "ZenKurenaido-Regular.ttf",
+    "sha256": "58b8d930d9fc10c8a5810c085bae378dacb98d0779073ee6d53d919f19ee6a4f"
+  },
+  {
+    "name": "KleeOne-Regular.ttf",
+    "sha256": "bf4063f030cc2ae6adf0a11424a1888e5c0eb4438f1f6d02f52294af868e9b3a"
+  },
+  {
+    "name": "ZenMaruGothic-Regular.ttf",
+    "sha256": "a0c0b53543e0993ae2225e629c833f3d51495ad31720694ff112ce4ce11111ef"
+  },
+  {
+    "name": "BIZUDGothic-Regular.ttf",
+    "sha256": "709fcd41e3209fb765da750472f55ccdf925653e9fa7e1eb007cb65c8f749c75"
+  },
+  {
+    "name": "BarlowCondensed_400Regular.ttf",
+    "sha256": "dd8271eb0ced7add028539113155a99000c1e62dee2dc48a1b2765c00f4862ab"
+  },
+  {
+    "name": "BebasNeue_400Regular.ttf",
+    "sha256": "830ea186acffc2316ed1a4e42319246ba3b46b04e33a211079249bf901193f04"
+  },
+  {
+    "name": "BodoniModa_400Regular.ttf",
+    "sha256": "dbaeda699ab78fd9f1012b0ed4ecf9a223432a7baf359489525b083c44c512e7"
+  },
+  {
+    "name": "Carlito_400Regular.ttf",
+    "sha256": "ca019755404c45627a8566915df99068949dc32ee2bce48d6aeee7542d2a0a89"
+  },
+  {
+    "name": "Caveat_400Regular.ttf",
+    "sha256": "271ee7c4a60b1be2ba13a66990e7475c76c982ac6e906c9db25139976282f6b8"
+  },
+  {
+    "name": "CormorantGaramond_400Regular.ttf",
+    "sha256": "7b99138ffa3baab8616d8491dc6d75961c5ae568b206c5031fbc7bb127385428"
+  },
+  {
+    "name": "DMMono_400Regular.ttf",
+    "sha256": "f98ada968dc3b6b2c08d3f5caaf266977df0bfe0929372b93df5a06cf2ace450"
+  },
+  {
+    "name": "DMSans_400Regular.ttf",
+    "sha256": "20ccb90498d8ca511bb0be31a74eccd5f29fbe1161852ef72781b703929e98ec"
+  },
+  {
+    "name": "Eczar_400Regular.ttf",
+    "sha256": "b02912512bc1e8f6d1d2a552ad37b109bdbb93e37529c79a3e3b174abf8c9a3b"
+  },
+  {
+    "name": "Fraunces_400Regular.ttf",
+    "sha256": "9cede435056e96eb39ac587d57cc9509484d7fa18fbb0532f149f183af13b14d"
+  },
+  {
+    "name": "IBMPlexSans_400Regular.ttf",
+    "sha256": "8685116dfbcfa639621631c4af0ad62e52ddeb9979acbec0007ccef2e4801a27"
+  },
+  {
+    "name": "Inter_400Regular.ttf",
+    "sha256": "a414b48aa577ef2c62ebb135341ddeef33ee26a4f5dc9f787f93c1aab08ebb50"
+  },
+  {
+    "name": "Jost_400Regular.ttf",
+    "sha256": "5a2728ff94598c006a0f262d367216598076dc269fe20f78044843ef08b3842f"
+  },
+  {
+    "name": "Lato_400Regular.ttf",
+    "sha256": "e82542aed8293f49fc83c4aaea566b1f6b4fc7a9ab5da11e6fb9bc0973b5324b"
+  },
+  {
+    "name": "Lora_400Regular.ttf",
+    "sha256": "7ed00e7c9cdf16ab7e2fd2361fe45d4f0b61263cd60aae398b27b7ee08108827"
+  },
+  {
+    "name": "Manrope_400Regular.ttf",
+    "sha256": "b5e3105945aac85a820133ec66b516a4514e6fb242b31f2696b15adf43683d46"
+  },
+  {
+    "name": "Merriweather_400Regular.ttf",
+    "sha256": "f1541057f1765ffa5ee7eb873f01bec1dd2238c85a8b1602c462fd8eda92b6df"
+  },
+  {
+    "name": "Montserrat_400Regular.ttf",
+    "sha256": "ef9cf99f0175bef530b88934bd904fcf56f773cec6fd4dfb8ccaf7ce2bbd395e"
+  },
+  {
+    "name": "Nunito_400Regular.ttf",
+    "sha256": "b0885056b60511b29aa9f69198055fe3bad13e76ec8a9b9e37cd61da7b4ee1e5"
+  },
+  {
+    "name": "Oswald_400Regular.ttf",
+    "sha256": "147373bfe10a9b1e0eb649bcf6408566d0cb7334271845f24d4c224cca1c4412"
+  },
+  {
+    "name": "PlayfairDisplay_400Regular.ttf",
+    "sha256": "861f838d481d28cbbd4793e45dc02f01d04c81e06ed98ab2779ca152ace9f27b"
+  },
+  {
+    "name": "Poppins_400Regular.ttf",
+    "sha256": "707fdc5c8bab57a90061c6a8ed7b70d5ffb82fc810e994e79f90bace890c255a"
+  },
+  {
+    "name": "Raleway_400Regular.ttf",
+    "sha256": "bf386500b0655a15f11a20c06a459aec2002fa2d1f44e0bc2549a08bb69a8f76"
+  },
+  {
+    "name": "Roboto_400Regular.ttf",
+    "sha256": "15256405ecb0d880678833a582760efad538ab2932318b52c8105b267d159459"
+  },
+  {
+    "name": "SpaceGrotesk_400Regular.ttf",
+    "sha256": "637578d47b0e70e02b3eb5056847dd9add17bd683234d28f5d11a6cf66ff2725"
+  },
+  {
+    "name": "WorkSans_400Regular.ttf",
+    "sha256": "e67985a843df0d3cdee51a3d0f329eb1774a344ad9ff0c9ab923751f1577e2a4"
+  }
+]

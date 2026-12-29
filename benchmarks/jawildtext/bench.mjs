@@ -4,12 +4,14 @@ import { readFile } from 'node:fs/promises';
 import { segment } from '../../ocr/layout.js';
 import { createReader } from '../../ocr/reader.js';
 import { createHandwritingReader } from '../../ocr/hand-page.js';
+import { createHandwritingReader as openSdk } from '../../web/hand-sdk.mjs';
+import { validationIds } from './verify.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const [mode, worker = '1', upper = '1065', lower = '0'] = process.argv.slice(2);
 const name = mode;
 if (
-  !['baseline', 'hand'].includes(mode) ||
+  !['baseline', 'hand', 'sdk64'].includes(mode) ||
   !worker ||
   !Number.isInteger(+lower) ||
   !Number.isInteger(+upper) ||
@@ -18,9 +20,11 @@ if (
   +lower >= +upper
 )
   throw new Error(
-    'node benchmarks/jawildtext/bench.mjs <baseline|hand> [worker-number] [to] [from]',
+    'node benchmarks/jawildtext/bench.mjs <baseline|hand|sdk64> [worker-number] [to] [from]',
   );
-const run = await (mode === 'baseline' ? createReader : createHandwritingReader)(readFile);
+const open = { baseline: createReader, hand: createHandwritingReader, sdk64: openSdk }[mode];
+const run = await open(readFile);
+const subset = mode === 'sdk64' ? new Set(await validationIds()) : null;
 const dest = dir + name + '/';
 fs.mkdirSync(dest, { recursive: true });
 
@@ -50,6 +54,7 @@ function infer(rgba, w, h) {
 }
 
 for (let k = +lower; k < +upper; k++) {
+  if (subset && !subset.has(k)) continue;
   const loc = dir + 'images/' + k,
     save = dest + k + '.json';
   if (fs.existsSync(save)) continue;

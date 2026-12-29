@@ -5,15 +5,15 @@ import { assembleHand } from '../sdk/hand-files.js';
 import { archive } from '../sdk/archive.js';
 import { createHandwritingReader } from '../web/hand-sdk.mjs';
 
-test('the downloadable hand SDK is self-contained and below 2 MB in both forms', async () => {
+test('the downloadable hand SDK is self-contained and below 3 MB in both forms', async () => {
   const files = await assembleHand(readFile);
-  assert.equal(files.length, 16);
+  assert.equal(files.length, 20);
   assert.ok(files.every(([name]) => name.startsWith('kana-power-hand/')));
-  assert.equal(new Set(files.map(([name]) => name)).size, 16);
+  assert.equal(new Set(files.map(([name]) => name)).size, 20);
   const total = files.reduce((n, [, bytes]) => n + bytes.length, 0);
-  assert.ok(total <= 2000000);
-  assert.ok((await archive(files)).size <= 2000000);
-  for (const page of ['hand.html', 'developer.html', 'README.md', 'releases/v0.6.0.md']) {
+  assert.ok(total <= 3000000);
+  assert.ok((await archive(files)).size <= 3000000);
+  for (const page of ['hand.html', 'developer.html', 'README.md', 'releases/v0.7.0.md']) {
     assert.ok((await readFile(page, 'utf8')).includes(total.toLocaleString('en-US')), page);
   }
   const entries = new Map(files);

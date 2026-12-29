@@ -446,5 +446,117 @@
       "exact": 0,
       "axis": 121
     }
+  },
+  "v7_primary": {
+    "dev32": {
+      "pages": 32,
+      "score": 0.82814928,
+      "micro_cer": 0.1680261,
+      "length": 3678,
+      "edits": 618,
+      "lines": 31,
+      "blank": 0,
+      "exact": 0,
+      "axis": 32
+    },
+    "all": {
+      "pages": 1065,
+      "score": 0.66528115,
+      "micro_cer": 0.33901357,
+      "length": 116075,
+      "edits": 39351,
+      "lines": 821,
+      "blank": 1,
+      "exact": 1,
+      "axis": 1054
+    },
+    "reserved1033": {
+      "pages": 1033,
+      "score": 0.66023587,
+      "micro_cer": 0.34460884,
+      "length": 112397,
+      "edits": 38733,
+      "lines": 790,
+      "blank": 1,
+      "exact": 1,
+      "axis": 1022
+    },
+    "horizontal": {
+      "pages": 772,
+      "score": 0.63311936,
+      "micro_cer": 0.37261249,
+      "length": 84031,
+      "edits": 31311,
+      "lines": 608,
+      "blank": 1,
+      "exact": 1,
+      "axis": 766
+    },
+    "vertical": {
+      "pages": 293,
+      "score": 0.75002145,
+      "micro_cer": 0.25090501,
+      "length": 32044,
+      "edits": 8040,
+      "lines": 213,
+      "blank": 0,
+      "exact": 0,
+      "axis": 288
+    },
+    "tool_other": {
+      "pages": 2,
+      "score": 0.74706062,
+      "micro_cer": 0.25764192,
+      "length": 229,
+      "edits": 59,
+      "lines": 2,
+      "blank": 0,
+      "exact": 0,
+      "axis": 2
+    },
+    "tool_paper_other": {
+      "pages": 468,
+      "score": 0.59283962,
+      "micro_cer": 0.41836435,
+      "length": 51099,
+      "edits": 21378,
+      "lines": 307,
+      "blank": 0,
+      "exact": 0,
+      "axis": 461
+    },
+    "tool_paper_plain": {
+      "pages": 344,
+      "score": 0.68064834,
+      "micro_cer": 0.31865845,
+      "length": 37479,
+      "edits": 11943,
+      "lines": 277,
+      "blank": 1,
+      "exact": 0,
+      "axis": 341
+    },
+    "tool_tablet": {
+      "pages": 130,
+      "score": 0.79907766,
+      "micro_cer": 0.19774212,
+      "length": 14084,
+      "edits": 2785,
+      "lines": 125,
+      "blank": 0,
+      "exact": 1,
+      "axis": 129
+    },
+    "tool_whilte_bord": {
+      "pages": 121,
+      "score": 0.75667968,
+      "micro_cer": 0.24165655,
+      "length": 13184,
+      "edits": 3186,
+      "lines": 110,
+      "blank": 0,
+      "exact": 0,
+      "axis": 121
+    }
   }
 }

@@ -24,7 +24,10 @@ function sample(vertical = false) {
 test('blank crops do not invoke the recognizer', () => {
   const { line } = sample();
   assert.deepEqual(handCells(line), []);
-  assert.deepEqual(readHandLine(line, () => assert.fail()), []);
+  assert.deepEqual(
+    readHandLine(line, () => assert.fail()),
+    [],
+  );
 });
 
 test('keep disconnected radicals together, apart from the next character', () => {
@@ -53,19 +56,27 @@ test('a thin bridge between two characters can still be cut', () => {
 });
 
 for (const vertical of [true, false]) {
-  test((vertical ? 'vertical' : 'horizontal') + ' punctuation uses the original upright coordinates', () => {
-    const { line, frame } = sample(vertical);
-    frame(4, 6, 18, 20);
-    frame(26, 21, 6, 6);
-    const boxes = handCells(line);
-    assert.deepEqual(boxes, vertical ? [
-      { x: 6, y: 4, width: 20, height: 18 },
-      { x: 21, y: 26, width: 6, height: 6, mark: '。' },
-    ] : [
-      { x: 4, y: 6, width: 18, height: 20 },
-      { x: 26, y: 21, width: 6, height: 6, mark: '。' },
-    ]);
-  });
+  test(
+    (vertical ? 'vertical' : 'horizontal') + ' punctuation uses the original upright coordinates',
+    () => {
+      const { line, frame } = sample(vertical);
+      frame(4, 6, 18, 20);
+      frame(26, 21, 6, 6);
+      const boxes = handCells(line);
+      assert.deepEqual(
+        boxes,
+        vertical
+          ? [
+              { x: 6, y: 4, width: 20, height: 18 },
+              { x: 21, y: 26, width: 6, height: 6, mark: '。' },
+            ]
+          : [
+              { x: 4, y: 6, width: 18, height: 20 },
+              { x: 26, y: 21, width: 6, height: 6, mark: '。' },
+            ],
+      );
+    },
+  );
 }
 
 test('a non-touching stop can share rows with the preceding vertical character', () => {
@@ -93,11 +104,14 @@ test('visual evidence can choose either interpretation of two adjacent strokes',
       calls.push(context);
       return boxes.map(({ width }) => ({
         choices: ['字'],
-        confidence: width === (merged ? 10 : 22) ? .07 : .98,
+        confidence: width === (merged ? 10 : 22) ? 0.07 : 0.98,
       }));
     });
     assert.deepEqual(calls, [false, true]);
-    assert.deepEqual(glyphs.map((g) => g.width), merged ? [22, 18, 18] : [10, 10, 18, 18]);
+    assert.deepEqual(
+      glyphs.map((g) => g.width),
+      merged ? [22, 18, 18] : [10, 10, 18, 18],
+    );
     assert.ok(glyphs.every((g) => g.choices[0] === '字'));
   }
 });
@@ -143,4 +157,32 @@ test('a fixed sample of sparse and noisy crops keeps all boxes on ink and in bou
     }
     assert.deepEqual(ink, source);
   }
+});
+
+test('the next character can help select a complete radical group', () => {
+  const { line, frame } = sample();
+  frame(3, 8, 10, 20);
+  frame(15, 8, 10, 20);
+  frame(45, 8, 18, 20);
+  frame(71, 8, 18, 20);
+  const reader = (_, boxes) =>
+    boxes.map(({ x, width }) => {
+      const plain =
+        width === 10 ? (x === 3 ? '日' : '月') : width === 22 ? '明' : x === 45 ? '日' : '朝';
+      return {
+        plain,
+        choices: [plain],
+        scores: [{ id: 0, score: 9 }],
+        confidence: width === 22 ? 0.42 : 0.88,
+      };
+    });
+  const plain = () =>
+    readHandLine(line, reader)
+      .map((g) => g.plain)
+      .join('');
+  assert.equal(plain(), '日月日朝');
+  reader.pair = (a, b) => (a === '明' && b === '日' ? 3 : 0);
+  assert.equal(plain(), '明日朝');
+  reader.pair = () => 0;
+  assert.equal(plain(), '日月日朝');
 });

@@ -27,6 +27,11 @@ Node.js 22 以降では、展開先を作業ディレクトリにして `createH
 
 ## 容量と処理
 
-11～20乗の下位64ビットを符号付き整数として重みに変換します。5個のKPCファイルと英数字用の埋め込み重み、文字表、Wasm、コード、デモ、ライセンスを合わせて展開時に2,000,000バイト以内です。実行時には各重みを展開するため、これより多くのメモリが必要です。
+11～20乗の下位64ビットを符号付き整数として重みに変換します。文字の境界を複数試し、判定が曖昧な文字は太さと縦横比を補正して再判定します。5個のKPCファイルと英数字用の埋め込み重み、漢字の組み合わせとカタカナ語の辞書、文字表、Wasm、コード、デモ、ライセンスを合わせて展開時に3,000,000バイト以内です。実行時には各重みを展開するため、これより多くのメモリが必要です。
 
-[元リポジトリ](https://github.com/tsuyoshi-otake/kana-power-context) の v0.5.0 から派生した実験版です。同梱の LICENSE.txt、NOTICE.txt、data/TATOEBA-AUTHORS.txt を参照してください。評価用の画像・正解文は含んでいません。
+[元リポジトリ](https://github.com/tsuyoshi-otake/kana-power-context) の v0.7.0 に含まれる手書き原稿向けの試作版です。再配布時は LICENSE.txt、NOTICE.txt と、同梱の data/TATOEBA-AUTHORS.txt、data/MOZC-LICENSE.txt、data/MOZC-DICTIONARY-NOTICE.txt、web/handwriting/LICENSE.txt を保持してください。評価用の画像・正解文は含んでいません。
+
+## 辞書と英数字の学習データ
+
+- `models/packed/terms.bin` は [Mozcオープンソース辞書](https://github.com/google/mozc/tree/master/src/data/dictionary_oss) からカタカナ語と漢字の組を選び、語の先頭の重複部分を省き、出現数や変換コストを量子化したデータです。辞書原本は含んでいません。利用条件は data/MOZC-LICENSE.txt と data/MOZC-DICTIONARY-NOTICE.txt にあります。
+- 英数字の認識器は、自作の筆画、Brenden LakeのOmniglot（MIT）の英字と日本語、SIL Open Font License表記の30書体で描いた文字から学習しました。書体の一覧とSHA-256はリポジトリの src/hand-latin-fonts.json にあります。フォントと学習画像は同梱していません。

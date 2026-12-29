@@ -2,12 +2,13 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { table } from '../web/models.js';
-import { latinCodes } from '../ocr/latin-data.js';
+import { encoded } from '../ocr/hand-latin-data.js';
 import { createHandwritingReader, pageBox } from '../ocr/hand-page.js';
+import { localPaper } from '../ocr/hand-paper.js';
 import { photoLines } from '../ocr/hand-photo.js';
 import { mixedLine } from '../ocr/hand-script.js';
 
-test('5 model files, no long predictor, and wrapped 64-bit powers', async () => {
+test('5 KPC files and a compact vocabulary, no long predictor, and wrapped 64-bit powers', async () => {
   const files = new Map();
   const reader = await createHandwritingReader(async (path) => {
     const bytes = await readFile(path);
@@ -21,7 +22,8 @@ test('5 model files, no long predictor, and wrapped 64-bit powers', async () => 
     kpcs.reduce((n, p) => n + files.get(p), 0),
     1888618,
   );
-  assert.equal(atob(latinCodes).length, 10466);
+  assert.equal(files.get('models/packed/terms.bin'), 273151);
+  assert.equal(atob(encoded).length, 98080);
   for (const seed of [32, 43, 64, 127, 255]) {
     let power = 1n;
     for (let exponent = 1; exponent <= 20; exponent++) {
@@ -78,30 +80,32 @@ test('rotation-independent long vowel rule, upright kana, empty line', () => {
 });
 
 test('photo extraction agrees for positive, reversed and offset grey input', () => {
-  const w = 360,
-    h = 180,
-    rgba = new Uint8ClampedArray(w * h * 4).fill(255);
-  function image(c, b) {
-    for (let p = 0; p < w * h; p++) {
-      const x = p % w,
-        y = Math.floor(p / w);
-      const u = (x - 30) % 33,
-        v = (y - 25) % 42;
-      const dark =
-        x >= 30 &&
-        x < 326 &&
-        y >= 25 &&
-        y < 151 &&
-        u < 22 &&
-        v < 23 &&
-        (u < 3 || v < 3 || u > 18 || v > 19 || v === 12);
-      const grey = dark ? 18 : 100;
-      rgba[p * 4] = rgba[p * 4 + 1] = rgba[p * 4 + 2] = c * grey + b;
+  for (const h of [180, 234]) {
+    const w = 360,
+      rgba = new Uint8ClampedArray(w * h * 4).fill(255);
+    function image(c, b) {
+      for (let p = 0; p < w * h; p++) {
+        const x = p % w,
+          y = Math.floor(p / w);
+        const u = (x - 30) % 33,
+          v = (y - 25) % 42;
+        const dark =
+          x >= 30 &&
+          x < 326 &&
+          y >= 25 &&
+          y < 151 &&
+          u < 22 &&
+          v < 23 &&
+          (u < 3 || v < 3 || u > 18 || v > 19 || v === 12);
+        const grey = dark ? 18 : 100;
+        rgba[p * 4] = rgba[p * 4 + 1] = rgba[p * 4 + 2] = c * grey + b;
+      }
+      return { page: photoLines(rgba, w, h), local: localPaper(rgba, w, h, 27) };
     }
-    return photoLines(rgba, w, h);
+    const page = image(1, 0);
+    assert.ok(page.page.lines.length);
+    if (h === 234) assert.ok(page.local?.lines.length);
+    assert.deepEqual(image(-1, 255), page);
+    assert.deepEqual(image(2, 17), page);
   }
-  const page = image(1, 0);
-  assert.ok(page.lines.length);
-  assert.deepEqual(image(-1, 255), page);
-  assert.deepEqual(image(2, 17), page);
 });

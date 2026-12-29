@@ -11,7 +11,7 @@ const read = (path) => readFile(new URL(path, root));
 for (const [name, build, limit] of [
   ['kana-ocr.zip', () => assemble(read), Infinity],
   ['kana-single.zip', () => assemble(read, true), 999999],
-  ['kana-power-hand.zip', () => assembleHand(read), 2000000],
+  ['kana-power-hand.zip', () => assembleHand(read), 3000000],
 ]) {
   const entries = await build();
   const zip = await archive(entries);

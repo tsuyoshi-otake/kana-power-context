@@ -5,6 +5,10 @@ const sources = [
   'NOTICE.txt',
   'data/TATOEBA-AUTHORS.txt',
   'data/classes.bin',
+  'data/MOZC-LICENSE.txt',
+  'data/MOZC-DICTIONARY-NOTICE.txt',
+  'web/handwriting/LICENSE.txt',
+  'models/packed/terms.bin',
   'web/conv.wasm',
   'web/packed.json',
   'web/reader.mjs',
@@ -49,7 +53,7 @@ export async function assembleHand(read) {
   );
   if (
     expected.size !== entries.length ||
-    entries.reduce((sum, [, b]) => sum + b.length, 0) > 2000000
+    entries.reduce((sum, [, b]) => sum + b.length, 0) > 3000000
   )
     throw new Error('手書き原稿版のファイル数またはサイズを確認してください。');
   return entries;

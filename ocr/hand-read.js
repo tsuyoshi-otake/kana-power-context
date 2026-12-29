@@ -1,3 +1,5 @@
+import { openTerms } from './hand-terms.js';
+import { strokeView } from './hand-view.js';
 import { openModels } from '../web/models.js?v=4';
 import { loadLineModels } from '../web/language.js?v=2';
 import { loadVision, normalizeStrokes } from '../web/vision.js?v=2';
@@ -35,7 +37,18 @@ function confidence(scores) {
 
 export async function createHandReader(read) {
   const models = await openModels(read, true);
-  const [vision, language] = await Promise.all([loadVision(models), loadLineModels(models)]);
+  const [vision, language, bytes] = await Promise.all([
+    loadVision(models),
+    loadLineModels(models),
+    models.read('models/packed/terms.bin'),
+  ]);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
+  if (
+    Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') !==
+    '51179bdf0c6dca12b3e700682c01fa7bbdcff58c650d27390f91ca2596216960'
+  )
+    throw new Error('手書き原稿の辞書が一致しません。');
+  const terms = openTerms(bytes, models.labels);
   const { symbols, prior, unknown } = language;
   const reject = symbols.indexOf('REJECT');
   const cache = new WeakMap();
@@ -113,10 +126,29 @@ export async function createHandReader(read) {
     return result;
   }
 
-  return (line, boxes, context = true) => {
+  // Keep layout comparison inexpensive. Only resample ambiguous glyphs on the
+  // chosen path. The last shortlisted logit bounds all discarded classes.
+  function secondLook(line, box, first) {
+    if (first.confidence > 0.72 || box.mark || Math.min(box.width, box.height) < line.scale * 0.35)
+      return first;
+    const data = crop(line, box);
+    if (!data) return first;
+    const revised = strokeView(data.big, normalizeStrokes(data.big).width);
+    if (!revised) return first;
+    const floor = first.scores.at(-1).score;
+    const z = vision(revised.big, revised.small, true).map((value) => 0.5 * value + 0.5 * floor);
+    for (const { id, score } of first.scores) z[id] += 0.5 * (score - floor);
+    const scores = shortlist(z, reject);
+    return { plain: letter(scores[0]), scores, confidence: confidence(scores) };
+  }
+
+  function reader(line, boxes, context = true) {
     if (!cache.has(line)) cache.set(line, new Map());
     const saved = cache.get(line);
-    const cells = boxes.map((box) => predict(line, box, saved));
+    const cells = boxes.map((box) => {
+      const first = predict(line, box, saved);
+      return context ? secondLook(line, box, first) : first;
+    });
     if (!context)
       return cells.map((cell) => ({ ...cell, choices: cell.scores.slice(0, 5).map(letter) }));
     const rows = cells.map(({ scores }) =>
@@ -139,5 +171,6 @@ export async function createHandReader(read) {
       ...cell,
       choices: boxes[i].mark ? [cell.plain] : choices[i],
     }));
-  };
+  }
+  return Object.assign(reader, { terms, pair: terms.pair });
 }

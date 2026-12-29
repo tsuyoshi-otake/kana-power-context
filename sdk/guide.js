@@ -5,7 +5,7 @@ import { drawSample } from '../web/samples.js?v=2';
 import { picture } from '../ocr/picture.js';
 import { archive } from './archive.js?v=2';
 import { assemble } from './files.js?v=3';
-import { assembleHand } from './hand-files.js?v=1';
+import { assembleHand } from './hand-files.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];

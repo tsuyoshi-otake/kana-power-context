@@ -3,6 +3,8 @@
 /images/
 /baseline/
 /hand/
+/sdk64/
+/hand-v0.6/
 /ref.json
 /subset.json
 /actual*.json

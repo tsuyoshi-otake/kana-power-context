@@ -7,7 +7,16 @@ import assert from 'node:assert/strict';
 const esbuild = createRequire(import.meta.url)('esbuild');
 const dir = resolve(process.argv[2] || 'run/hand-sdk');
 const files = new Map();
-for (const path of ['LICENSE.txt', 'NOTICE.txt', 'data/TATOEBA-AUTHORS.txt', 'web/conv.wasm']) {
+for (const path of [
+  'LICENSE.txt',
+  'NOTICE.txt',
+  'data/TATOEBA-AUTHORS.txt',
+  'web/conv.wasm',
+  'data/MOZC-LICENSE.txt',
+  'data/MOZC-DICTIONARY-NOTICE.txt',
+  'web/handwriting/LICENSE.txt',
+  'models/packed/terms.bin',
+]) {
   files.set(path, await readFile(path));
 }
 const manifest = JSON.parse(await readFile('web/packed.json'));
@@ -60,7 +69,7 @@ for (const name of ['index.html', 'worker.mjs', 'README.md', 'web/reader.d.mts']
   files.set(name, await readFile('sdk/hand/' + name));
 }
 const total = bytes();
-assert.ok(total <= 2000000, 'SDK exceeds two million uncompressed bytes, got ' + total);
+assert.ok(total <= 3000000, 'SDK exceeds three million uncompressed bytes, got ' + total);
 // Never overwrite a caller-supplied directory or include stale files.
 await mkdir(dirname(dir), { recursive: true });
 await mkdir(dir);
