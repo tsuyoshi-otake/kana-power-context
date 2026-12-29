@@ -2,5 +2,6 @@
 *.npz binary
 *.kpc binary
 *.wasm binary
+*.bin binary
 *.csv text eol=lf
 /data/KanjiDNN_v4_classes.json -text

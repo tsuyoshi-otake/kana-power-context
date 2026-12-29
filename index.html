@@ -29,7 +29,7 @@
     <link rel="icon" href="web/mark.svg" />
     <link rel="stylesheet" href="web/style.css?v=8" />
     <link rel="stylesheet" href="web/sentence.css?v=1" />
-    <link rel="stylesheet" href="web/site.css?v=1" />
+    <link rel="stylesheet" href="web/site.css?v=2" />
     <script src="web/legacy.js"></script>
     <script type="module" src="web/app.js?v=11"></script>
   </head>
@@ -89,12 +89,13 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0"
-          aria-label="v0.5.0 リリースノート"
-          >v0.5.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.6.0"
+          aria-label="v0.6.0 リリースノート"
+          >v0.6.0</a
         >
         <div class="sections">
           <a aria-current="page" href="./">1文字認識</a>
+          <a href="hand.html">手書き原稿</a>
           <a href="a4.html">A4全文OCR</a>
           <a href="developer.html">開発ガイド</a>
         </div>
@@ -385,24 +386,24 @@
           文脈は例文と単文字画像を組み合わせました。99.45%は前後の正しい文字が分かる場合の値です。漢字やA4全文は別に評価しています。
         </p>
       </section>
-      <section class="update" aria-label="v0.5.0の変更点">
+      <section class="update" aria-label="v0.6.0の変更点">
         <div class="changes">
-          <h2>走り書きを、もう一度読む</h2>
+          <h2>手書きの原稿を、縦書きでも横書きでも</h2>
           <p>
-            「走り書き補正」をオンにすると、候補が競る字を左右に傾けて読み直します。画像モデルは<strong>886,795バイト</strong>のままです。
+            ノートや手紙の写真を貼り付けると、書字方向を自動判定して行ごとにテキスト化。新しい手書き原稿版のSDKは、専用デモを含めて展開後<strong>1,998,629バイト</strong>です。
           </p>
           <p>
-            手書きひらがな800枚に傾きや線の揺れを加えたテストで、正解は<strong>669枚から684枚</strong>に増えました。実際の走り書きでの精度は未測定です。
+            実筆1,065枚を使うJaWildTextの全文スコアは、従来のA4版で0.1127、手書き原稿版で<strong>0.6086</strong>でした。
           </p>
-          <a href="https://github.com/tsuyoshi-otake/kana-power-context#走り書き補正"
-            >補正の効果と限界を見る <svg aria-hidden="true"><use href="#ext" /></svg
+          <a href="hand.html#vertical"
+            >縦書きの見本を読み取る <svg aria-hidden="true"><use href="#ext" /></svg
           ></a>
         </div>
         <figure>
           <figcaption>1文字用の画像モデル <small>1 MB = 1,000,000 B</small></figcaption>
           <div>v0.2.0<i></i><b>1,457,021 B</b></div>
           <div>v0.3.0<i></i><b>957,533 B</b></div>
-          <div>v0.5.0<i></i><b>886,795 B</b></div>
+          <div>v0.6.0<i></i><b>886,795 B</b></div>
         </figure>
       </section>
       <details id="mechanism">
@@ -451,8 +452,8 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0"
-        >v0.5.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.6.0"
+        >v0.6.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >Apache 2.0 · 商用利用と再配布 ↗</a

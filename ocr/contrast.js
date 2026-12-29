@@ -1,7 +1,6 @@
 // Center each pixel on its local mean without dividing by the window area.
-// See proof/Contrast.lean. Use the first largest absolute residual as a
-// signed reference for both polarity and contrast (strict tie breaking).
-export function paperMask(pixels, w, h, threshold = 25) {
+// Keep the first largest absolute residual as a signed reference.
+export function paperResiduals(pixels, w, h) {
   if (
     !Number.isInteger(w) ||
     !Number.isInteger(h) ||
@@ -11,8 +10,6 @@ export function paperMask(pixels, w, h, threshold = 25) {
     pixels.length !== w * h * 4
   )
     throw new Error('画像の大きさを確認してください。');
-  if (!Number.isInteger(threshold) || threshold < 1 || threshold > 254)
-    throw new RangeError('threshold');
   const stride = w + 1,
     integral = new Float64Array(stride * (h + 1));
   const residuals = new Int32Array(w * h);
@@ -47,6 +44,14 @@ export function paperMask(pixels, w, h, threshold = 25) {
       if (Math.abs(d) > Math.abs(pivot)) pivot = d;
     }
   }
+  return { residuals, pivot };
+}
+
+// See proof/Contrast.lean. The reference is shared between polarity and contrast.
+export function paperMask(pixels, w, h, threshold = 25) {
+  if (!Number.isInteger(threshold) || threshold < 1 || threshold > 254)
+    throw new RangeError('threshold');
+  const { residuals, pivot } = paperResiduals(pixels, w, h);
   const mask = new Uint8Array(w * h);
   if (!pivot) return mask;
   for (let i = 0; i < mask.length; i++) {

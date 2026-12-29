@@ -117,6 +117,7 @@ h3 {
   flex: none;
   text-align: center;
 }
+#downloadHand,
 #download {
   justify-content: center;
   padding: 9px 14px;
@@ -515,7 +516,7 @@ footer {
 }
 .package-list {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 28px;
   background: white;
   border: 1px solid var(--rule);
@@ -531,7 +532,9 @@ footer {
   font-size: 17px;
 }
 .package-list code {
-  margin-left: 6px;
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 4px;
 }
 .package-list p {
   margin: 6px 0 9px;

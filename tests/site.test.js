@@ -41,15 +41,15 @@ test('the live guide and README quote the size of both extracted SDKs', async ()
   }
 });
 
-test('the three main pages expose the installed release, the same links and one current section', async () => {
+test('the four main pages expose the installed release, the same links and one current section', async () => {
   const { version } = JSON.parse(await source('package.json'));
-  for (const path of ['./', 'a4.html', 'developer.html']) {
+  for (const path of ['./', 'hand.html', 'a4.html', 'developer.html']) {
     const html = await source(path === './' ? 'index.html' : path);
     const nav = html.split('<nav ')[1].split('</nav>')[0];
     assert.ok(nav.includes('/releases/tag/v' + version));
     assert.equal(nav.match(/aria-current="page"/g).length, 1);
     assert.ok(nav.includes('aria-current="page" href="' + path + '"'));
-    for (const label of ['1文字認識', 'A4全文OCR', '開発ガイド', 'GitHub'])
+    for (const label of ['1文字認識', '手書き原稿', 'A4全文OCR', '開発ガイド', 'GitHub'])
       assert.ok(nav.includes(label));
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
     assert.equal(ids.length, new Set(ids).size, path);

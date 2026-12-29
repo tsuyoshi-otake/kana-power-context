@@ -5,6 +5,7 @@ import { drawSample } from '../web/samples.js?v=2';
 import { picture } from '../ocr/picture.js';
 import { archive } from './archive.js?v=2';
 import { assemble } from './files.js?v=3';
+import { assembleHand } from './hand-files.js?v=1';
 
 const $ = (id) => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];
@@ -234,23 +235,24 @@ for (const [button, id] of [
     timer = setTimeout(() => ($('message').hidden = true), 2300);
   };
 }
-$('download').onclick = () => download(false);
-$('downloadSingle').onclick = () => download(true);
-async function download(single) {
+$('download').onclick = () => download('kana-ocr.zip', assemble);
+$('downloadSingle').onclick = () => download('kana-single.zip', (read) => assemble(read, true));
+$('downloadHand').onclick = () => download('kana-power-hand.zip', assembleHand);
+async function download(name, build) {
   const status = $('zipState');
-  $('download').disabled = $('downloadSingle').disabled = true;
+  $('downloadHand').disabled = $('download').disabled = $('downloadSingle').disabled = true;
   status.className = '';
   status.textContent = 'ファイルを確認中…';
   try {
-    const entries = await assemble(async (path) => {
+    const entries = await build(async (path) => {
       const response = await fetch(new URL('../' + path, import.meta.url), { cache: 'no-cache' });
       if (!response.ok) throw new Error(path + ' を取得できませんでした。');
       return new Uint8Array(await response.arrayBuffer());
-    }, single);
+    });
     const file = await archive(entries);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = single ? 'kana-single.zip' : 'kana-ocr.zip';
+    link.download = name;
     document.body.append(link);
     link.click();
     link.remove();
@@ -266,7 +268,7 @@ async function download(single) {
     status.textContent = e.message;
     status.className = 'error';
   } finally {
-    $('download').disabled = $('downloadSingle').disabled = false;
+    $('downloadHand').disabled = $('download').disabled = $('downloadSingle').disabled = false;
   }
 }
 for (const tab of modes) tab.setAttribute('aria-pressed', String(tab === initial));

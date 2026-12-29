@@ -41,12 +41,13 @@ jobs:
           npm test
           npm run build:sdk
           cd run
-          for zip in kana-ocr.zip kana-single.zip; do
+          for zip in kana-ocr.zip kana-single.zip kana-power-hand.zip; do
             unzip -tq "$zip"
             sha256sum "$zip" > "$zip.sha256"
             sha256sum -c "$zip.sha256"
           done
           test "$(stat -c%s kana-single.zip)" -lt 1000000
+          test "$(stat -c%s kana-power-hand.zip)" -le 2000000
       - name: Publish SDK, checksum and release notes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -57,5 +58,6 @@ jobs:
             exit 1
           fi
           gh release create "$TAG" run/kana-ocr.zip run/kana-ocr.zip.sha256 run/kana-single.zip run/kana-single.zip.sha256 \
+            run/kana-power-hand.zip run/kana-power-hand.zip.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Kana Power Context $TAG" --notes-file "releases/$TAG.md"

@@ -1,0 +1,80 @@
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { readFile } from 'node:fs/promises';
+import { segment } from '../../ocr/layout.js';
+import { createReader } from '../../ocr/reader.js';
+import { createHandwritingReader } from '../../ocr/hand-page.js';
+
+const dir = fileURLToPath(new URL('.', import.meta.url));
+const [mode, worker = '1', upper = '1065', lower = '0'] = process.argv.slice(2);
+const name = mode;
+if (
+  !['baseline', 'hand'].includes(mode) ||
+  !worker ||
+  !Number.isInteger(+lower) ||
+  !Number.isInteger(+upper) ||
+  +lower < 0 ||
+  +upper > 1065 ||
+  +lower >= +upper
+)
+  throw new Error(
+    'node benchmarks/jawildtext/bench.mjs <baseline|hand> [worker-number] [to] [from]',
+  );
+const run = await (mode === 'baseline' ? createReader : createHandwritingReader)(readFile);
+const dest = dir + name + '/';
+fs.mkdirSync(dest, { recursive: true });
+
+function infer(rgba, w, h) {
+  if (mode === 'baseline') {
+    try {
+      const page = segment(rgba, w, h, { rough: false, threshold: 25, spacing: 1, deskew: true });
+      const rows = page.lines.map((row) => run(page, row));
+      return {
+        text: rows.map((row) => row.map((g) => g.choices[0]).join('')).join('\n'),
+        count: page.count,
+        pitch: !!page.pitch,
+      };
+    } catch (e) {
+      if (!e.message.includes('2,500')) throw e;
+      return { text: '', count: 0, error: 'layout-limit' };
+    }
+  }
+  const result = run(rgba, w, h);
+  const candidates = result.lines.map((row) => row.characters.map((c) => c.candidates));
+  return {
+    text: result.text,
+    vertical: result.vertical,
+    count: candidates.reduce((n, a) => n + a.length, 0),
+    candidates,
+  };
+}
+
+for (let k = +lower; k < +upper; k++) {
+  const loc = dir + 'images/' + k,
+    save = dest + k + '.json';
+  if (fs.existsSync(save)) continue;
+  try {
+    fs.writeFileSync(save + '.lock', worker, { flag: 'wx' });
+  } catch (e) {
+    if (e.code === 'EEXIST') continue;
+    throw e;
+  }
+  try {
+    if (fs.existsSync(save)) continue;
+    const [w, h] = JSON.parse(fs.readFileSync(loc + '.shape'));
+    const data = fs.readFileSync(loc + '.gray');
+    if (data.length !== w * h) throw Error('bad bytes');
+    const rgba = new Uint8Array(w * h * 4);
+    for (let i = 0; i < w * h; i++) {
+      rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = data[i];
+      rgba[4 * i + 3] = 255;
+    }
+    const start = performance.now();
+    const output = infer(rgba, w, h);
+    fs.writeFileSync(save + '.tmp', JSON.stringify(output));
+    fs.renameSync(save + '.tmp', save);
+    console.log(worker, k, output.count, Math.round(performance.now() - start));
+  } finally {
+    fs.unlinkSync(save + '.lock');
+  }
+}

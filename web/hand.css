@@ -1,0 +1,287 @@
+* {
+  box-sizing: border-box;
+}
+.bar,
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+a {
+  color: #096754;
+  text-underline-offset: 3px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 18px;
+}
+.grid section {
+  background: white;
+  border: 1px solid #d5dfd9;
+  border-radius: 18px;
+  padding: 18px;
+  min-width: 0;
+  box-shadow: 0 4px 12px #36584506;
+}
+.bar {
+  justify-content: space-between;
+  min-height: 45px;
+  margin-bottom: 14px;
+}
+h2 {
+  font-size: 19px;
+  margin: 0;
+}
+button,
+.open {
+  border: 1px solid #d0dcd5;
+  border-radius: 9px;
+  padding: 8px 13px;
+  color: inherit;
+  background: white;
+  font:
+    600 14px/1.4 'Noto Sans CJK JP',
+    'Yu Gothic',
+    sans-serif;
+  cursor: pointer;
+}
+button:not(:disabled):hover,
+.open:hover {
+  background: #eef8f1;
+  border-color: #147756;
+}
+button:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.primary,
+.open {
+  color: white;
+  background: #006551;
+  border-color: #006551;
+}
+.primary:not(:disabled):hover,
+.open:hover {
+  background: #004e3e;
+}
+:focus-visible {
+  outline: 3px solid #ce831c;
+  outline-offset: 3px;
+}
+#stage,
+textarea {
+  width: 100%;
+  height: clamp(340px, 53vh, 700px);
+  border-radius: 10px;
+}
+#stage {
+  overflow: auto;
+  display: flex;
+  border: 1px dashed #a3bbb0;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(#cfded6 0.85px, transparent 1px) 0 0/14px 14px,
+    #eef3ef;
+}
+#stage.over {
+  border: 2px solid #008062;
+  background: #deeee4;
+}
+canvas {
+  max-width: 100%;
+  max-height: 100%;
+  height: auto;
+  width: auto;
+  box-shadow: 0 3px 10px #1233;
+}
+canvas.zoom {
+  max-height: none;
+  max-width: none;
+  flex-shrink: 0;
+  margin: auto;
+}
+#empty {
+  text-align: center;
+  color: #38574d;
+  padding: 20px;
+}
+#empty svg {
+  display: block;
+  margin: 0 auto 15px;
+}
+small,
+#status {
+  font-size: 13px;
+  color: #4c625e;
+}
+textarea {
+  display: block;
+  border: 1px solid #d5dfd9;
+  padding: 18px;
+  font:
+    18px/2 'Noto Serif CJK JP',
+    'Yu Mincho',
+    serif;
+  color: #132f2a;
+  resize: vertical;
+}
+.bottom {
+  margin-top: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#status {
+  font-weight: 600;
+  color: #006551;
+}
+[hidden] {
+  display: none !important;
+}
+#help {
+  padding: 16px;
+  margin-bottom: 15px;
+  background: #ffefca;
+  border-radius: 7px;
+}
+body {
+  margin: 0;
+  line-height: 1.7;
+  font-size: 14px;
+}
+main {
+  margin: auto;
+}
+.intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 26px 0 20px;
+  gap: 10px;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(22px, 3vw, 30px);
+  letter-spacing: 0.01em;
+}
+h1 span {
+  font-size: 12px;
+  vertical-align: middle;
+  white-space: nowrap;
+  border-radius: 5px;
+  background: var(--soft);
+  color: var(--green);
+  padding: 5px 9px;
+}
+p {
+  margin: 0;
+  color: var(--dim);
+}
+.facts {
+  text-align: right;
+  font-size: 13px;
+  line-height: 2;
+  color: var(--dim);
+}
+.facts strong,
+.facts b {
+  color: var(--green);
+}
+.facts a {
+  text-decoration: none;
+}
+.facts a:hover {
+  text-decoration: underline;
+}
+.try {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 24px 0 6px;
+}
+.try button {
+  color: var(--green);
+}
+#empty strong {
+  font-size: 17px;
+}
+#memoHint,
+.tip {
+  margin-top: 15px;
+}
+#memoHint {
+  background: white;
+  padding: 12px 18px;
+  border-radius: 10px;
+}
+summary {
+  cursor: pointer;
+  color: var(--green);
+  font-weight: bold;
+}
+#memoHint p {
+  margin-top: 10px;
+}
+@media (max-width: 1000px) {
+  .buttons {
+    gap: 6px;
+  }
+  button {
+    padding: 8px 9px;
+    font-size: 13px;
+  }
+  .grid section {
+    padding: 14px;
+  }
+}
+@media (max-width: 890px) {
+  .intro {
+    align-items: start;
+    flex-direction: column;
+    margin: 16px 0;
+  }
+  .facts {
+    text-align: left;
+    font-size: 12px;
+    line-height: 1.8;
+  }
+  .grid {
+    grid-template-columns: 100%;
+  }
+  #stage,
+  textarea {
+    height: clamp(290px, 38vh, 440px);
+  }
+  .bar {
+    gap: 7px;
+  }
+  .tip {
+    font-size: 13px;
+  }
+  .try {
+    margin-top: 14px;
+  }
+  #empty {
+    padding: 10px;
+  }
+}
+@media (max-width: 400px) {
+  .grid section {
+    padding: 10px;
+  }
+  .bar {
+    margin-bottom: 6px;
+  }
+  h2 {
+    font-size: 16px;
+  }
+  button {
+    padding: 8px 7px;
+  }
+}

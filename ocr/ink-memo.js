@@ -8,7 +8,7 @@ export const memoRows = [
   ['0519_08', '0493_11', '0535_08', '0507_02', '0636_19', '0629_06', '0642_05'],
 ];
 
-export async function handwritingMemo() {
+export async function handwritingMemo(vertical = false) {
   const scans = await Promise.all(
     memoRows.flat().map(async (id) => {
       const im = new Image();
@@ -18,8 +18,8 @@ export async function handwritingMemo() {
     }),
   );
   const page = document.createElement('canvas');
-  page.width = 820;
-  page.height = 650;
+  page.width = vertical ? 650 : 820;
+  page.height = vertical ? 820 : 650;
   const ctx = page.getContext('2d');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, page.width, page.height);
@@ -29,7 +29,8 @@ export async function handwritingMemo() {
     for (let col = 0; col < letters.length; col++) {
       const x = 48 + col * 101 + Math.round(7 * Math.sin(i * 2));
       const y = 48 + row * 149 + Math.round(7 * Math.cos(i * 3));
-      ctx.drawImage(scans[i++], x, y);
+      if (vertical) ctx.drawImage(scans[i++], page.width - y - scans[0].width, x);
+      else ctx.drawImage(scans[i++], x, y);
     }
   }
   return page;

@@ -1,0 +1,8 @@
+*.parquet
+*.part
+/images/
+/baseline/
+/hand/
+/ref.json
+/subset.json
+/actual*.json

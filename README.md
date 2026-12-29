@@ -2,11 +2,35 @@
 
 **0.89 MBで、漢字・ひらがな・カタカナなど6,540文字をブラウザ内で認識。** 手書きかな1,820枚の正解率は、画像のみで **96.59%**、前後の正しい文字を指定すると **99.45%** でした。
 
-[**手書きで試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[崩れた実筆12字](https://tsuyoshi-otake.github.io/kana-power-context/#handwriting)　·　[走り書き補正](https://tsuyoshi-otake.github.io/kana-power-context/#rough)　·　[写真を貼り付ける](https://tsuyoshi-otake.github.io/kana-power-context/#photo)　·　[A4全文OCR](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票を試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[開発ガイドとSDK](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)
+> **[v0.6.0で手書き原稿の全文OCRを追加](https://tsuyoshi-otake.github.io/kana-power-context/hand.html)**　縦書き・横書きを自動判定します。64ビット整数のオーバーフローで重みを作り、専用デモ込みのSDKは展開後 **1,998,629バイト**。JaWildTextの実筆1,065枚で全文スコアは **0.1127 → 0.6086** でした。[YomiTokuの論文値との比較](#手書き原稿の全文ocr)
+
+[**1文字認識を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[**手書き原稿の写真を読む**](https://tsuyoshi-otake.github.io/kana-power-context/hand.html)　·　[崩れた実筆12字](https://tsuyoshi-otake.github.io/kana-power-context/#handwriting)　·　[走り書き補正](https://tsuyoshi-otake.github.io/kana-power-context/#rough)　·　[写真を貼り付ける](https://tsuyoshi-otake.github.io/kana-power-context/#photo)　·　[A4全文OCR](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票を試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[開発ガイドとSDK](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)
 
 [![実際のデモで「あ」「の」「山」を順に認識して句点を加え、上部に「あの山。」が残った画面。次の「あ」はまだ候補の状態](docs/ocr-single.png)](https://tsuyoshi-otake.github.io/kana-power-context/)
 
 **1文字ずつ書いて、文章にできます。** 見本の上に書いて候補を選び、「文章に追加」を押すと、画面上部に文字が残ります。書き途中の候補は入りません。画像と文章は端末内で処理し、APIキーも推論サーバーも使いません。
+
+## 手書き原稿の全文OCR
+
+[**縦書きの見本を読む**](https://tsuyoshi-otake.github.io/kana-power-context/hand.html#vertical)　·　[同じ文字を横書きで試す](https://tsuyoshi-otake.github.io/kana-power-context/hand.html#horizontal)　·　[自分の写真を使う](https://tsuyoshi-otake.github.io/kana-power-context/hand.html)　·　[手書き原稿版SDK](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.6.0/kana-power-hand.zip)
+
+[![手書き原稿版の実行画面。右から左へ読む縦書きの買い物メモと、認識した4行26字](docs/ocr-hand-page.png)](https://tsuyoshi-otake.github.io/kana-power-context/hand.html#vertical)
+
+写真を選ぶか、撮影、貼り付け、ドラッグ＆ドロップで入力します。縦書きは右の列から、横書きは上の行から読み、結果を編集・コピー・TXT保存できます。1枚に縦横が混ざる場合、続け字、英数字、数式は誤りやすいので原稿と照合してください。
+
+画面の見本は、手書きのかな26字を並べた合成メモです。縦書きでは26字が一致しました。同じ字を横書きにすると、3行目の「ハム」を「ノヽ山」と誤読しました。
+
+### 実筆での評価
+
+JaWildText の `handwriting_ocr` で、正解文と読み取った本文の編集距離から画像ごとにスコアを求め、平均しました。1に近いほど良い指標です。1文字認識の正解率とは集計方法が異なります。
+
+| 方式 | 全1,065枚 | 横書き772枚 | 縦書き293枚 |
+|---|---:|---:|---:|
+| 従来のA4標準設定 v0.5.0（実測） | 0.1127 | 0.1460 | 0.0248 |
+| **手書き原稿版 v0.6.0（実測）** | **0.6086** | **0.5669** | **0.7185** |
+| YomiToku 0.16.2（[論文の表7](https://arxiv.org/abs/2612.12515)） | 0.9069 | 0.9181 | 0.8776 |
+
+YomiTokuの論文値との差は **0.2983** です。YomiTokuは今回再実行していません。開発に使った32枚を除く1,033枚では0.6039でした。改善中に全体集計や失敗例も確認したため、完全な初見評価ではありません。[採点条件・再現手順・失敗例の分析](benchmarks/jawildtext/README.md)
 
 ## 崩れた字、読めますか？
 
@@ -49,7 +73,7 @@ A4の横書きでは、別の2原稿・計84文字に、字の傾き・高さの
 
 ## 画像モデルの小型化
 
-v0.5.0はv0.4.0の重みと通常モードの判定処理を引き継いでいます。
+v0.6.0の1文字認識はv0.4.0の重みと通常モードの判定処理を引き継いでいます。
 
 | 1文字認識 | v0.3.0 | v0.4.0 |
 |---|---:|---:|
@@ -61,7 +85,7 @@ v0.5.0はv0.4.0の重みと通常モードの判定処理を引き継いでい�
 
 **1文字専用SDKは、展開後も1 MB未満です。** モデル、JavaScript、WebAssembly、文字表、型定義、実行例、ライセンスを合わせた18ファイルが **958,976バイト**。小型化の鍵は、ASCIIコードを11〜20乗し、**64ビット整数のオーバーフロー**で10個ずつ重みを作る方式です。
 
-[**1文字専用SDKをダウンロード**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-single.zip)　·　[フル版SDK](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-ocr.zip)　·　[全データの比較](#ブラウザ版の小型化)　·　[重みの生成を試す](https://tsuyoshi-otake.github.io/kana-power-context/#mechanism)　·　[商用利用と再配布](#商用利用と再配布)
+[**1文字専用SDKをダウンロード**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.6.0/kana-single.zip)　·　[フル版SDK](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.6.0/kana-ocr.zip)　·　[全データの比較](#ブラウザ版の小型化)　·　[重みの生成を試す](https://tsuyoshi-otake.github.io/kana-power-context/#mechanism)　·　[商用利用と再配布](#商用利用と再配布)
 
 ## 用途に合わせて試す
 
@@ -69,6 +93,7 @@ v0.5.0はv0.4.0の重みと通常モードの判定処理を引き継いでい�
 |---|---|---:|---|
 | 書いた字や写真の1文字を読みたい | [1文字認識](https://tsuyoshi-otake.github.io/kana-power-context/) | **0.89 MB** | 最大5候補、文章への追加 |
 | 「富士□に登る」の□を読みたい | [文脈補正](https://tsuyoshi-otake.github.io/kana-power-context/#context) | 1.43 MB | 画像のみの第1候補と補正結果 |
+| 縦書き・横書きの手書き写真を読みたい | [手書き原稿](https://tsuyoshi-otake.github.io/kana-power-context/hand.html) | 1.89 MB（KPC 5個） | 書字方向、行ごとの本文、TXT |
 | 横書きの手紙やメモを読みたい | [A4に書く](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)・[写真を使う](https://tsuyoshi-otake.github.io/kana-power-context/a4.html) | 1.89 MB | 行ごとの本文、TXT |
 | 見積書や申請書の表を読みたい | [帳票の見本](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form) | 1.90 MB | セル、CSV、金額の検算 |
 
@@ -99,14 +124,17 @@ A4と帳票は試験版です。手書き風の合成原稿では、文脈補正
 
 ## Webアプリに組み込む
 
-[**開発ガイドで実行してみる ↗**](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)　·　[1文字専用の仕様](sdk/single.md)　·　[フル版のAPI仕様とHTML](sdk/README.md)　·　[リリースとSHA-256](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.5.0)
+[**開発ガイドで実行してみる ↗**](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)　·　[1文字専用の仕様](sdk/single.md)　·　[手書き原稿版のAPI仕様](sdk/hand/README.md)　·　[フル版のAPI仕様とHTML](sdk/README.md)　·　[リリースとSHA-256](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.6.0)
 
-| v0.5.0の配布ファイル | 用途 | ZIP | 展開後 |
+| v0.6.0の配布ファイル | 用途 | ZIP | 展開後 |
 |---|---|---:|---:|
-| [**kana-single.zip**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-single.zip) | 画像1文字、上位候補 | 919,898 B | **958,976 B** |
-| [kana-ocr.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.5.0/kana-ocr.zip) | 1文字、文脈補正、A4、帳票 | 3,016,023 B | 3,193,877 B |
+| [**kana-single.zip**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.6.0/kana-single.zip) | 画像1文字、上位候補 | 約0.92 MB | **958,976 B** |
+| [**kana-power-hand.zip**](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.6.0/kana-power-hand.zip) | 手書き原稿、縦横自動判定、専用デモ | 約1.95 MB | **1,998,629 B** |
+| [kana-ocr.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.6.0/kana-ocr.zip) | 1文字、文脈補正、A4、帳票 | 約3.02 MB | 3,194,508 B |
 
-どちらもJavaScriptとTypeScriptで使えます。上の文章欄はデモ側の機能です。SDKは画像ごとに候補を返すので、アプリ側で選んだ文字をつなげます。[Apache License 2.0](LICENSE.txt) の条件で商用利用できます。[対象と再配布の条件](#商用利用と再配布)
+手書き原稿版は独立したSDKです。ZIPを展開し、`kana-power-hand/` 内で `python -m http.server 8000 --bind 127.0.0.1` を実行すると、[ローカルデモ](http://127.0.0.1:8000/)が使えます。専用の `createHandwritingReader()` は本文・行・書字方向を返します。2 MBは配布ファイルの合計です。推論時には展開した重みや画像用のメモリも使います。
+
+3種類ともJavaScriptとTypeScriptで使えます。1文字認識の文章欄はデモ側の機能です。1文字専用SDKは画像ごとに候補を返すので、アプリ側で選んだ文字をつなげます。[Apache License 2.0](LICENSE.txt) の条件で商用利用できます。[対象と再配布の条件](#商用利用と再配布)
 
 ### 1文字専用SDKで始める
 
@@ -215,7 +243,7 @@ const weights = Array.from({ length: 10 }, (_, j) => {
 
 [**A4に直接書く ↗**](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)　·　[写真や見本から読む](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[見積書をCSVにする](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)
 
-横書きの文書や罫線で区切られた帳票を1枚ずつ処理します。**縦書き・段組み・PDFには未対応**です。金額、氏名、番号は元の画像と照合してください。v0.5.0でもA4と帳票の重みは変更していません。
+横書きの文書や罫線で区切られた帳票を1枚ずつ処理します。**A4版は横書き専用で、段組み・PDFには未対応**です。縦書きの手書き写真には[手書き原稿版](https://tsuyoshi-otake.github.io/kana-power-context/hand.html)をお使いください。金額、氏名、番号は元の画像と照合してください。v0.6.0でもA4と帳票の重みは変更していません。
 
 <details>
 <summary>手書き・撮影・校正・CSV保存の操作と制限</summary>
@@ -243,7 +271,7 @@ const weights = Array.from({ length: 10 }, (_, j) => {
 
 **対応範囲**　画像1枚の横書き・1段組みの文章（上限2,500字）と、罫線で区切られた帳票（上限1,200項目）に対応します。通常の文章では漢字・ひらがな・カタカナを認識し、「、」「。」を形と位置から推定します。帳票では印刷見出し、手書きの日本語、数字・英大文字のコード、日付などを扱います。
 
-**苦手な原稿**　縦書き・段組み・PDFには未対応です。つながった筆跡、細かいフリガナ、手書きの固有名詞、印影に重なる文字、複雑な結合セル、罫線が途切れた表、強い遠近歪みで誤りが出ます。印影の本人確認や真正性の判定は行いません。端末の日本語フォントによって印刷文字の結果が変わります。
+**A4版が苦手な原稿**　A4版は縦書き・段組み・PDFには未対応です。つながった筆跡、細かいフリガナ、手書きの固有名詞、印影に重なる文字、複雑な結合セル、罫線が途切れた表、強い遠近歪みで誤りが出ます。印影の本人確認や真正性の判定は行いません。端末の日本語フォントによって印刷文字の結果が変わります。
 
 </details>
 
@@ -400,7 +428,7 @@ npm run build:sdk
 python -m http.server 8000 --bind 127.0.0.1
 ```
 
-[1文字認識](http://127.0.0.1:8000/)・[A4全文OCR](http://127.0.0.1:8000/a4.html)・[開発ガイド](http://127.0.0.1:8000/developer.html)を開けます。SDKは `run/kana-single.zip` と `run/kana-ocr.zip` に出力されます。
+[1文字認識](http://127.0.0.1:8000/)・[手書き原稿](http://127.0.0.1:8000/hand.html)・[A4全文OCR](http://127.0.0.1:8000/a4.html)・[開発ガイド](http://127.0.0.1:8000/developer.html)を開けます。SDKは `run/kana-single.zip`、`run/kana-power-hand.zip`、`run/kana-ocr.zip` に出力されます。
 
 [ブラウザ版の再構築・評価](benchmarks/README.md#ブラウザ用モデルの再構築と比較) · [デモの動作テストと画面の再生成](benchmarks/README.md#readmeの画像を再生成する) · [A4とYomiTokuの比較手順](benchmarks/README.md#手元で再実行する) · [ファイルのSHA-256](SHA256SUMS)
 

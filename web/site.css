@@ -169,7 +169,7 @@ main.wrap {
     font-size: 18px;
   }
 }
-@media (max-width: 830px) {
+@media (max-width: 890px) {
   :root {
     --measure: min(93%, 610px);
   }
@@ -228,10 +228,7 @@ main.wrap {
     font-size: 13px;
   }
 }
-@media (max-width: 370px) {
-  .site-head .version {
-    display: none;
-  }
+@media (max-width: 410px) {
   .site-head nav {
     column-gap: 6px;
   }
@@ -239,8 +236,16 @@ main.wrap {
     font-size: 15px;
   }
   .site-head .github {
-    font-size: 12px;
     padding: 5px 6px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 370px) {
+  .sections a {
+    font-size: 12px;
+  }
+  .site-head .version {
+    display: none;
   }
   .site-end {
     column-gap: 12px;

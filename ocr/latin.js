@@ -166,7 +166,7 @@ function regions(ink, w, h, box, split = true) {
     }
     spans.push({ x: left + a, y: lo, width, height });
   }
-  for (let i = 0; i < cols.length; ) {
+  for (let i = 0; i < cols.length;) {
     if (!cols[i].n) {
       i++;
       continue;
@@ -207,7 +207,13 @@ function detached(ink, w, box, H) {
             queue.push(pos);
           }
       }
-      if (queue.length < 2 || l < 0.63 * W || t < 0.62 * R || b - t >= H * 0.55 || r - l >= H * 0.35)
+      if (
+        queue.length < 2 ||
+        l < 0.63 * W ||
+        t < 0.62 * R ||
+        b - t >= H * 0.55 ||
+        r - l >= H * 0.35
+      )
         continue;
       const copy = new Uint8Array(W * R);
       for (let py = 0; py < R; py++)
@@ -332,7 +338,11 @@ export function readNumberSuffix(ink, w, h, box) {
     const gap = parts[i].x - previous.x - previous.width;
     // A printed colon has two isolated dots and can follow a full-height label.
     let colon = false;
-    if (i >= 2 && previous.width < previous.height * 0.5 && previous.height < parts[i].height * 0.85) {
+    if (
+      i >= 2 &&
+      previous.width < previous.height * 0.5 &&
+      previous.height < parts[i].height * 0.85
+    ) {
       let runs = 0,
         dark = false;
       for (let y = previous.y; y < previous.y + previous.height; y++) {
@@ -343,7 +353,8 @@ export function readNumberSuffix(ink, w, h, box) {
       }
       colon = runs === 2;
     }
-    if (colon || gap >= 0.56 * Math.max(parts[i].height, previous.height)) gaps.push({ i, gap, colon });
+    if (colon || gap >= 0.56 * Math.max(parts[i].height, previous.height))
+      gaps.push({ i, gap, colon });
   }
   for (const { i, colon } of gaps.sort((a, b) => b.gap - a.gap)) {
     const suffix = bounds(parts.slice(i));
@@ -438,4 +449,14 @@ export function readDate(ink, w, h, box) {
       return { text, confidence, box: bounds(list), prefixCount: start };
     }
   return invalid;
+}
+
+// A freehand line can mix kanji with tightly spaced digits or acronyms.
+// Return alternatives per component. The caller must decide whether the
+// surrounding run actually supports a switch to the Latin alphabet.
+export function latinAlternatives({ ink, w, h }, box) {
+  return regions(ink, w, h, box, false).map((part) => ({
+    ...part,
+    alternatives: recognize(ink, w, part, 'code', false),
+  }));
 }
