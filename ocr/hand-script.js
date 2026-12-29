@@ -169,7 +169,7 @@ const kana = (c) => /^[ァ-ヺー]$/u.test(c);
 
 // The last logit is the competing non-Latin class. Keep one option for
 // each of digits, uppercase, lowercase and operators until the path ends.
-function choices(slot, side) {
+function choices(slot, side, guide) {
   const { box, raw, penalty = 0 } = slot;
   const H = box.height / side,
     W = box.width / side;
@@ -197,6 +197,8 @@ function choices(slot, side) {
     if (H < 0.27 && kind < 3) z -= 3.2;
     if (H > 0.95 && kind === 2) z -= 0.8;
     if (c === '×' && H < 0.72) z = Math.max(z, raw[59] - 0.1);
+    // A strong centre on the line can still contradict the isolated glyph.
+    if (guide) z += 0.65 * clamp(guide.z[i] - guide.max, -7, 0);
     all.push({ z, c, kind });
     if (!top[kind] || z > top[kind].z) top[kind] = { z, c, kind };
   }
@@ -213,7 +215,17 @@ function choices(slot, side) {
       kind,
       box,
       others,
-      score: evidence + margin + geo - penalty + (z - max) * 0.42,
+      score:
+        evidence +
+        margin +
+        geo -
+        penalty +
+        (z - max) * 0.42 +
+        (guide
+          ? 0.34 * clamp(guide.margin, -4, 5) +
+            0.17 * clamp(guide.z[letters.indexOf(c)] - guide.max, -5, 0) +
+            0.21 * clamp(guide.center, -2, 2)
+          : 0),
     }));
 }
 function pack(item) {
@@ -225,7 +237,7 @@ function pack(item) {
     confidence: clamp(0.46 + score * 0.14, 0.12, 0.95),
   };
 }
-export function mixedLine(line, cells) {
+export function mixedLine(line, cells, guide) {
   if (!cells.length) return cells;
   const vert = line.vertical;
   const side = cells.map((b) => (vert ? b.width : b.height)).sort((a, b) => a - b)[
@@ -263,7 +275,8 @@ export function mixedLine(line, cells) {
       clamp((b.confidence - 0.48) * 4, 0, 2.4) * visual +
       (/^\p{Script=Han}$/u.test(c) && !confusable.test(c) ? 0.55 : 0);
     const locked =
-      (b.confidence > 0.945 && visual === 1 && !b.mark) || (b.confidence > 0.98 && c === 'の');
+      !(guide && guide(b).margin > 1) &&
+      ((b.confidence > 0.945 && visual === 1 && !b.mark) || (b.confidence > 0.98 && c === 'の'));
     const rows = locked ? [] : partitions(line, b, side);
     const base = spans.length;
     const gap = idx ? (b.x - adjusted[idx - 1].x - adjusted[idx - 1].width) / side : 0;
@@ -334,7 +347,7 @@ export function mixedLine(line, cells) {
     const { c, block, gap } = info[spans[pos].idx];
     for (const slot of edges[pos] || []) {
       const out = (dp[slot.to] ??= []);
-      for (const item of choices(slot, side)) {
+      for (const item of choices(slot, side, guide?.(slot.box))) {
         let high = out[item.kind]?.score ?? -Infinity;
         for (const prev of before) {
           if (!prev) continue;

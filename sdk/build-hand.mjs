@@ -6,6 +6,7 @@ import { resolve, dirname, join } from 'node:path';
 import assert from 'node:assert/strict';
 const esbuild = createRequire(import.meta.url)('esbuild');
 const dir = resolve(process.argv[2] || 'run/hand-sdk');
+const experiment = process.argv[3] === '--line-refinement';
 const files = new Map();
 for (const path of [
   'LICENSE.txt',
@@ -43,7 +44,7 @@ for (const ch of labels) {
 }
 files.set('data/classes.bin', Buffer.from(codes));
 const result = await esbuild.build({
-  entryPoints: ['sdk/hand/reader.js'],
+  entryPoints: [experiment ? 'sdk/hand/experimental.js' : 'sdk/hand/reader.js'],
   write: false,
   format: 'esm',
   target: 'es2022',
@@ -67,6 +68,16 @@ const bytes = () => [...files.values()].reduce((n, b) => n + b.length, 0);
 console.log('Model assets, reader and notices', bytes());
 for (const name of ['index.html', 'worker.mjs', 'README.md', 'web/boxes.mjs', 'web/reader.d.mts']) {
   files.set(name, await readFile('sdk/hand/' + name));
+}
+if (experiment) {
+  const doc = files.get('README.md').toString().replace('2,373,529', '2,559,885');
+  files.set(
+    'README.md',
+    Buffer.from(
+      '# 横書きの文字列を再判定する実験版\n\n英数字交じりの行を再判定します。追加のモデルは、英数字の認識器と同じ単文字データから合成した行で学習しました。以下の公開デモと評価条件のリンクは正式版です。\n\n' +
+        doc,
+    ),
+  );
 }
 const total = bytes();
 assert.ok(total <= 3000000, 'SDK exceeds three million uncompressed bytes, got ' + total);

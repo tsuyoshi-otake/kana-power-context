@@ -18,18 +18,25 @@ export async function validationIds() {
   ].sort((x, y) => x - y);
 }
 
-export async function verify(base = dir) {
+export async function verify(base = dir, refined = false) {
+  const folder = refined ? 'refined64/' : 'sdk64/';
   const hash = createHash('sha256');
   for (const k of await validationIds()) {
-    const bytes = await readFile(new URL('sdk64/' + k + '.json', base));
+    const bytes = await readFile(new URL(folder + k + '.json', base));
     hash
       .update(String(k) + '\t')
       .update(bytes)
       .update('\n');
   }
   const digest = hash.digest('hex');
-  assert.equal(digest, 'c118222e6968efe535f74c715f03a1e021a8c00540d2d7df95acfd93374e9f14');
+  assert.equal(
+    digest,
+    refined
+      ? '01e10f655d681c5ee6e43fea35e0552412598f353142a88c371b86b92cb6d8d7'
+      : 'c118222e6968efe535f74c715f03a1e021a8c00540d2d7df95acfd93374e9f14',
+  );
   console.log('64 pages checked', digest);
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await verify();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
+  await verify(dir, process.argv[2] === '--refined');

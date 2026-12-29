@@ -47,7 +47,12 @@ def matches(predictions, targets, threshold):
     return sum(assign(j, set()) for j in range(len(predictions)))
 
 
-def references():
+def horizontal_center(points):
+    x, y = zip(*points)
+    return sum(y) / len(y), sum(x) / len(x)
+
+
+def references(horizontal_order=False):
     index = 0
     for line in (BASE / "shards.sha256").read_text().splitlines():
         source = pq.ParquetFile(BASE / line.split()[1])
@@ -56,9 +61,16 @@ def references():
                 with Image.open(BytesIO(item["image"]["bytes"])) as image:
                     w, h = image.size
                 u, v = json.loads((BASE / "images" / f"{index}.shape").read_text())
-                yield [
-                    bounds((x * u / w, y * v / h) for x, y in q["polygon"])
+                polygons = [
+                    q["polygon"]
                     for q in item["polygons"] if q.get("text") and q.get("polygon")
+                ]
+                if horizontal_order:
+                    # Same centre order as prepare.reference for horizontal pages.
+                    polygons.sort(key=horizontal_center)
+                yield [
+                    bounds((x * u / w, y * v / h) for x, y in polygon)
+                    for polygon in polygons
                 ]
                 index += 1
     assert index == 1065
@@ -76,8 +88,12 @@ def evaluate(refs, folder):
     return {
         "reference_lines": expected, "predicted_lines": total,
         "overlap": {
-            threshold: dict(matches=n, precision=round(n / total, 8) if total else 0,
-                            recall=round(n / expected, 8), f1=round(2 * n / (expected + total), 8))
+            threshold: {
+                "matches": n,
+                "precision": round(n / total, 8) if total else 0,
+                "recall": round(n / expected, 8),
+                "f1": round(2 * n / (expected + total), 8),
+            }
             for threshold, n in counts.items()
         },
     }

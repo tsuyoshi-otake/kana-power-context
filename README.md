@@ -1,5 +1,7 @@
 # Kana Power Context
 
+> **手書き原稿の実験ブランチです。** 横書きの行から文字の区切りを選び直し、実筆1,065枚の全文スコアが **0.6872 → 0.7007** に上がりました。試作SDKは展開後 **2.83 MB** です。[手元で試す・実験結果を読む](benchmarks/jawildtext/line-refinement.md)。以下のデモと配布物は正式版 v0.8.1 です。
+
 **0.89 MBの画像モデルで、漢字・かななど6,540文字をブラウザで認識します。** 手書きかな1,820枚の正解率は画像だけで **96.59%**。前後の正しい文字を与えると **99.45%** です。入力した筆跡や写真は端末内で処理します。
 
 [**1文字書いてみる**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[**手書きの原稿を読む**](https://tsuyoshi-otake.github.io/kana-power-context/hand.html)　·　[**A4文書・帳票を読む**](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[**開発ガイド**](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)

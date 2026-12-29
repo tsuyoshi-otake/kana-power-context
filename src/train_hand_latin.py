@@ -26,6 +26,11 @@ parser.add_argument(
 )
 parser.add_argument("--out", type=Path, default=Path("cache/hand-latin"))
 parser.add_argument("--omniglot", type=Path, default=Path("data/images_background.zip"))
+parser.add_argument(
+    "--glyphs-only",
+    action="store_true",
+    help="Write the input glyphs for the independent mixed-script line experiment and stop",
+)
 args = parser.parse_args()
 OUT = args.out
 OUT.mkdir(parents=True, exist_ok=True)
@@ -247,6 +252,9 @@ def examples(N):
 
 
 X, Y = examples(96000)
+if args.glyphs_only:
+    np.savez(OUT / "glyphs.npz", X=X, Y=Y)
+    raise SystemExit(0)
 
 
 def features(x):

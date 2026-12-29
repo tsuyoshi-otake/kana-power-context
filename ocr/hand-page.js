@@ -67,18 +67,31 @@ export function resolveReadings(main, other, bias, vertical) {
     : main;
 }
 
-export function readPageLines(page, reader, w, h, step) {
+function reading(line, cells, w, h) {
+  const characters = cells.map((b) => ({
+    text: b.choices[0],
+    box: pageBox(line, b, w, h),
+    plain: b.plain,
+    candidates: b.choices,
+    confidence: b.confidence,
+  }));
+  return { text: characters.map((c) => c.text).join(''), characters };
+}
+
+export function readPageLines(page, reader, w, h, step, refine) {
   const lines = [];
   for (const line of page.lines) {
-    const cells = reader.terms(mixedLine(line, readHandLine(line, reader)), line.vertical);
-    const characters = cells.map((b) => ({
-      text: b.choices[0],
-      box: pageBox(line, b, w, h),
-      plain: b.plain,
-      candidates: b.choices,
-      confidence: b.confidence,
-    }));
-    if (characters.length) lines.push({ text: characters.map((c) => c.text).join(''), characters });
+    const cells = readHandLine(line, reader);
+    const first = mixedLine(line, cells);
+    const row = reading(line, reader.terms(first, line.vertical), w, h);
+    // Select the page and the source image for each line using the original
+    // confidences. Only the selected reading incurs the cost of a second pass.
+    if (refine && !line.vertical)
+      row.revise = () => {
+        const next = refine(line, cells, first);
+        return next === first ? row : reading(line, reader.terms(next, false), w, h);
+      };
+    if (row.characters.length) lines.push(row);
     step?.();
   }
   return lines;
@@ -94,13 +107,14 @@ export function choosePaper(page, other, pair) {
     else if (gain > 0.01 && vertical === other.vertical)
       lines = resolveReadings(lines, other.lines, 0, vertical);
   }
+  if (!vertical) lines = lines.map((row) => (row.revise ? row.revise() : row));
   lines = cleanRows(lines, vertical, pair);
   return { kind: 'text', vertical, text: lines.map((l) => l.text).join('\n'), lines };
 }
 
 // Input is 8-bit RGBA with straight alpha. Only pixels and dimensions reach
 // inference. The optional callback permits incremental display in a Worker.
-export async function createHandwritingReader(read) {
+export async function createHandwritingReader(read, refine) {
   const reader = await createHandReader(read);
   return function recognize(rgba, w, h, onProgress) {
     if (!(rgba instanceof Uint8Array || rgba instanceof Uint8ClampedArray))
@@ -109,10 +123,17 @@ export async function createHandwritingReader(read) {
     const total = page.lines.length + (page.other?.lines.length || 0);
     let n = 0;
     const decode = (p) =>
-      readPageLines(p, reader, w, h, () => {
-        n++;
-        if (n < total) onProgress?.(n, total);
-      });
+      readPageLines(
+        p,
+        reader,
+        w,
+        h,
+        () => {
+          n++;
+          if (n < total) onProgress?.(n, total);
+        },
+        refine,
+      );
     const main = decode(page);
     const lines = page.other
       ? resolveReadings(main, decode(page.other), page.bias, page.vertical)
@@ -129,7 +150,7 @@ export async function createHandwritingReader(read) {
           other = {
             st: quality,
             vertical: local.vertical,
-            lines: readPageLines(local, reader, w, h),
+            lines: readPageLines(local, reader, w, h, undefined, refine),
           };
       }
     }

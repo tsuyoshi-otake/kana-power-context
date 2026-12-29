@@ -9,8 +9,19 @@ import { validationIds } from './verify.mjs';
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const [mode, worker = '1', upper = '1065', lower = '0'] = process.argv.slice(2);
 const name = mode;
+const modes = [
+  'baseline',
+  'hand',
+  'without-position',
+  'sdk64',
+  'boxes',
+  'boxes-v0.7',
+  'refined',
+  'refined64',
+  'refined-boxes',
+];
 if (
-  !['baseline', 'hand', 'without-position', 'sdk64', 'boxes', 'boxes-v0.7'].includes(mode) ||
+  !modes.includes(mode) ||
   !worker ||
   !Number.isInteger(+lower) ||
   !Number.isInteger(+upper) ||
@@ -19,7 +30,7 @@ if (
   +lower >= +upper
 )
   throw new Error(
-    'node benchmarks/jawildtext/bench.mjs <baseline|hand|without-position|sdk64|boxes|boxes-v0.7> [worker-number] [to] [from]',
+    'node benchmarks/jawildtext/bench.mjs <' + modes.join('|') + '> [worker-number] [to] [from]',
   );
 // In the ablation run only, replace the map before loading any handwriting modules.
 // Leave the normal SDK and the regular benchmark's module graph unchanged.
@@ -47,8 +58,14 @@ const open =
   mode === 'boxes-v0.7'
     ? (await import('./v0.7-reader.mjs')).createHandwritingReader
     : ({ baseline: createReader, sdk64: openSdk, boxes: openSdk }[mode] ?? createHandwritingReader);
-const run = await open(readFile);
-const subset = mode === 'sdk64' ? new Set(await validationIds()) : null;
+// The experiment must work from its own distribution, without the full repository's models.
+async function openRefined() {
+  const root = new URL('../../run/hand-refinement/', import.meta.url);
+  const sdk = await import(new URL('web/reader.mjs', root));
+  return sdk.createHandwritingReader((path) => readFile(new URL(path, root)));
+}
+const run = mode.startsWith('refined') ? await openRefined() : await open(readFile);
+const subset = mode === 'sdk64' || mode === 'refined64' ? new Set(await validationIds()) : null;
 const dest = dir + name + '/';
 fs.mkdirSync(dest, { recursive: true });
 
@@ -68,7 +85,7 @@ function infer(rgba, w, h) {
     }
   }
   const result = run(rgba, w, h);
-  if (mode === 'boxes' || mode === 'boxes-v0.7')
+  if (mode === 'boxes' || mode === 'boxes-v0.7' || mode === 'refined-boxes')
     return result.lines.map((line) => line.characters.map(({ box }) => box));
   const candidates = result.lines.map((row) => row.characters.map((c) => c.candidates));
   return {
