@@ -1,6 +1,6 @@
 import { normalize } from '../web/image.js';
 import { fixedPitch, rejoinPrint } from './typeset.js';
-import { voicedBase } from './dakuten.js';
+import { voicedBase, splitRing } from './dakuten.js?v=2';
 import { preparePage } from './paper.js';
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -147,7 +147,7 @@ function projections({ w, ink }, { t, b, upper, lower }) {
 function pieces(cols, H) {
   const spans = [];
   const valley = Math.max(1, Math.round(H * 0.09));
-  for (let x = 0; x < cols.length; ) {
+  for (let x = 0; x < cols.length;) {
     if (!cols[x]) {
       x++;
       continue;
@@ -309,7 +309,9 @@ function characters(page, row, spacing) {
         j === 0 ? 0 : gap === 0 ? (adaptive ? 0.38 : 1.2) : 0.85 * Math.exp((-11 * gap) / H);
       const shape = mark ? -0.22 : 2.2 * narrow * narrow + 7 * wide * wide + 0.1;
       const whitespace =
-        !adaptive || W < H * 0.82 ? 0 : Math.max(0, inside / clamp(rect.height, 0.7 * H, H) - 0.135) * 8;
+        !adaptive || W < H * 0.82
+          ? 0
+          : Math.max(0, inside / clamp(rect.height, 0.7 * H, H) - 0.135) * 8;
       const candidate = costs[j] + shape + separation + whitespace;
       inside = Math.max(inside, gap);
       if (candidate < score) {
@@ -321,7 +323,7 @@ function characters(page, row, spacing) {
     costs.push(score);
   }
   const result = [];
-  for (let i = parents.length; i > 0; ) {
+  for (let i = parents.length; i > 0;) {
     const { rect, mark, area, prev } = parents[i - 1];
     if (area >= Math.max(3, H * 0.12) && (mark || Math.max(rect.width, rect.height) >= H * 0.23))
       result.push({ ...rect, mark });
@@ -331,7 +333,7 @@ function characters(page, row, spacing) {
 }
 
 // Recover a detached left stroke only if joining the neighbouring
-// rectangles produces two tall legs with a separate pair of dakuten.
+// rectangles produces two tall legs with a separate pair of dakuten or a ring.
 function joinVoiced(page, boxes) {
   const result = [];
   for (const next of boxes) {
@@ -353,7 +355,7 @@ function joinVoiced(page, boxes) {
         next.x - prev.x - prev.width < height * 0.54
       ) {
         const pixels = crop(page, rect);
-        if (pixels && voicedBase(pixels.big)?.legs) {
+        if (pixels && (voicedBase(pixels.big)?.legs || splitRing(pixels.big))) {
           result[result.length - 1] = rect;
           continue;
         }
@@ -372,7 +374,8 @@ export function segment(rgba, w, h, options = {}) {
   const pitch = (options.spacing ?? 1) === 1 ? fixedPitch(lines) : 0;
   if (pitch) for (let i = 0; i < lines.length; i++) lines[i] = rejoinPrint(lines[i], pitch);
   const count = lines.reduce((n, line) => n + line.length, 0);
-  if (count > 2500) throw new Error('検出数が2,500字を超えました。余白を除くか、画像を分けてください。');
+  if (count > 2500)
+    throw new Error('検出数が2,500字を超えました。余白を除くか、画像を分けてください。');
   return { ...page, lines, count, pitch };
 }
 

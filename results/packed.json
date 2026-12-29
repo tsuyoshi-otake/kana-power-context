@@ -1,40 +1,140 @@
 {
-  "images": 1820,
   "classes": 6541,
-  "identicalScores": 11904620,
-  "correct": 1755,
-  "given": 1809,
-  "identicalContextScores": 87360,
+  "images": 1820,
+  "changed": 17,
+  "gained": 8,
+  "lost": 5,
+  "baseline": {
+    "correct": 1755,
+    "given": 1809,
+    "hiragana": 912,
+    "katakana": 843,
+    "givenHiragana": 918,
+    "givenKatakana": 891
+  },
+  "slim": {
+    "correct": 1758,
+    "given": 1809,
+    "hiragana": 912,
+    "katakana": 846,
+    "givenHiragana": 918,
+    "givenKatakana": 891
+  },
   "folds": [
     {
       "fold": 0,
-      "matched": 364,
-      "correct": 354,
-      "given": 363
+      "images": 364,
+      "baseline": {
+        "correct": 354,
+        "given": 363,
+        "hiragana": 182,
+        "katakana": 172,
+        "givenHiragana": 183,
+        "givenKatakana": 180
+      },
+      "slim": {
+        "correct": 356,
+        "given": 363,
+        "hiragana": 182,
+        "katakana": 174,
+        "givenHiragana": 183,
+        "givenKatakana": 180
+      },
+      "changed": 4,
+      "gained": 3,
+      "lost": 1
     },
     {
       "fold": 1,
-      "matched": 364,
-      "correct": 336,
-      "given": 358
+      "images": 364,
+      "baseline": {
+        "correct": 336,
+        "given": 358,
+        "hiragana": 182,
+        "katakana": 154,
+        "givenHiragana": 184,
+        "givenKatakana": 174
+      },
+      "slim": {
+        "correct": 335,
+        "given": 357,
+        "hiragana": 182,
+        "katakana": 153,
+        "givenHiragana": 183,
+        "givenKatakana": 174
+      },
+      "changed": 5,
+      "gained": 1,
+      "lost": 2
     },
     {
       "fold": 2,
-      "matched": 364,
-      "correct": 358,
-      "given": 363
+      "images": 364,
+      "baseline": {
+        "correct": 358,
+        "given": 363,
+        "hiragana": 181,
+        "katakana": 177,
+        "givenHiragana": 183,
+        "givenKatakana": 180
+      },
+      "slim": {
+        "correct": 359,
+        "given": 364,
+        "hiragana": 181,
+        "katakana": 178,
+        "givenHiragana": 184,
+        "givenKatakana": 180
+      },
+      "changed": 1,
+      "gained": 1,
+      "lost": 0
     },
     {
       "fold": 3,
-      "matched": 364,
-      "correct": 351,
-      "given": 361
+      "images": 364,
+      "baseline": {
+        "correct": 351,
+        "given": 361,
+        "hiragana": 184,
+        "katakana": 167,
+        "givenHiragana": 184,
+        "givenKatakana": 177
+      },
+      "slim": {
+        "correct": 350,
+        "given": 361,
+        "hiragana": 184,
+        "katakana": 166,
+        "givenHiragana": 184,
+        "givenKatakana": 177
+      },
+      "changed": 5,
+      "gained": 1,
+      "lost": 2
     },
     {
       "fold": 4,
-      "matched": 364,
-      "correct": 356,
-      "given": 364
+      "images": 364,
+      "baseline": {
+        "correct": 356,
+        "given": 364,
+        "hiragana": 183,
+        "katakana": 173,
+        "givenHiragana": 184,
+        "givenKatakana": 180
+      },
+      "slim": {
+        "correct": 358,
+        "given": 364,
+        "hiragana": 183,
+        "katakana": 175,
+        "givenHiragana": 184,
+        "givenKatakana": 180
+      },
+      "changed": 2,
+      "gained": 2,
+      "lost": 0
     }
   ]
 }

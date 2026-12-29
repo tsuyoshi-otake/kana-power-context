@@ -1,6 +1,6 @@
-import { openModels } from './models.js?v=3';
-import { loadVision, rank } from './vision.js';
-import { loadLanguage } from './language.js';
+import { openModels } from './models.js?v=4';
+import { loadVision, rank } from './vision.js?v=2';
+import { loadLanguage } from './language.js?v=2';
 
 let vision, language, labels, models;
 let lastImage = -1,

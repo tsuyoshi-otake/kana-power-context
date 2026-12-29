@@ -1,4 +1,4 @@
-// Compare every score emitted by the same Wasm inference code, on each
+// Compare top-1 predictions from the same Wasm inference code on each
 // held-out sample. No deployment kana head (trained on all folds) is used.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -26,8 +26,24 @@ const folds = await openNPZ(
 const context = JSON.parse(await readFile('cache/packed/context.json'));
 const rerank = await loadLanguage(current);
 const before = await loadLanguage(reference);
+function counts() {
+  return { correct: 0, given: 0, hiragana: 0, katakana: 0, givenHiragana: 0, givenKatakana: 0 };
+}
+
+function evaluate(scores, language, i, stats) {
+  assert.equal(scores.length, 6541);
+  assert.ok(scores.every(Number.isFinite));
+  const top = rank(scores);
+  const match = +(top[0].id === labels[i]);
+  const given = +(language(top, ...context[i])[0].id === labels[i]);
+  stats.correct += match;
+  stats.given += given;
+  stats[i < 920 ? 'hiragana' : 'katakana'] += match;
+  stats[i < 920 ? 'givenHiragana' : 'givenKatakana'] += given;
+  return top[0].id;
+}
+
 const results = [];
-let correct = 0;
 for (let fold = 0; fold < 5; fold++) {
   const heads = { fold5: await folds.load('fold' + fold), hi_5: await folds.load('hi_' + fold) };
   const restored = {};
@@ -39,43 +55,42 @@ for (let fold = 0; fold < 5; fold++) {
     loadVision({ ...models, load: (key) => (key === 'power_ascii' ? models.load(key) : aux[key]) });
   const ref = await network(reference, heads),
     packed = await network(current, restored);
-  let matched = 0,
-    hits = 0,
-    given = 0;
+  const row = {
+    fold,
+    images: 0,
+    baseline: counts(),
+    slim: counts(),
+    changed: 0,
+    gained: 0,
+    lost: 0,
+  };
   for (let i = 0; i < 1820; i++) {
     if (Math.floor((i % 20) / 4) !== fold) continue;
     const input = [x.subarray(i * 4096, (i + 1) * 4096), small.subarray(i * 1024, (i + 1) * 1024)];
-    const scores = ref(...input),
-      result = packed(...input);
-    assert.equal(result.length, 6541);
-    assert.deepEqual(result, scores, 'Scores differ at image ' + i);
-    hits += Number(result.indexOf(Math.max(...result)) === labels[i]);
-    const top = rank(result);
-    const withText = rerank(top, ...context[i]);
-    assert.deepEqual(withText, before(top, ...context[i]), 'Text scores differ at ' + i);
-    given += Number(withText[0].id === labels[i]);
-    matched++;
+    const a = evaluate(ref(...input), before, i, row.baseline);
+    const b = evaluate(packed(...input), rerank, i, row.slim);
+    row.changed += +(a !== b);
+    row.gained += +(a !== labels[i] && b === labels[i]);
+    row.lost += +(a === labels[i] && b !== labels[i]);
+    row.images++;
   }
-  assert.equal(matched, 364);
-  results.push({ fold, matched, correct: hits, given });
-  correct += hits;
-  console.error('fold', fold, 'verified');
+  assert.equal(row.images, 364);
+  results.push(row);
+  console.error(JSON.stringify(row));
 }
-const given = results.reduce((sum, r) => sum + r.given, 0);
-assert.equal(correct, 1755);
-assert.equal(given, 1809);
-console.log(
-  JSON.stringify(
-    {
-      images: 1820,
-      classes: 6541,
-      identicalScores: 1820 * 6541,
-      correct,
-      given,
-      identicalContextScores: 1820 * 48,
-      folds: results,
-    },
-    null,
-    2,
-  ),
-);
+
+function sum(items) {
+  return Object.fromEntries(
+    Object.keys(items[0]).map((key) => [key, items.reduce((s, r) => s + r[key], 0)]),
+  );
+}
+const totals = {
+  classes: 6541,
+  ...sum(results.map(({ images, changed, gained, lost }) => ({ images, changed, gained, lost }))),
+  baseline: sum(results.map((r) => r.baseline)),
+  slim: sum(results.map((r) => r.slim)),
+};
+console.log(JSON.stringify({ ...totals, folds: results }, null, 2));
+assert.equal(totals.baseline.correct, 1755);
+assert.equal(totals.baseline.given, 1809);
+for (const k of Object.keys(totals.baseline)) assert.ok(totals.slim[k] >= totals.baseline[k], k);

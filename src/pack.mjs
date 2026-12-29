@@ -1,5 +1,4 @@
-// Build standalone lossless browser models from the reference compact NPZs.
-// Uses the existing parameters without retraining or native build dependencies.
+// Losslessly pack the browser arrays exported by slim.py.
 import { fileURLToPath } from 'node:url';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -278,8 +277,16 @@ function language({ block, q, g, amp }, extra, ans) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const { load } = await openNPZ(readFile, true);
-  const manifest = {};
+  const { load } = await openNPZ(
+    (p) =>
+      readFile(
+        p === 'web/compact.json'
+          ? 'cache/slim/manifest.json'
+          : p.replace('models/compact/', 'cache/slim/'),
+      ),
+    true,
+  );
+  const manifest = { profile: 'dct-v1' };
   const names = ['power_ascii', 'fold5', 'hi_5', 'cloze', 'long', 'language'];
   await mkdir('models/packed', { recursive: true });
   for (const name of names) {

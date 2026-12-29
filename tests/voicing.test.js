@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { voicedBase } from '../ocr/dakuten.js';
+import { voicedBase, splitRing } from '../ocr/dakuten.js';
 import { thinView } from '../ocr/ink-views.js';
 import { kanaChoices } from '../ocr/kana-shape.js';
 import { normalize } from '../web/image.js';
@@ -77,4 +77,22 @@ test('geometry disambiguates small kana and prolonged sound marks only with loca
   assert.equal(result('きつて', [large, small, large]), 'きって');
   assert.equal(result('ケ一キ', [large, bar, large]), 'ケーキ');
   assert.equal(result('第一区', [large, bar, large]), '第一区');
+});
+
+test('a hollow ring can reunite two legs, unlike a filled dot or ordinary dakuten', () => {
+  const { ink, line } = draw();
+  line(15, 23, -8, 32);
+  line(31, 22, 12, 34);
+  assert.equal(splitRing(ink), false);
+  for (let y = 5; y <= 19; y++)
+    for (let x = 43; x <= 57; x++) {
+      const r = Math.hypot(y - 12, x - 50);
+      if (r <= 7 && r >= 4) ink[64 * y + x] = 255;
+    }
+  const snapshot = ink.slice();
+  assert.equal(splitRing(ink), true);
+  assert.deepEqual(ink, snapshot);
+  assert.equal(voicedBase(ink), undefined);
+  line(47, 9, 1, 0, 7);
+  assert.equal(splitRing(ink), false);
 });

@@ -85,7 +85,7 @@ function predictor(model) {
   };
 }
 
-export async function loadLanguage({ labels, load }) {
+export async function loadLanguage({ labels, load, profile }) {
   const vocab = new Map([...labels, ...punctuation].map((ch, i) => [ch, i]));
   const codes = (s) => Array.from(s.normalize('NFC'), (ch) => vocab.get(ch) ?? UNK);
   const [lm, short, long] = await Promise.all([
@@ -93,6 +93,9 @@ export async function loadLanguage({ labels, load }) {
     load('cloze').then(predictor),
     load('long').then(predictor),
   ]);
+  // The shortened predictors are calibrated together with the smaller
+  // trigram table. Keep the original NPZ scoring path for comparisons.
+  const slim = profile === 'dct-v1';
   return (picks, left, right) => {
     const ctx = [
       ...[START, START, START, START, ...codes(left)].slice(-4),
@@ -110,7 +113,10 @@ export async function loadLanguage({ labels, load }) {
           lm.conditional(b, id, d) +
           lm.conditional(id, d, e) -
           0.8 * Math.log(lm.prior[id]);
-        return { id, score: score + 0.4 * neighborhood + 0.3 * s[i] + 0.2 * l[i] };
+        return {
+          id,
+          score: score + (slim ? 0.5 : 0.4) * neighborhood + 0.3 * s[i] + (slim ? 0.1 : 0.2) * l[i],
+        };
       })
       .sort((a, b) => b.score - a.score);
   };

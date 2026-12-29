@@ -81,10 +81,30 @@ function bars({ ink, w }, { x, y, width, height }) {
 // Only arbitrate disagreements. Retain the entire candidate list for edits.
 export function preferInk(page, box, ranked, visual, symbols) {
   const [best, next] = visual;
-  if (best.id === ranked[0].id || !next) return ranked;
+  if (!next) return ranked;
   const first = symbols[best.id],
     winner = symbols[ranked[0].id];
   let target;
+  // In square type the upper stroke of 入 extends to the left. 人
+  // begins with a narrow stem. Require both visual and layout evidence.
+  if (
+    first === '入' &&
+    /^[人入ヘ]$/.test(winner) &&
+    box.width >= 16 &&
+    box.height >= 16 &&
+    box.width <= 1.3 * box.height
+  ) {
+    let extent = 0;
+    for (let y = 0; y < Math.ceil(box.height * 0.15); y++) {
+      const start = (box.y + y) * page.w + box.x;
+      let n = 0;
+      for (let x = 0; x < box.width; x++) if (page.ink[start + x]) n++;
+      extent = Math.max(extent, n / box.width);
+    }
+    if (extent > 0.26) target = '入';
+    if (extent < 0.17 && symbols[next.id] === '人') target = '人';
+  }
+  if (!target && best.id === ranked[0].id) return ranked;
   if (/^[一二三ニ]$/.test(winner) && /^[一二三ニ]$/.test(first)) {
     const n = bars(page, box);
     // Keep ニ available for katakana words. The decoder decides between
@@ -99,7 +119,8 @@ export function preferInk(page, box, ranked, visual, symbols) {
   if (/^[㐀-鿿]{2}$/u.test(first + winner) && !target) {
     const alt = ranked.find((c) => c.id === best.id);
     const raw = visual.find((c) => c.id === ranked[0].id);
-    if (alt && raw && ranked[0].score - alt.score < 0.5 && best.score - raw.score > 1) target = first;
+    if (alt && raw && ranked[0].score - alt.score < 0.5 && best.score - raw.score > 1)
+      target = first;
   }
   const pick = target && ranked.find((c) => symbols[c.id] === target);
   return pick ? [pick, ...ranked.filter((c) => c !== pick)] : ranked;
@@ -111,6 +132,10 @@ export function confirmPrint(font, choices) {
   if (!font || font.a === choices[0]) return choices;
   const { a, b, first, second } = font;
   const gap = first - second;
+  // Small differences in horizontal stroke length produce nearly
+  // identical templates, even when both readings made the top five.
+  if (gap < 0.05 && /^[末未]{2}$/.test(a + choices[0])) return choices;
+  if (choices[0] === 'ー' && a === '一') return choices;
   if (
     first < 0.985 &&
     gap < 0.06 &&

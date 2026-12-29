@@ -4,9 +4,9 @@
 
 [開発ガイドとSDKのダウンロード](https://tsuyoshi-otake.github.io/kana-power-context/developer.html) · [動作サンプル](https://tsuyoshi-otake.github.io/kana-power-context/example.html) · [評価条件](https://github.com/tsuyoshi-otake/kana-power-context#印刷原稿の認識結果)
 
-モデルの合計は1文字の画像だけで **1.90 MB**、前後の文字を指定すると **2.77 MB**、A4の横書きで **2.56 MB** です。帳票の英数字を含めると **2.57 MB** です。モデルの数値はv0.1.0と同一です。
+モデルの合計は1文字の画像だけで **1.46 MB**、前後の文字を指定すると **2.00 MB**、A4の横書きで **1.89 MB** です。帳票の英数字を含めると **1.90 MB** です。v0.2.0では畳み込み層の保存方法と文脈補正を変更したため、個々の文字の判定や候補順位が変わる場合があります。
 
-**v0.1.0から更新する場合**　`recognize()` の呼び出し方は同じです。フォルダ一式を入れ替え、静的ファイルのキャッシュを更新してください。`models/packed/*.kpc` はブラウザが可逆展開します。未知の拡張子が拒否されるサーバーでは `.kpc` のMIMEタイプを `application/octet-stream` に設定します。
+**v0.1.xから更新する場合**　`recognize()` の呼び出し方は同じです。フォルダ一式を入れ替え、静的ファイルのキャッシュを更新してください。`models/packed/*.kpc` はブラウザが可逆展開します。未知の拡張子が拒否されるサーバーでは `.kpc` のMIMEタイプを `application/octet-stream` に設定します。
 
 ## まず見本を動かす
 

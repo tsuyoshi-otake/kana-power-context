@@ -72,7 +72,7 @@ async function openArchive(read, compact, packed) {
     if (out.delta) return unpackLanguage(out);
     return out;
   }
-  return { labels, load, read };
+  return { labels, load, read, profile: manifest.profile };
 }
 
 // Stored by bank, group of 10 output channels, input coordinate. The last

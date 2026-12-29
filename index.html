@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f7f8f5" />
     <meta
       name="description"
-      content="1.90 MBの軽量モデルで、手書きや写真の1文字を端末内で認識。前後の画像も使うPython版は2.80 MBで、手書きかなの合成文脈試験で正解率99.12%。"
+      content="1.46 MBの軽量モデルで、手書きや写真の1文字を端末内で認識。前後の画像も使うPython版は2.80 MBで、手書きかなの合成文脈試験で正解率99.12%。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -16,7 +16,7 @@
     <link rel="icon" href="web/mark.svg" />
     <link rel="stylesheet" href="web/style.css?v=4" />
     <script src="web/legacy.js"></script>
-    <script type="module" src="web/app.js?v=4"></script>
+    <script type="module" src="web/app.js?v=5"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -105,11 +105,11 @@
         <dl class="benchmarks">
           <div data-mode="image">
             <dt>1文字の画像のみ</dt>
-            <dd><span>1.90 MB</span> <strong>96.43%</strong></dd>
+            <dd><span>1.46 MB</span> <strong>96.59%</strong></dd>
           </div>
           <div data-mode="given">
             <dt>前後の正解文字を指定</dt>
-            <dd><span>2.77 MB</span> <strong>99.40%</strong></dd>
+            <dd><span>2.00 MB</span> <strong>99.40%</strong></dd>
           </div>
           <div data-mode="joint">
             <dt>前後も画像で認識 <small>Python版</small></dt>
@@ -117,7 +117,7 @@
           </div>
         </dl>
         <p>
-          手書きかな91字種・1,820枚で評価。可逆圧縮の前後で全6,541候補のスコアが一致しました。文脈は例文と単文字画像を組み合わせて作成しました。
+          手書きかな91字種・1,820枚で評価。画像のみで1,758枚正解。前後の正解文字を与えた場合は1,809枚正解です。文脈は例文と単文字画像を組み合わせています。
         </p>
       </section>
       <noscript>このデモにはJavaScriptとWebAssemblyが必要です。</noscript>

@@ -72,7 +72,9 @@ export function voicedBase(big) {
   const mask = Uint8Array.from(big, (v) => (v >= 84 ? 255 : 0));
   const parts = components(mask);
   const pair = parts
-    .filter((c) => c.x >= 29 && c.y <= 23 && c.b <= 32 && c.w <= 17 && c.h <= 22 && c.h >= 3 && c.w >= 2)
+    .filter(
+      (c) => c.x >= 29 && c.y <= 23 && c.b <= 32 && c.w <= 17 && c.h <= 22 && c.h >= 3 && c.w >= 2,
+    )
     .sort((a, b) => a.x - b.x);
   if (pair.length === 1) return nearCrossbar(parts, pair[0]);
   if (pair.length !== 2) return;
@@ -100,4 +102,38 @@ export function voicedBase(big) {
     Math.abs(l.y - r.y) <= 12 &&
     Math.abs(l.b - r.b) <= 13;
   return { base, legs };
+}
+
+// A detached handakuten above two legs can turn one kana into two boxes.
+// Require a hole enclosed by ink on both axes, so dots and solid dashes
+// cannot trigger a join. This is distinct from the two dakuten strokes.
+export function splitRing(big) {
+  const parts = components(Uint8Array.from(big, (v) => (v >= 84 ? 255 : 0)));
+  if (parts.length !== 3) return false;
+  const [left, right, ring] = parts.sort((a, b) => a.x - b.x);
+  if (
+    left.h < 24 ||
+    right.h < 24 ||
+    left.r + 4 >= right.x ||
+    Math.abs(left.y - right.y) > 12 ||
+    Math.abs(left.b - right.b) > 13 ||
+    ring.x < 36 ||
+    ring.b > 28 ||
+    ring.y >= right.y ||
+    ring.w < 6 ||
+    ring.w > 18 ||
+    ring.h < 6 ||
+    ring.h > 18 ||
+    Math.min(ring.w, ring.h) < 0.7 * Math.max(ring.w, ring.h)
+  )
+    return false;
+  const x = (ring.x + ring.r) >> 1,
+    y = (ring.y + ring.b) >> 1;
+  if (big[64 * y + x] >= 84) return false;
+  const ink = new Set(ring.pixels);
+  const crosses = (dx, dy) => {
+    for (let n = 1; n <= 9; n++) if (ink.has((y + n * dy) * 64 + x + n * dx)) return true;
+    return false;
+  };
+  return crosses(-1, 0) && crosses(1, 0) && crosses(0, -1) && crosses(0, 1);
 }

@@ -11,7 +11,9 @@ test('print needs repeated advances and stable baselines, not a single neatly wr
   assert.equal(fixedPitch(regular), 32);
   assert.equal(fixedPitch([regular[0]]), 0);
   for (const axis of ['x', 'y']) {
-    const shifted = regular.map((row) => row.map((b, i) => ({ ...b, [axis]: b[axis] + (i % 2) * 7 })));
+    const shifted = regular.map((row) =>
+      row.map((b, i) => ({ ...b, [axis]: b[axis] + (i % 2) * 7 })),
+    );
     assert.equal(fixedPitch(shifted), 0);
   }
   const boxes = structuredClone(regular);
@@ -107,4 +109,21 @@ test('a centered bar at a katakana word ending can precede a particle, without c
   assert.equal(read('タワ上で', bar, false), 'タワ上で');
   assert.equal(read('ノト一冊', bar, true), 'ノト一冊');
   assert.equal(read('タワ上で', { ...bar, y: 1 }, true), 'タワ上で');
+});
+
+test('printed stem width disambiguates candidates only when both are supported', () => {
+  const visual = [
+    { id: 0, score: 8 },
+    { id: 1, score: 5 },
+  ];
+  const symbols = ['入', '人', 'ヘ'];
+  const ink = new Uint8Array(400);
+  const box = { x: 0, y: 0, width: 20, height: 20 };
+  const resolve = (ranked) => preferInk({ ink, w: 20 }, box, ranked, visual, symbols)[0].id;
+  ink.fill(255, 8, 10);
+  assert.equal(resolve(visual), 1);
+  ink.fill(255, 3, 10);
+  const wrong = [{ id: 2, score: 9 }, ...visual];
+  assert.equal(resolve(wrong), 0);
+  assert.equal(resolve([wrong[0], visual[1]]), 2);
 });

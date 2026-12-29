@@ -1,4 +1,4 @@
-import { recognize } from './job.js?v=7';
+import { recognize } from './job.js?v=8';
 import { preview, picture } from './preview.js';
 import { formSample } from './form-sample.js';
 import { samplePage } from './sample.js';

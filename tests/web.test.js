@@ -14,37 +14,40 @@ test('signed powers and zero codes', () => {
 });
 
 for (const compact of [false, true])
-  test('single-character drawing, simulated photo and context (compact=' + compact + ')', async () => {
-    const models = await openModels(readFile, compact);
-    const classify = await loadVision(models);
-    const rerank = await loadLanguage(models);
-    assert.equal(normalize(new Uint8Array(14400), 120, 120), null);
-    const ink = new Uint8Array(14400),
-      photo = new Uint8ClampedArray(14400 * 4);
-    for (let i = 0; i < ink.length; i++) {
-      const x = i % 120,
-        y = Math.floor(i / 120);
-      const on =
-        (Math.abs(x - 59) <= 2 && y >= 15 && y < 92) ||
-        ((Math.abs(x - 24) <= 2 || Math.abs(x - 95) <= 2) && y >= 43 && y < 99) ||
-        (x >= 23 && x <= 96 && Math.abs(y - 92) <= 2);
-      ink[i] = on ? 255 : 0;
-      const v = on ? 28 : 246 - Math.round(x / 3);
-      photo.set([v, v, v, 255], i * 4);
-    }
-    for (const mask of [ink, photoMask(photo, 120, 120)]) {
-      const { big, small } = normalize(mask, 120, 120);
-      const scores = classify(big, small);
-      assert.equal(scores.length, 6541);
-      assert.ok(scores.every(Number.isFinite));
-      const top = rank(scores);
-      assert.equal(models.labels[top[0].id], '山');
-      const predicted = rerank(top, '富士', 'に登る');
-      assert.equal(models.labels[predicted[0].id], '山');
-      assert.equal(predicted.length, 48);
-      assert.notEqual(predicted[0].score, top[0].score);
-    }
-  });
+  test(
+    'single-character drawing, simulated photo and context (compact=' + compact + ')',
+    async () => {
+      const models = await openModels(readFile, compact);
+      const classify = await loadVision(models);
+      const rerank = await loadLanguage(models);
+      assert.equal(normalize(new Uint8Array(14400), 120, 120), null);
+      const ink = new Uint8Array(14400),
+        photo = new Uint8ClampedArray(14400 * 4);
+      for (let i = 0; i < ink.length; i++) {
+        const x = i % 120,
+          y = Math.floor(i / 120);
+        const on =
+          (Math.abs(x - 59) <= 2 && y >= 15 && y < 92) ||
+          ((Math.abs(x - 24) <= 2 || Math.abs(x - 95) <= 2) && y >= 43 && y < 99) ||
+          (x >= 23 && x <= 96 && Math.abs(y - 92) <= 2);
+        ink[i] = on ? 255 : 0;
+        const v = on ? 28 : 246 - Math.round(x / 3);
+        photo.set([v, v, v, 255], i * 4);
+      }
+      for (const mask of [ink, photoMask(photo, 120, 120)]) {
+        const { big, small } = normalize(mask, 120, 120);
+        const scores = classify(big, small);
+        assert.equal(scores.length, 6541);
+        assert.ok(scores.every(Number.isFinite));
+        const top = rank(scores);
+        assert.equal(models.labels[top[0].id], '山');
+        const predicted = rerank(top, '富士', 'に登る');
+        assert.equal(models.labels[predicted[0].id], '山');
+        assert.equal(predicted.length, 48);
+        assert.notEqual(predicted[0].score, top[0].score);
+      }
+    },
+  );
 
 test('the demo and README match the compact model files and held-out predictions', async () => {
   const [html, readme, csv] = await Promise.all(
@@ -61,16 +64,31 @@ test('the demo and README match the compact model files and held-out predictions
   assert.equal(rows.length, 1820);
   assert.ok(rows.every((row) => row.length === header.length));
   const report = JSON.parse(await readFile('results/packed.json', 'utf8'));
-  assert.equal(report.identicalScores, rows.length * 6541);
-  assert.equal(report.identicalContextScores, rows.length * 48);
+  assert.equal(report.images, rows.length);
+  assert.equal(report.classes, 6541);
+  assert.equal(report.folds.length, 5);
+  for (const [i, fold] of report.folds.entries()) {
+    assert.equal(fold.fold, i);
+    assert.equal(fold.images, 364);
+    assert.equal(fold.baseline.correct + fold.gained - fold.lost, fold.slim.correct);
+  }
+  for (const [metric, value] of Object.entries(report.slim)) {
+    assert.ok(value >= report.baseline[metric], metric);
+    for (const key of ['slim', 'baseline'])
+      assert.equal(
+        report[key][metric],
+        report.folds.reduce((s, r) => s + r[key][metric], 0),
+      );
+  }
   const truth = header.indexOf('truth');
   assert.ok(truth >= 0);
   for (const [mode, count] of Object.entries({ image: 3, joint: 5, given: 6 })) {
     const col = header.indexOf(mode);
     assert.ok(col >= 0);
-    const correct = rows.filter((row) => row[truth] === row[col]).length;
-    if (mode === 'image') assert.equal(report.correct, correct);
-    if (mode === 'given') assert.equal(report.given, correct);
+    const original = rows.filter((row) => row[truth] === row[col]).length;
+    const field = mode === 'image' ? 'correct' : mode;
+    if (mode !== 'joint') assert.equal(report.baseline[field], original);
+    const correct = mode === 'joint' ? original : report.slim[field];
     const rate = ((100 * correct) / rows.length).toFixed(2) + '%';
     // The 9-image experiment still uses the Python NPZ reader.
     const used =
@@ -92,5 +110,21 @@ test('the demo and README match the compact model files and held-out predictions
         .some((line) => line.includes(size) && line.includes(rate) && line.includes(score)),
       mode + ' in the README',
     );
+  }
+});
+
+test('additional Wasm comparisons reconcile changes with gains and losses', async () => {
+  const data = JSON.parse(await readFile('results/glyphs.json', 'utf8'));
+  assert.deepEqual(Object.keys(data).sort(), [
+    'BIZUDGothic',
+    'KleeOne',
+    'noto',
+    'outside',
+    'tomoe',
+  ]);
+  for (const { images, baseline, slim, changed, gained, lost } of Object.values(data)) {
+    assert.equal(slim, baseline + gained - lost);
+    assert.ok(slim >= baseline && slim <= images);
+    assert.ok(changed >= gained + lost && changed <= images);
   }
 });

@@ -14,8 +14,11 @@ Modifications include substituting modular-power codes, gains and scales
 for weights and replacing the output projection with an ASCII readout.
 models/compact/power_ascii.npz further reduces the number of residual
 seed banks for convolutional and hidden weights and uses ZIP compression.
-The KPC files in models/packed/ are lossless encodings of the compact
-inference arrays, including the modified KanjiDNN weights in power_ascii.kpc.
+The browser model models/packed/power_ascii.kpc additionally uses power-coded
+DCT coefficients for the final four convolutions, a refitted dense layer
+and channel calibration on rendered glyphs. The output seeds are unchanged.
+The browser language models use fewer residual banks and trigram blocks.
+KPC encoding itself is lossless within each version.
 The label list is unchanged. No endorsement is implied.
 KanjiDNN v4 training credits include KanjiVG by Ulrich Apel
 (https://kanjivg.tagaini.net/) and the ETL Character Database by the

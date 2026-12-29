@@ -1,12 +1,15 @@
 // Port of src/lines.py with variable candidate counts (e.g. punctuation).
 // A state stores the last two character indices. Keep every pair so a locally
 // weak candidate can still win after reading the rest of the line.
-export function decodeLine(rows, { prior, conditional, boost, unknown }) {
+export function decodeLine(rows, { prior, conditional, boost, unknown }, handwriting = false) {
   if (rows.length < 2) return rows;
   // Avoid rewarding a class absent from the language corpus just because
   // its prior is close to zero. Keep its visual score and candidacy intact.
+  const lmWeight = handwriting ? 0.3 : 0.4;
+  const priorWeight = handwriting ? 0.18 : 0.32;
+  const clozeWeight = handwriting ? 0.3 : 0.5;
   const values = rows.map((row) =>
-    row.map(({ id, score }) => score - 0.32 * Math.log(Math.max(0.000003, prior[id]))),
+    row.map(({ id, score }) => score - priorWeight * Math.log(Math.max(0.000003, prior[id]))),
   );
   const forward = [],
     back = [],
@@ -16,7 +19,9 @@ export function decodeLine(rows, { prior, conditional, boost, unknown }) {
   forward[1] = first.flatMap(({ id: a }, i) =>
     second.map(
       ({ id: b }, j) =>
-        values[0][i] + 0.4 * (Math.log(prior[a]) + conditional(prior.length, a, b)) + values[1][j],
+        values[0][i] +
+        lmWeight * (Math.log(prior[a]) + conditional(prior.length, a, b)) +
+        values[1][j],
     ),
   );
   const last = rows.length - 1;
@@ -31,7 +36,7 @@ export function decodeLine(rows, { prior, conditional, boost, unknown }) {
         for (let c = 0; c < C.length; c++) {
           const bc = b * C.length + c;
           const edge = (tri[a * pairs + bc] =
-            values[t][c] + 0.4 * conditional(A[a].id, B[b].id, C[c].id));
+            values[t][c] + lmWeight * conditional(A[a].id, B[b].id, C[c].id));
           const s = forward[t - 1][a * B.length + b] + edge;
           if (s > next[bc]) {
             next[bc] = s;
@@ -74,7 +79,7 @@ export function decodeLine(rows, { prior, conditional, boost, unknown }) {
       row.map((r) => r.id),
     );
     return row
-      .map(({ id }, i) => ({ id, score: scores[t][i] + 0.5 * extra[i] }))
+      .map(({ id }, i) => ({ id, score: scores[t][i] + clozeWeight * extra[i] }))
       .sort((a, b) => b.score - a.score);
   });
 }

@@ -1,13 +1,13 @@
-import { openModels } from '../web/models.js?v=3';
-import { loadLineModels } from '../web/language.js?lines=1';
-import { loadVision, rank } from '../web/vision.js';
+import { openModels } from '../web/models.js?v=4';
+import { loadLineModels } from '../web/language.js?v=2';
+import { loadVision, rank } from '../web/vision.js?v=2';
 import { normalize } from '../web/image.js';
-import { kanaChoices } from './kana-shape.js?v=6';
+import { kanaChoices } from './kana-shape.js?v=7';
 import { thinView } from './ink-views.js';
-import { voicedBase } from './dakuten.js';
-import { confirmPrint, preferInk } from './typeset.js';
-import { decodeLine } from './sequence.js';
-import { crop, originalBox } from './layout.js?v=6';
+import { voicedBase } from './dakuten.js?v=2';
+import { confirmPrint, preferInk } from './typeset.js?v=2';
+import { decodeLine } from './sequence.js?v=2';
+import { crop, originalBox } from './layout.js?v=7';
 
 // On a short, predominantly kana sample, repeated evidence for one script
 // can disambiguate glyphs such as い and ハ. A single confident character
@@ -30,22 +30,21 @@ export async function createReader(read) {
     const [base, accent] = ch.normalize('NFD');
     if (accent === '\u3099' && scriptOf(base)) bases.set(id, symbols.indexOf(base));
   }
-  function readGlyph(pixels, textLine) {
+  function readGlyph(pixels, textLine, handwriting) {
     const logits = vision(pixels.big, pixels.small, true);
     let ranking = rank(logits);
-    // Close competing kanji often differ by the gaps between short
-    // strokes. Average a thinner view only for uncertain characters.
-    if (
-      textLine &&
-      ranking[0].score - ranking[1].score < 1 &&
-      /^[㐀-鿿]$/u.test(symbols[ranking[0].id])
-    ) {
+    // A merged stroke can make a kanji look like kana. On handwritten
+    // lines, allow a second view regardless of the first candidate's script.
+    const gap = ranking[0].score - ranking[1].score;
+    const kanji = /^[㐀-鿿]$/u.test(symbols[ranking[0].id]);
+    if (textLine && (handwriting ? gap < 3 : kanji && gap < 1)) {
       const light = thinView(pixels.big);
       if (light) {
         const other = vision(light.big, light.small, true);
         // Avoid replacing the image evidence with another near tie.
         const [best, second] = rank(other);
-        if (best.score - second.score >= 0.7) ranking = rank(logits.map((z, i) => (z + other[i]) * 0.5));
+        if (handwriting || best.score - second.score >= 0.7)
+          ranking = rank(logits.map((z, i) => (z + other[i]) * 0.5));
       }
     }
     const candidates = ranking.filter((v) => bases.has(v.id) && v.score >= ranking[0].score - 4);
@@ -65,9 +64,12 @@ export async function createReader(read) {
     if (cache.get(box)?.page === page) return cache.get(box).list;
     const pixels = crop(page, box);
     if (!pixels) return [{ id: language.unknown, score: 0 }];
-    const list = readGlyph(pixels, page.slope !== undefined)
+    const handwriting = page.slope !== undefined && !page.pitch;
+    const raw = readGlyph(pixels, page.slope !== undefined, handwriting);
+    const uncertain = handwriting && raw[0].score - raw[1].score < 2;
+    const list = raw
       .filter((x) => symbols[x.id] !== 'REJECT')
-      .slice(0, page.cellScores ? 16 : 10);
+      .slice(0, page.cellScores || uncertain ? 16 : 10);
     cache.set(box, { page, list });
     return list;
   }
@@ -85,7 +87,8 @@ export async function createReader(read) {
       for (let x = 1; x < width - 1; x++) {
         const i = y * 64 + Math.floor((x * 64) / width),
           p = base.big;
-        if (Math.max(p[i], p[i - 1], p[i + 1], p[i - 64], p[i + 64]) >= 108) mask[y * width + x] = 255;
+        if (Math.max(p[i], p[i - 1], p[i + 1], p[i - 64], p[i + 64]) >= 108)
+          mask[y * width + x] = 255;
       }
     const view = normalize(mask, width, 64);
     if (!view) return row;
@@ -102,12 +105,16 @@ export async function createReader(read) {
     for (const mode of [1, 2]) {
       const anchors = sample.filter((r) => script(r[0]) === mode);
       if (anchors.length < Math.max(2, sample.length * 0.4)) continue;
-      if (!sample.every((r) => r.some((v) => script(v) === mode && v.score >= r[0].score - 4))) continue;
+      if (!sample.every((r) => r.some((v) => script(v) === mode && v.score >= r[0].score - 4)))
+        continue;
       if (rows.length === 1 && !boxes[0].mark && script(rows[0][0]) !== mode)
         rows = [secondView(page, boxes[0], rows[0])];
       return rows.map((r) =>
         r
-          .map(({ id, score }) => ({ id, score: score + (scriptOf(symbols[id]) === mode ? 1.8 : 0) }))
+          .map(({ id, score }) => ({
+            id,
+            score: score + (scriptOf(symbols[id]) === mode ? 1.8 : 0),
+          }))
           .sort((a, b) => b.score - a.score),
       );
     }
@@ -119,7 +126,20 @@ export async function createReader(read) {
       progress();
       return candidates;
     });
-    const ranked = decodeLine(sameScript(page, boxes, rows), language);
+    // Kana heads can favour ロ, ニ or ヘ over visually similar kanji.
+    // Attenuate that bias in mixed prose. Keep short entries, table cells
+    // and lines rich in katakana at their original strength.
+    let candidates = sameScript(page, boxes, rows);
+    if (
+      page.slope !== undefined &&
+      rows.length >= 5 &&
+      rows.filter((r) => script(r[0]) === 2).length <= rows.length / 3
+    ) {
+      candidates = candidates.map((row) =>
+        row.map((v) => (script(v) === 2 ? { ...v, score: v.score - 1.5 } : v)),
+      );
+    }
+    const ranked = decodeLine(candidates, language, page.slope !== undefined && !page.pitch);
     // Very short same-script lines have little usable context. Retain a
     // strong visual winner when decoding substitutes another full-size kana.
     const mode = script(rows[0]?.[0] ?? { id: language.unknown });

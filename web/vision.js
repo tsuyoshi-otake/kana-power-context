@@ -30,7 +30,8 @@ function runtime(wasm) {
   function convolution(layer, k, stride = 1, pad = 1) {
     const { rows: co, cols, w, bias } = layer,
       ci = cols / (k * k);
-    if (!Number.isInteger(ci) || co % 8 !== 0 || bias.length !== co) throw new Error('Invalid filter');
+    if (!Number.isInteger(ci) || co % 8 !== 0 || bias.length !== co)
+      throw new Error('Invalid filter');
     const bank = alloc(w.length),
       b = alloc(co);
     b.set(bias);
@@ -96,10 +97,39 @@ function flatten({ x, n, c }, average) {
   return y;
 }
 
+// Separable inverse 3x3 DCT. Coefficients use the same signed-power
+// decoder as every other layer. Reconstruct once before the Wasm copy.
+const basis = [
+  [1, 1, 1],
+  [1, 0, -1],
+  [1, -2, 1],
+].map((v, i) => v.map((x) => Math.fround(x / Math.fround(Math.sqrt([3, 2, 6][i])))));
+
+export function filter(model, key) {
+  const prefix = 'b' + key.replace('features.', '').replace('.', '') + '_';
+  if (!model[prefix + '0q']) return decode(model, key, true);
+  const bias = model[key + '.bias'];
+  let w;
+  for (let band = 0; band < 9; band++) {
+    if (!model[prefix + band + 'q']) continue;
+    const part = decode(model, prefix + band);
+    w ??= new Float32Array(part.w.length * 9);
+    if (part.rows !== bias.length || part.w.length * 9 !== w.length)
+      throw new Error('Invalid DCT shape ' + key);
+    const y = basis[Math.floor(band / 3)],
+      x = basis[band % 3];
+    const weights = y.flatMap((a) => x.map((b) => Math.fround(a * b)));
+    for (let j = 0, p = 0; j < part.w.length; j++)
+      for (let u = 0; u < 9; u++, p++) w[p] += part.w[j] * weights[u];
+  }
+  return { w, rows: bias.length, cols: w.length / bias.length, bias };
+}
+
 function createNetwork(model, kind, conv) {
   const layers = [];
   const base = kind === 'base';
-  const add = (key, k = 3, s = 1, p = 1) => layers.push(conv(decode(model, key, base), k, s, p));
+  const add = (key, k = 3, s = 1, p = 1) =>
+    layers.push(conv(base ? filter(model, key) : decode(model, key), k, s, p));
   let dense;
   if (base) {
     for (let i = 0; i < 5; i++) {
@@ -159,6 +189,7 @@ export async function loadVision({ labels, load, read }) {
     load('hi_5'),
   ]);
   const conv = runtime(wasm.instance.exports);
+  const slim = !!main.b30_0q;
   const backbone = createNetwork(main, 'base', conv);
   const first = createNetwork(lo, 'lo', conv),
     second = createNetwork(hi, 'hi', conv);
@@ -172,10 +203,10 @@ export async function loadVision({ labels, load, read }) {
       d2 = second(x);
     const d = d1.map((t, i) => (t + d2[i]) * 0.5);
     const gap = Math.min(
-      balanced ? 3.5 : 7.6,
+      balanced ? 3.5 : slim ? 5.5 : 7.6,
       Math.max(-4, (balanced ? 1 : 1.8) * Math.max(...d) + (balanced ? 0 : 2.5)),
     );
-    const internal = ids.map((k, i) => z[k] * 0.125 + d[i]);
+    const internal = ids.map((k, i) => z[k] * (slim && !balanced ? 0.25 : 0.125) + d[i]);
     const offset = Math.max(...ids.map((k) => z[k])) - Math.max(...internal) + gap;
     for (let i = 0; i < ids.length; i++) z[ids[i]] = internal[i] + offset;
     return z;

@@ -88,7 +88,7 @@ test('compact page reader loads five model files and preserves signed-power pred
   const bytes = await Promise.all(files.map(async (f) => (await readFile(f)).length));
   assert.equal(
     bytes.reduce((n, b) => n + b, 0),
-    2555335,
+    1888618,
   );
   const html = await readFile('a4.html', 'utf8');
   const size = (bytes.reduce((n, b) => n + b, 0) / 1e6).toFixed(2);

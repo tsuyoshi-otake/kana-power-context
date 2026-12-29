@@ -1,13 +1,13 @@
 // Browser API. Keep the folders beside this module, including the module workers.
 import { picture } from './ocr/picture.js';
-import { recognize as startPage } from './ocr/job.js';
+import { recognize as startPage } from './ocr/job.js?v=8';
 import { checkAmounts, exportText } from './ocr/amounts.js';
 import { normalize, photoMask } from './web/image.js';
 
 function startSingle({ data, width, height }, { left, right, invert }, done, fail) {
   const pixels = normalize(photoMask(data, width, height, 0, invert), width, height);
   if (!pixels) throw new Error('文字が見つかりません。1文字だけが入るように切り抜いてください。');
-  const worker = new Worker(new URL('./web/worker.js', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./web/worker.js?v=5', import.meta.url), { type: 'module' });
   worker.onerror = () =>
     fail(new Error('1文字認識を起動できません。Workerの配置と配信設定を確認してください。'));
   worker.onmessage = ({ data: message }) => {

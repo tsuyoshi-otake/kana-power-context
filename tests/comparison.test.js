@@ -37,7 +37,9 @@ test('all references and both unedited OCR outputs reproduce the comparison', as
         assert.ok(!hashes.has(page.sha256));
         hashes.add(page.sha256);
         for (const key of ['kana', 'yomitoku', 'yomitokuBoxes']) {
-          assert.ok(Array.isArray(page[key]) && page[key].every((line) => typeof line === 'string'));
+          assert.ok(
+            Array.isArray(page[key]) && page[key].every((line) => typeof line === 'string'),
+          );
         }
       }
     }
@@ -62,7 +64,7 @@ test('all references and both unedited OCR outputs reproduce the comparison', as
       assert.deepEqual(sample.kana, sample.reference);
     } else {
       const exact = (k) => pages.filter((p) => measure(p.reference, p[k]).edits === 0).length;
-      assert.equal(exact('kana'), 4);
+      assert.equal(exact('kana'), 5);
       assert.equal(exact('yomitoku'), 5);
       assert.equal(summary.all.yomitokuBoxes, 1);
     }
@@ -103,7 +105,10 @@ test('printed checks use distinct full pages and preserve pre-correction and fre
       } else {
         assert.equal(before.id, p.id);
         assert.equal(before.size, p.size);
-        assert.deepEqual(measure(lines, before.kana), { characters: p.characters, edits: before.edits });
+        assert.deepEqual(measure(lines, before.kana), {
+          characters: p.characters,
+          edits: before.edits,
+        });
         old += before.edits;
         revised += p.characters;
       }
@@ -111,4 +116,21 @@ test('printed checks use distinct full pages and preserve pre-correction and fre
   }
   assert.deepEqual([old, revised, fresh], [2, 1236, 436]);
   assert.ok(final.pages.every((p) => p.edits === 0));
+});
+
+test('printed browser regression uses 18 distinct page images and 2395 characters', async () => {
+  const hashes = new Set();
+  let n = 0;
+  for (const path of ['results/ocr-print.json', 'results/ocr-print-comparison.json']) {
+    const { pages } = await json(path);
+    for (const { sha256, characters, edits, kana } of pages) {
+      assert.equal(edits, 0);
+      assert.equal(measure(kana, kana).characters, characters);
+      assert.ok(!hashes.has(sha256));
+      hashes.add(sha256);
+      n += characters;
+    }
+  }
+  assert.equal(hashes.size, 18);
+  assert.equal(n, 2395);
 });
