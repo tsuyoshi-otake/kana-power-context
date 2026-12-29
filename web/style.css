@@ -1314,3 +1314,103 @@ details[open] .chevron {
 @media (max-width: 940px) {
   .roughOptions span { display: none; }
 }
+
+/* Keep the full-resolution scan separate from the thumbnail controls. */
+.surface:has(#inkBoard:not([hidden])) {
+  height: clamp(208px, 29svh, 300px);
+}
+#inkBoard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px;
+  grid-template-rows: 100%;
+  align-items: center;
+  background: white;
+  padding: 36px 12px 12px;
+}
+#inkAnswer {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  color: var(--green);
+  font-size: 13px;
+  padding: 7px 10px;
+  z-index: 1;
+}
+#inkAnswer[aria-pressed='true'] {
+  background: var(--tint);
+}
+#inkLetter {
+  min-height: 0;
+  height: 100%;
+}
+#inkLetter img {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+#inkPrev,
+#inkNext {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  height: 40px;
+  padding: 0;
+  color: var(--green);
+}
+#inkStrip {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+#inkStrip button {
+  border: 1px solid var(--line);
+  padding: 3px;
+}
+#inkStrip img {
+  width: 100%;
+  height: 38px;
+  object-fit: contain;
+  mix-blend-mode: multiply;
+}
+#inkStrip button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green) inset;
+}
+.inkCredits {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+}
+.inkCredits a {
+  font-size: inherit;
+}
+.inkCredits a:first-child {
+  color: var(--muted);
+}
+@media (max-width: 1060px) {
+  .toolbar .modes svg,
+  #clear span {
+    display: none;
+  }
+  .toolbar .modes button {
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 370px) {
+  .toolbar .modes button {
+    padding-inline: 5px;
+  }
+  .toolbar .tools button {
+    padding-inline: 4px;
+  }
+  .inkCredits {
+    font-size: 11px;
+  }
+}

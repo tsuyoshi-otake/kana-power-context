@@ -1,10 +1,11 @@
 import { normalize, photoMask } from './image.js?v=2';
+import { handwriting } from './handwriting.js';
 import { createSentence } from './sentence.js?v=1';
 import { drawSample, samples } from './samples.js?v=2';
 const $ = (s) => document.getElementById(s);
 const pad = $('pad'),
   ctx = pad.getContext('2d', { willReadFrequently: true });
-let photoMode = false,
+let inputMode = 'draw',
   sample = location.hash === '#rough' ? 'rough' : 'あ',
   strokes = [],
   active = null,
@@ -28,6 +29,13 @@ function notify(msg) {
   toast = setTimeout(() => ($('message').hidden = true), 4000);
 }
 const sentence = createSentence($, notify);
+const gallery = handwriting(
+  $,
+  () => {
+    if (inputMode === 'ink') update();
+  },
+  notify,
+);
 
 function status(text, kind = 'ready') {
   $('status').className = 'status ' + kind;
@@ -88,7 +96,7 @@ function schedule(wait = 0) {
     left = $('left').value,
     right = $('right').value;
   $('resetContext').hidden = !(left || right);
-  $('tryContext').hidden = !!(photoMode || !sample || left || right);
+  $('tryContext').hidden = !!(inputMode !== 'draw' || !sample || left || right);
   if (!pixels) {
     results();
     return;
@@ -196,7 +204,9 @@ $('resetContext').onclick = () => {
 
 function update() {
   imageId++;
-  if (photoMode) {
+  if (inputMode === 'ink') {
+    pixels = gallery.pixels();
+  } else if (inputMode === 'photo') {
     if (!photo) {
       pixels = null;
       schedule();
@@ -217,13 +227,14 @@ function update() {
     for (let i = 0; i < ink.length; i++) ink[i] = img[i * 4 + 3] > 66 ? 255 : 0;
     pixels = normalize(ink, w, h);
   }
-  schedule(sample && !photoMode ? 0 : 100);
+  schedule(inputMode === 'ink' || (sample && inputMode === 'draw') ? 0 : 100);
 }
 
 function controls() {
+  const photoMode = inputMode === 'photo';
   $('sampleBadge').hidden = $('startHint').hidden = !sample;
   $('emptyHint').hidden = !!sample || !!strokes.length;
-  $('roughExample').hidden = $('undo').hidden = photoMode;
+  $('roughExample').hidden = $('undo').hidden = inputMode !== 'draw';
   $('sampleBadge').textContent = sample === 'rough' ? '走り書きの見本' : '見本';
   $('undo').disabled = !strokes.length;
   $('clear').disabled = photoMode ? !photo : !sample && !strokes.length;
@@ -245,7 +256,7 @@ function drawStroke(s) {
   ctx.stroke();
 }
 function render() {
-  if (photoMode) return;
+  if (inputMode !== 'draw') return;
   const { width, height } = pad.getBoundingClientRect();
   if (!width || !height) return;
   pad.width = Math.round((width * 640) / height);
@@ -310,7 +321,7 @@ function undo() {
 $('undo').onclick = undo;
 document.addEventListener('keydown', (e) => {
   if (
-    !photoMode &&
+    inputMode === 'draw' &&
     (e.ctrlKey || e.metaKey) &&
     e.key.toLowerCase() === 'z' &&
     !e.target.matches('input, textarea')
@@ -334,7 +345,9 @@ $('quickAdd').onclick = $('commit').onclick = () => {
   if ($('commit').disabled || !picked || active !== null || rectStart) return;
   sentence.append(picked);
   $('left').value = $('right').value = '';
-  if (photoMode) {
+  if (inputMode === 'ink') {
+    gallery.next();
+  } else if (inputMode === 'photo') {
     // Keep the page in view for selecting the next character from the same photo.
     pixels = null;
     schedule();
@@ -345,7 +358,7 @@ $('quickAdd').onclick = $('commit').onclick = () => {
   revealInput();
 };
 function clearInput() {
-  if (photoMode) {
+  if (inputMode === 'photo') {
     photo = null;
     crop = null;
     $('photoCanvas').width = 1;
@@ -382,7 +395,7 @@ $('roughExample').onclick = () => {
   showSample('rough');
 };
 $('tryContext').onclick = () => {
-  if (photoMode || !sample) return;
+  if (inputMode !== 'draw' || !sample) return;
   contextExample();
   $('resetContext').focus({ preventScroll: true });
 };
@@ -394,23 +407,27 @@ for (const name of Object.keys(samples)) {
   $('samples').append(b);
 }
 
-function mode(usePhoto) {
-  photoMode = usePhoto;
-  $('drawMode').setAttribute('aria-pressed', String(!usePhoto));
-  $('photoMode').setAttribute('aria-pressed', String(usePhoto));
-  $('drawing').hidden = $('drawTools').hidden = usePhoto;
-  $('photo').hidden = $('photoTip').hidden = !usePhoto;
+function mode(name) {
+  inputMode = name;
+  for (const key of ['draw', 'photo', 'ink'])
+    $(key + 'Mode').setAttribute('aria-pressed', String(key === name));
+  $('drawing').hidden = $('drawTools').hidden = name !== 'draw';
+  $('photo').hidden = $('photoTip').hidden = name !== 'photo';
+  $('inkBoard').hidden = $('inkTools').hidden = name !== 'ink';
+  $('inputTools').hidden = name === 'ink';
+  if (name === 'ink') gallery.open();
   controls();
   render();
   showCrop();
   update();
 }
-$('drawMode').onclick = () => mode(false);
-$('photoMode').onclick = () => mode(true);
+$('drawMode').onclick = () => mode('draw');
+$('inkMode').onclick = () => mode('ink');
+$('photoMode').onclick = () => mode('photo');
 const canvas = $('photoCanvas');
 function showCrop(box = crop) {
   const frame = $('selection');
-  frame.hidden = !box || !photo || !photoMode;
+  frame.hidden = !box || !photo || inputMode !== 'photo';
   if (frame.hidden) return;
   const r = canvas.getBoundingClientRect(),
     p = $('preview').getBoundingClientRect();
@@ -488,7 +505,7 @@ async function openPhoto(file) {
     rectStart = null;
     $('contrast').value = '0';
     $('invert').checked = false;
-    mode(true);
+    mode('photo');
     revealInput();
   } catch {
     notify('画像を開けません。PNGまたはJPEGでお試しください。');
@@ -540,8 +557,8 @@ document.addEventListener('drop', (e) => {
   openPhoto(e.dataTransfer.files[0]);
 });
 new ResizeObserver(() => {
-  if (photoMode) showCrop();
-  else if (!active) {
+  if (inputMode === 'photo') showCrop();
+  else if (inputMode === 'draw' && active === null) {
     render();
     update();
   }
@@ -585,6 +602,12 @@ results();
 if (location.hash === '#context') {
   contextExample();
 } else {
-  mode(location.hash === '#photo');
+  mode(
+    /^#handwriting(-\d+)?$/.test(location.hash)
+      ? 'ink'
+      : location.hash === '#photo'
+        ? 'photo'
+        : 'draw',
+  );
 }
 init();

@@ -53,6 +53,12 @@ async function capture() {
     await waitFor('ね');
     assert.equal(await text.inputValue(), 'あの山。');
     await page.locator('.panels').screenshot({ path: 'docs/ocr-rough.png' });
+    await page.locator('#roughMode').uncheck();
+    await page.locator('#inkMode').click();
+    await waitFor('む');
+    await page.locator('#inkAnswer').click();
+    await page.mouse.move(0, 0);
+    await page.locator('.panel.input').screenshot({ path: 'docs/ocr-handwriting.png' });
   } finally {
     await browser.close();
   }

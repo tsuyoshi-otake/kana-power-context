@@ -32,7 +32,7 @@ KanjiDNN v4 training credits include KanjiVG by Ulrich Apel
 Electrotechnical Laboratory and the Japanese Technical Committee for
 Optical Character Recognition, 1973-1984.
 
-Visual datasets used, not redistributed:
+Visual datasets not included in the SDK:
 Brenden Lake et al., Omniglot, https://github.com/brendenlake/omniglot
 Matheus Inoue, https://github.com/inoueMashuu/hiragana-dataset
 JustANormalTinkerer, https://huggingface.co/datasets/JustANormalTinkerer/real-handwritten-kana

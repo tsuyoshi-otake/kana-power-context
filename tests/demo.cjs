@@ -38,6 +38,36 @@ async function exercise(browser, width) {
   await wait('あ');
   assert.equal(await current(), '');
   assert.equal(models.length, 3);
+  // Samples use the photo pipeline. Hiding or revealing the answer doesn't change recognition.
+  assert.equal(await el('inkStrip').locator('img').count(), 0);
+  await click('inkMode');
+  await wait('む');
+  assert.equal(await el('inkStrip').locator('img').count(), 12);
+  assert.equal(await el('inkAnswer').textContent(), '正解を見る');
+  await el('inkStrip').locator('button').nth(10).click();
+  await wait('丁');
+  await click('inkAnswer');
+  assert.equal(await el('inkAnswer').textContent(), '正解は「フ」');
+  assert.equal(await el('glyph').textContent(), '丁');
+  assert.match(await el('inkOriginal').getAttribute('href'), /0622_07\.png$/);
+  await click('roughMode');
+  await wait('フ');
+  assert.equal(await current(), '');
+  await click(mobile ? 'quickAdd' : 'commit');
+  await wait('ツ');
+  assert.equal(await current(), 'フ');
+  assert.equal(await el('inkAnswer').textContent(), '正解を見る');
+  await click('roughMode');
+  await wait('シ');
+  await click('inkNext');
+  await wait('む');
+  await click('inkPrev');
+  await wait('シ');
+  await click('removeLast');
+  await click('drawMode');
+  await wait('あ');
+  assert.equal(await current(), '');
+  assert.equal(models.length, 3);
   // Switch modes on the same raster. The worker must not reuse the previous ranking.
   await click('roughExample');
   await wait('ね');
@@ -180,6 +210,34 @@ async function exercise(browser, width) {
   await page.close();
   console.log('Single demo passed at ' + width + 'px');
 }
+async function exerciseMemo(browser) {
+  const page = await browser.newPage({ locale: 'ja-JP', viewport: { width: 390, height: 844 } });
+  const el = (id) => page.locator('#' + id);
+  const waitForMemo = () =>
+    page.waitForFunction(
+      () =>
+        document.querySelector('#source').textContent === '実筆の合成メモ' &&
+        document.querySelector('#state').textContent.includes('認識完了'),
+    );
+  await page.goto(base + 'a4.html#memo');
+  await waitForMemo();
+  assert.equal(
+    await el('output').inputValue(),
+    'かいものメモ\nトマトとレタス\nハムとチキン\nみかんとレモン',
+  );
+  assert.equal(await el('memoHint').getAttribute('open'), null);
+  await el('memoHint').locator('summary').click();
+  assert.ok(await el('memoHint').locator('p').isVisible());
+  await el('sample').click();
+  assert.ok(await el('memoHint').isHidden());
+  await el('memoSample').click();
+  await waitForMemo();
+  assert.equal(await el('memoHint').getAttribute('open'), null);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.close();
+  console.log('Assembled memo passed at 390px');
+}
+
 async function check() {
   const browser = await chromium.launch({
     executablePath: process.env.CHROMIUM_BIN,
@@ -188,6 +246,7 @@ async function check() {
   try {
     await exercise(browser, 1280);
     await exercise(browser, 390);
+    await exerciseMemo(browser);
   } finally {
     await browser.close();
   }

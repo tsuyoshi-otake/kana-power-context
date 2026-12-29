@@ -1,11 +1,13 @@
 import { recognize } from './job.js?v=9';
 import { preview, picture } from './preview.js';
 import { formSample } from './form-sample.js';
+import { handwritingMemo } from './ink-memo.js';
 import { samplePage } from './sample.js';
 import { editor } from './editor.js?v=4';
 import { handwriting } from './handwriting.js';
 
 const $ = (id) => document.getElementById(id);
+const memoLabel = '実筆の合成メモ';
 let stop = () => {},
   original,
   name,
@@ -41,7 +43,7 @@ function run() {
   const start = performance.now();
   const options = {
     mode:
-      ['見本・A4', '手書き・A4'].includes(name) && $('format').value === 'auto'
+      ['見本・A4', '手書き・A4', memoLabel].includes(name) && $('format').value === 'auto'
         ? 'text'
         : $('format').value,
     threshold: Number($('threshold').value),
@@ -104,19 +106,40 @@ function start(canvas, label) {
   if (label !== '入力画像') $('format').value = 'auto';
   syncOptions();
   name = label;
+  $('memoHint').hidden = name !== memoLabel;
+  $('memoHint').open = false;
   original = canvas;
   $('source').textContent = name;
   $('restore').hidden = true;
   view.set(canvas);
   run();
 }
-function example() {
-  if (!output.canReplace()) return;
-  generation++;
+function sampleSettings() {
   $('threshold').value = '25';
   $('spacing').value = '1';
   $('rough').checked = false;
   $('context').checked = $('deskew').checked = true;
+}
+
+async function showMemo() {
+  const id = ++generation;
+  try {
+    const canvas = await handwritingMemo();
+    if (id !== generation || !output.canReplace()) return;
+    sampleSettings();
+    start(canvas, memoLabel);
+  } catch {
+    if (id === generation) {
+      notify('メモを読み込めません。もう一度「実筆メモ」を押してください。');
+      if (!original) example();
+    }
+  }
+}
+$('memoSample').onclick = showMemo;
+function example() {
+  if (!output.canReplace()) return;
+  generation++;
+  sampleSettings();
   start(samplePage(), '見本・A4');
 }
 $('sample').onclick = example;
@@ -205,7 +228,8 @@ const write = handwriting(
       document.querySelector('.result').scrollIntoView({ block: 'start' });
   },
   () => {
-    if (location.hash === '#write') history.replaceState(null, '', location.pathname + location.search);
+    if (location.hash === '#write')
+      history.replaceState(null, '', location.pathname + location.search);
     if (!original) example();
   },
 );
@@ -217,8 +241,10 @@ function openPad() {
 $('handwrite').onclick = $('resume').onclick = openPad;
 if (location.hash === '#write') openPad();
 else if (location.hash === '#form') showFormSample();
+else if (location.hash === '#memo') showMemo();
 else example();
 window.addEventListener('hashchange', () => {
   if (location.hash === '#write') openPad();
   else if (location.hash === '#form') showFormSample();
+  else if (location.hash === '#memo') showMemo();
 });

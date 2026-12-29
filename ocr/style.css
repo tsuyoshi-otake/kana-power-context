@@ -1080,3 +1080,16 @@ html:has(#notebook[open]) {
     min-height: 28px;
   }
 }
+#memoHint {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 1.8;
+  color: var(--dim);
+}
+#memoHint summary {
+  cursor: pointer;
+}
+#memoHint p {
+  margin: 8px 0;
+  font-size: 16px;
+}

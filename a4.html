@@ -14,9 +14,9 @@
     />
     <title>A4全文OCR・帳票認識 · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="ocr/style.css?v=7" />
+    <link rel="stylesheet" href="ocr/style.css?v=8" />
     <link rel="stylesheet" href="web/site.css?v=1" />
-    <script type="module" src="ocr/app.js?v=9"></script>
+    <script type="module" src="ocr/app.js?v=10"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -229,6 +229,7 @@
             <button id="resume" hidden aria-haspopup="dialog" aria-controls="notebook">
               書き足す
             </button>
+            <button id="memoSample">実筆メモ</button>
             <button id="formSample">帳票の見本</button>
             <button id="sample">
               <svg><use href="#reset-icon" /></svg>手書きの見本
@@ -236,6 +237,12 @@
           </div>
         </section>
       </div>
+      <details id="memoHint" hidden>
+        <summary>1文字ずつの実筆を並べた合成メモです。正解を見る</summary>
+        <p>かいものメモ<br />トマトとレタス<br />ハムとチキン<br />みかんとレモン</p>
+        <a href="index.html#handwriting">1文字ずつ試す</a> ·
+        <a href="web/handwriting/LICENSE.txt" target="_blank" rel="noopener">Omniglot · MIT</a>
+      </details>
       <div class="settings">
         <div class="settings-title">
           <svg><use href="#scan" /></svg>読み取り設定

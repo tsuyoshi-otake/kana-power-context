@@ -27,11 +27,11 @@
     <meta property="og:image:alt" content="手書きの「あ」を読み取り、5つの候補を表示したデモ画面" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="web/style.css?v=7" />
+    <link rel="stylesheet" href="web/style.css?v=8" />
     <link rel="stylesheet" href="web/sentence.css?v=1" />
     <link rel="stylesheet" href="web/site.css?v=1" />
     <script src="web/legacy.js"></script>
-    <script type="module" src="web/app.js?v=10"></script>
+    <script type="module" src="web/app.js?v=11"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -178,8 +178,9 @@
                 <button id="photoMode" aria-pressed="false">
                   <svg><use href="#image" /></svg>写真・画像
                 </button>
+                <button id="inkMode" aria-pressed="false">実筆見本</button>
               </div>
-              <div class="tools">
+              <div class="tools" id="inputTools">
                 <button title="1画戻す" aria-label="1画戻す" id="undo">
                   <svg><use href="#undoIcon" /></svg>
                 </button>
@@ -205,6 +206,17 @@
                   aria-label="手書き入力欄。指やマウスで1文字書いてください"
                 ></canvas>
                 <div id="startHint">見本の上からそのまま書けます</div>
+              </div>
+              <div id="inkBoard" hidden>
+                <span id="inkNumber" class="badge"></span>
+                <button id="inkAnswer" aria-pressed="false">正解を見る</button>
+                <button id="inkPrev" aria-label="前の実筆">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7" /></svg>
+                </button>
+                <div id="inkLetter"></div>
+                <button id="inkNext" aria-label="次の実筆">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </button>
               </div>
               <div id="photo" hidden>
                 <div class="upload center" id="drop">
@@ -249,6 +261,14 @@
               <div class="examples">
                 <span>見本</span>
                 <div id="samples"></div>
+              </div>
+            </div>
+            <div id="inkTools" hidden>
+              <div id="inkStrip" role="group" aria-label="崩れた手書きの見本"></div>
+              <div class="inkCredits">
+                <a href="web/handwriting/LICENSE.txt" target="_blank" rel="noopener">Omniglot · MIT</a>
+                <a id="inkOriginal" download>原画像を保存</a>
+                <a href="a4.html#memo">メモで試す ↗</a>
               </div>
             </div>
             <div id="photoTools" class="lower" hidden>

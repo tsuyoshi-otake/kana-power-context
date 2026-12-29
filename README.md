@@ -2,11 +2,21 @@
 
 **0.89 MBで、漢字・ひらがな・カタカナなど6,540文字をブラウザ内で認識。** 手書きかな1,820枚の正解率は、画像のみで **96.59%**、前後の正しい文字を指定すると **99.45%** でした。
 
-[**手書きで試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[走り書きを試す](https://tsuyoshi-otake.github.io/kana-power-context/#rough)　·　[写真を貼り付ける](https://tsuyoshi-otake.github.io/kana-power-context/#photo)　·　[A4全文OCR](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票を試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[開発ガイドとSDK](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)
+[**手書きで試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[崩れた実筆12字](https://tsuyoshi-otake.github.io/kana-power-context/#handwriting)　·　[走り書き補正](https://tsuyoshi-otake.github.io/kana-power-context/#rough)　·　[写真を貼り付ける](https://tsuyoshi-otake.github.io/kana-power-context/#photo)　·　[A4全文OCR](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票を試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[開発ガイドとSDK](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)
 
 [![実際のデモで「あ」「の」「山」を順に認識して句点を加え、上部に「あの山。」が残った画面。次の「あ」はまだ候補の状態](docs/ocr-single.png)](https://tsuyoshi-otake.github.io/kana-power-context/)
 
 **1文字ずつ書いて、文章にできます。** 見本の上に書いて候補を選び、「文章に追加」を押すと、画面上部に文字が残ります。書き途中の候補は入りません。画像と文章は端末内で処理し、APIキーも推論サーバーも使いません。
+
+## 崩れた字、読めますか？
+
+[**実筆12字を試す**](https://tsuyoshi-otake.github.io/kana-power-context/#handwriting)　·　[**4行の買い物メモを読む**](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#memo)
+
+[![「む」の実筆と、線のつぶれや字形の崩れがあるかな12字の一覧](docs/ocr-handwriting.png)](https://tsuyoshi-otake.github.io/kana-power-context/#handwriting)
+
+「実筆見本」で文字を選び、「正解を見る」で答え合わせできます。例えば、前後の文字を空にして「走り書き補正」をオンにすると、[11番の「フ」](https://tsuyoshi-otake.github.io/kana-power-context/#handwriting-11) は「丁」から「フ」に直ります。[12番の「シ」](https://tsuyoshi-otake.github.io/kana-power-context/#handwriting-12) は逆に「ツ」と誤読します。
+
+1文字の見本には [Omniglotの手書き原画像](web/handwriting/README.md) をそのまま使いました。買い物メモは、個別に書かれた26字を4行に並べた合成原稿です。モデル開発に用いたデータから見本を選んでいるため、初見の筆跡に対する精度評価には使っていません。
 
 ## 走り書き補正
 
@@ -402,11 +412,12 @@ python -m http.server 8000 --bind 127.0.0.1
 |---|---|
 | 本プロジェクトのコード、`web/conv.wasm`、かな補助・文脈モデルの自作重み（`models/`、`models/compact/`、`models/packed/`）、帳票用の英数字モデル（`ocr/latin-data.js`） | Apache License 2.0 |
 | KanjiDNN v4改変版（標準版と軽量版の `power_ascii.npz`、ブラウザの `power_ascii.kpc`）、元のラベル表 | [原版](https://huggingface.co/gaiseras/kanjiDNN)と同じ Apache License 2.0。改変内容は [NOTICE.txt](NOTICE.txt) に記載 |
+| 実筆見本・買い物メモの [Omniglot画像36枚](web/handwriting/README.md) | [MIT](web/handwriting/LICENSE.txt) © 2015 Brenden Lake |
 | Tatoeba由来の文例断片（`data/long_test.npz` の文字列部分） | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)。[提供者一覧](data/TATOEBA-AUTHORS.txt) と [文ID](results/long_cv.csv) を参照 |
 
 **再配布する場合**は、[LICENSE.txt](LICENSE.txt) の全文を添付し、[NOTICE.txt](NOTICE.txt) の該当する帰属表示を読める形で残してください。変更したファイルには変更した旨を明記し、ソースを配布する場合は関連する著作権表示などを保持してください。詳しくはライセンス第4条をご覧ください。ブラウザ版の推論に評価用の文例やMozc辞書は不要です。
 
-**第三者の素材**には各提供元の条件が適用されます。学習・評価用の原画像、フォントファイル、元の文例集は同梱していません。かな補助モデルの追加学習に使った [real-handwritten-kana](https://huggingface.co/datasets/JustANormalTinkerer/real-handwritten-kana) については、配布ページでライセンスを確認できませんでした。このプロジェクトの許諾は、第三者の素材を利用・再配布する権利まで保証するものではありません。
+**第三者の素材**には各提供元の条件が適用されます。デモ用に同梱したOmniglotの36枚を除き、学習・評価用の原画像、フォントファイル、元の文例集は同梱していません。SDKのZIPには見本画像も含みません。かな補助モデルの追加学習に使った [real-handwritten-kana](https://huggingface.co/datasets/JustANormalTinkerer/real-handwritten-kana) については、配布ページでライセンスを確認できませんでした。このプロジェクトの許諾は、第三者の素材を利用・再配布する権利まで保証するものではありません。
 
 ## 参考文献・ライセンス
 
