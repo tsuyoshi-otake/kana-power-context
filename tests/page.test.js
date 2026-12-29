@@ -82,14 +82,17 @@ test('compact page reader loads five model files and preserves signed-power pred
     paths.add(path);
     return readFile(path);
   });
-  const files = [...paths].filter((p) => p.endsWith('.npz'));
+  const files = [...paths].filter((p) => p.endsWith('.kpc'));
   assert.equal(files.length, 5);
-  assert.ok(files.every((p) => p.startsWith('models/compact/')));
+  assert.ok(files.every((p) => p.startsWith('models/packed/')));
   const bytes = await Promise.all(files.map(async (f) => (await readFile(f)).length));
   assert.equal(
     bytes.reduce((n, b) => n + b, 0),
-    2795719,
+    2555335,
   );
+  const html = await readFile('a4.html', 'utf8');
+  const size = (bytes.reduce((n, b) => n + b, 0) / 1e6).toFixed(2);
+  assert.ok(html.includes('日本語モデル <strong>' + size + ' MB</strong>'));
   const page = segment(...paper(0.05));
   const results = read(page, page.lines[0].slice(0, 3));
   assert.equal(results.map((x) => x.plain).join(''), '山山山');
@@ -131,7 +134,9 @@ test('line decoding agrees with exhaustive path search including singleton cells
 
 test('Single-character recognition is the default and the A4 CER matches the saved predictions', async () => {
   const [page, one, readme, raw] = await Promise.all(
-    ['a4.html', 'index.html', 'README.md', 'results/page_eval.json'].map((p) => readFile(p, 'utf8')),
+    ['a4.html', 'index.html', 'README.md', 'results/page_eval.json'].map((p) =>
+      readFile(p, 'utf8'),
+    ),
   );
   assert.match(page, /src="ocr\/app\.js(?:\?v=\d+)?"/);
   assert.match(page, /href="\.\/">1文字認識/);

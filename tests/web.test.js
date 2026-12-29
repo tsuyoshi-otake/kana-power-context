@@ -52,7 +52,7 @@ test('the demo and README match the compact model files and held-out predictions
   );
   const files = ['power_ascii', 'fold5', 'hi_5', 'language', 'cloze', 'long'];
   const bytes = await Promise.all(
-    files.map(async (name) => (await readFile('models/compact/' + name + '.npz')).length),
+    files.map(async (name) => (await readFile('models/packed/' + name + '.kpc')).length),
   );
   const [header, ...rows] = csv
     .trim()
@@ -60,14 +60,28 @@ test('the demo and README match the compact model files and held-out predictions
     .map((line) => line.split(','));
   assert.equal(rows.length, 1820);
   assert.ok(rows.every((row) => row.length === header.length));
+  const report = JSON.parse(await readFile('results/packed.json', 'utf8'));
+  assert.equal(report.identicalScores, rows.length * 6541);
+  assert.equal(report.identicalContextScores, rows.length * 48);
   const truth = header.indexOf('truth');
   assert.ok(truth >= 0);
   for (const [mode, count] of Object.entries({ image: 3, joint: 5, given: 6 })) {
     const col = header.indexOf(mode);
     assert.ok(col >= 0);
     const correct = rows.filter((row) => row[truth] === row[col]).length;
+    if (mode === 'image') assert.equal(report.correct, correct);
+    if (mode === 'given') assert.equal(report.given, correct);
     const rate = ((100 * correct) / rows.length).toFixed(2) + '%';
-    const size = (bytes.slice(0, count).reduce((sum, n) => sum + n, 0) / 1e6).toFixed(2) + ' MB';
+    // The 9-image experiment still uses the Python NPZ reader.
+    const used =
+      mode === 'joint'
+        ? await Promise.all(
+            files
+              .slice(0, count)
+              .map(async (name) => (await readFile('models/compact/' + name + '.npz')).length),
+          )
+        : bytes.slice(0, count);
+    const size = (used.reduce((sum, n) => sum + n, 0) / 1e6).toFixed(2) + ' MB';
     const block = html.split('data-mode="' + mode + '"')[1]?.split('</dd>')[0];
     assert.ok(block?.includes(size) && block.includes(rate), mode + ' on Pages');
     const score = correct.toLocaleString('en-US') + ' / 1,820';

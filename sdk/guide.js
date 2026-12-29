@@ -3,8 +3,8 @@ import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
 import { drawSample } from '../web/samples.js';
 import { picture } from '../ocr/picture.js';
-import { archive } from './archive.js';
-import { assemble } from './files.js';
+import { archive } from './archive.js?v=2';
+import { assemble } from './files.js?v=2';
 
 const $ = (id) => document.getElementById(id);
 let mode = 'single',
@@ -214,7 +214,7 @@ $('download').onclick = async () => {
       if (!response.ok) throw new Error(path + ' を取得できませんでした。');
       return new Uint8Array(await response.arrayBuffer());
     });
-    const file = archive(entries);
+    const file = await archive(entries);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
     link.download = 'kana-ocr.zip';

@@ -1,5 +1,6 @@
 * text=auto eol=lf
 *.npz binary
+*.kpc binary
 *.wasm binary
 *.csv text eol=lf
 /data/KanjiDNN_v4_classes.json -text

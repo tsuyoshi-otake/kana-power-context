@@ -15,12 +15,12 @@ export const files = [
   'NOTICE.txt',
   'data/TATOEBA-AUTHORS.txt',
   'web/conv.wasm',
-  'web/compact.json',
+  'web/packed.json',
   'data/KanjiDNN_v4_classes.json',
   ...['power_ascii', 'fold5', 'hi_5', 'language', 'cloze', 'long'].map(
-    (name) => 'models/compact/' + name + '.npz',
+    (name) => 'models/packed/' + name + '.kpc',
   ),
-  ...modules('web', 'worker image models vision language'),
+  ...modules('web', 'worker image models packed vision language'),
   ...modules(
     'ocr',
     `amounts contrast dakuten font-check forms glyph grid grid-fit

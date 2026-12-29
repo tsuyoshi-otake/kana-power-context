@@ -1,4 +1,4 @@
-import { openModels } from './models.js?v=2';
+import { openModels } from './models.js?v=3';
 import { loadVision, rank } from './vision.js';
 import { loadLanguage } from './language.js';
 

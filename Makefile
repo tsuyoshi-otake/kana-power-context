@@ -11,6 +11,7 @@ fit.so: src/fit.c
 ZIG ?= zig
 .PHONY: web
 web: web/conv.wasm web/manifest.json web/compact.json
+	node src/pack.mjs
 web/conv.wasm: web/conv.c
 	$(ZIG) cc -target wasm32-freestanding -O3 -msimd128 -fno-builtin -nostdlib -Wl,--no-entry -Wl,--export-memory -Wl,--export=__heap_base -Wl,--initial-memory=25165824 -Wl,--strip-all -o $@ $<
 web/manifest.json web/compact.json &: src/web_manifest.py $(wildcard models/compact/*.npz) models/power_ascii.npz models/fold5.npz models/hi_5.npz models/language.npz models/cloze.npz models/long.npz

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { inflateRawSync } from 'node:zlib';
 import { posix } from 'node:path';
 import { archive } from '../sdk/archive.js';
 import { assemble, files } from '../sdk/files.js';
@@ -16,7 +17,7 @@ test('SDK contains dependencies, compact models and notices, without evaluation 
     'README.md',
     'example.html',
     'web/conv.wasm',
-    'web/compact.json',
+    'web/packed.json',
     'data/TATOEBA-AUTHORS.txt',
     'LICENSE.txt',
     'NOTICE.txt',
@@ -26,7 +27,7 @@ test('SDK contains dependencies, compact models and notices, without evaluation 
   for (const path of files) {
     assert.doesNotMatch(
       path,
-      /^(?:results|tests|benchmarks|cache|src)\/|^models\/(?!compact\/)|^data\/long_test/,
+      /^(?:results|tests|benchmarks|cache|src)\/|^models\/(?!packed\/)|^data\/long_test/,
     );
     if (!/\.(js|html)$/.test(path)) continue;
     const source = await readFile(path, 'utf8');
@@ -37,10 +38,10 @@ test('SDK contains dependencies, compact models and notices, without evaluation 
     }
   }
   for (const key of ['power_ascii', 'hi_5', 'fold5', 'cloze', 'language', 'long'])
-    assert.ok(files.includes('models/compact/' + key + '.npz'));
-  const blob = archive(entries);
+    assert.ok(files.includes('models/packed/' + key + '.kpc'));
+  const blob = await archive(entries);
   assert.equal(blob.type, 'application/zip');
-  assert.equal((blob.size / 1e6).toFixed(2), '3.30');
+  assert.equal((blob.size / 1e6).toFixed(2), '2.89');
   const zip = Buffer.from(await blob.arrayBuffer());
   assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50);
   assert.equal(zip.readUInt16LE(zip.length - 12), paths.size);
@@ -52,7 +53,15 @@ test('SDK contains dependencies, compact models and notices, without evaluation 
     const start = local + 30 + zip.readUInt16LE(local + 26);
     assert.equal(zip.toString('utf8', local + 30, start), path);
     assert.equal(zip.readUInt32LE(index + 24), bytes.length);
-    assert.deepEqual(zip.subarray(start, start + bytes.length), bytes);
+    const method = zip.readUInt16LE(index + 10);
+    const size = zip.readUInt32LE(index + 20);
+    assert.equal(zip.readUInt16LE(local + 8), method);
+    assert.equal(zip.readUInt32LE(local + 18), size);
+    assert.ok(method === 8 || method === 0);
+    if (path.endsWith('.kpc')) assert.equal(method, 0);
+    if (path.endsWith('kana.js')) assert.equal(method, 8);
+    const payload = zip.subarray(start, start + size);
+    assert.deepEqual(method === 8 ? inflateRawSync(payload) : payload, bytes);
     index += 46 + zip.readUInt16LE(index + 28);
   }
   assert.equal(index, zip.length - 22);
@@ -63,7 +72,7 @@ test('SDK build rejects inconsistent deployment data', async () => {
     /kana\.js/,
   );
   const bytes = Buffer.from(
-    await archive([['test', new TextEncoder().encode('123456789')]]).arrayBuffer(),
+    await (await archive([['test', new TextEncoder().encode('123456789')]])).arrayBuffer(),
   );
   assert.equal(bytes.readUInt32LE(14), 0xcbf43926);
 });

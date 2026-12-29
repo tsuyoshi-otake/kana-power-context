@@ -1,0 +1,40 @@
+{
+  "images": 1820,
+  "classes": 6541,
+  "identicalScores": 11904620,
+  "correct": 1755,
+  "given": 1809,
+  "identicalContextScores": 87360,
+  "folds": [
+    {
+      "fold": 0,
+      "matched": 364,
+      "correct": 354,
+      "given": 363
+    },
+    {
+      "fold": 1,
+      "matched": 364,
+      "correct": 336,
+      "given": 358
+    },
+    {
+      "fold": 2,
+      "matched": 364,
+      "correct": 358,
+      "given": 363
+    },
+    {
+      "fold": 3,
+      "matched": 364,
+      "correct": 351,
+      "given": 361
+    },
+    {
+      "fold": 4,
+      "matched": 364,
+      "correct": 356,
+      "given": 364
+    }
+  ]
+}

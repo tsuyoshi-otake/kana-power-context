@@ -4,6 +4,10 @@
 
 [開発ガイドとSDKのダウンロード](https://tsuyoshi-otake.github.io/kana-power-context/developer.html) · [動作サンプル](https://tsuyoshi-otake.github.io/kana-power-context/example.html) · [評価条件](https://github.com/tsuyoshi-otake/kana-power-context#印刷原稿の認識結果)
 
+モデルの合計は1文字の画像だけで **1.90 MB**、前後の文字を指定すると **2.77 MB**、A4の横書きで **2.56 MB** です。帳票の英数字を含めると **2.57 MB** です。モデルの数値はv0.1.0と同一です。
+
+**v0.1.0から更新する場合**　`recognize()` の呼び出し方は同じです。フォルダ一式を入れ替え、静的ファイルのキャッシュを更新してください。`models/packed/*.kpc` はブラウザが可逆展開します。未知の拡張子が拒否されるサーバーでは `.kpc` のMIMEタイプを `application/octet-stream` に設定します。
+
 ## まず見本を動かす
 
 1. 開発ガイドからZIPを取得して展開します。
@@ -115,7 +119,7 @@ try {
 
 - `kana.js` と同じ場所に `kana.d.ts` があります。静的配信での利用を想定しています。フレームワークからはブラウザ側で同じオリジンのURLを参照し、バンドル時にWorkerやモデルの相対位置が変わらないようにしてください。
 - HTTPSまたはlocalhostで配信します。HTMLのダブルクリック（file://）では動作しません。ES Modules、Web Worker、WebAssembly SIMD、DecompressionStream、Web Crypto、createImageBitmapが必要です。Node.js上で動かす推論APIではありません。
-- `web/`、`ocr/`、`data/`、`models/compact/` 内のファイルを移動せず、.jsはJavaScriptとして、.wasmと.npzはバイナリのまま配信してください。モデル取得エラーでは、開発者ツールのNetworkで404やHTMLへのリダイレクトがないかを確認してください。
+- `web/`、`ocr/`、`data/`、`models/packed/` 内のファイルを移動せず、.jsはJavaScriptとして、.wasmと.kpcはバイナリのまま配信してください。モデル取得エラーでは、開発者ツールのNetworkで404やHTMLへのリダイレクトがないかを確認してください。
 - 画像は端末内で処理し、コードとモデルを配信元から取得します。重みの復元にはJavaScriptの64ビット整数オーバーフロー、畳み込みには同梱のWebAssembly SIMDを使います。`web/conv.wasm` 単体ではOCRを実行できません。
 
 ## 商用利用

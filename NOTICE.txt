@@ -2,7 +2,7 @@ Japanese power-weight kana experiments, 2026-12-28
 
 Kana Power Context provides its own code and trained weights under the
 Apache License, Version 2.0 (see LICENSE.txt). This includes the project's
-kana and context weights in models/ and models/compact/ and the form
+kana and context weights in models/, models/compact/ and models/packed/ and the form
 recognizer in ocr/latin-data.js. Commercial use is permitted. This notice
 does not relicense third-party datasets, fonts or evaluation text.
 
@@ -14,6 +14,8 @@ Modifications include substituting modular-power codes, gains and scales
 for weights and replacing the output projection with an ASCII readout.
 models/compact/power_ascii.npz further reduces the number of residual
 seed banks for convolutional and hidden weights and uses ZIP compression.
+The KPC files in models/packed/ are lossless encodings of the compact
+inference arrays, including the modified KanjiDNN weights in power_ascii.kpc.
 The label list is unchanged. No endorsement is implied.
 KanjiDNN v4 training credits include KanjiVG by Ulrich Apel
 (https://kanjivg.tagaini.net/) and the ETL Character Database by the

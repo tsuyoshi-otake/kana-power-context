@@ -1,20 +1,20 @@
 # Kana Power Context
 
-**日本語の全文OCRが2.80 MB、帳票用の英数字を加えても2.81 MB。** 整数オーバーフローを利用してモデルの重みを復元します。手書きのメモも撮影した帳票も、画像をサーバーに送らずブラウザ内で読み取れます。
+**1文字認識は1.90 MB、A4全文OCRは2.56 MB、帳票の英数字を含めても2.57 MB。** 64ビット整数のオーバーフローで重みを生成する日本語OCRです。手書きのメモも撮影した帳票も、画像をサーバーに送らずブラウザ内で読み取れます。
 
 **商用利用OK**　自作のコードと学習済み重みは [Apache License 2.0](LICENSE.txt) で公開しています。社内システムや有料アプリ、SaaSに組み込めます。[対象と再配布の条件](#商用利用と再配布)
 
-[**1文字認識を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[A4に直接書く](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)　·　[A4の写真や見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票の見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[軽量モデル](models/compact)　·　[Leanによる検証](proof/Contrast.lean)
+[**1文字認識を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[A4に直接書く](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#write)　·　[A4の写真や見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[帳票の見本で試す](https://tsuyoshi-otake.github.io/kana-power-context/a4.html#form)　·　[ブラウザ用モデル](models/packed)　·　[Leanによる検証](proof/Contrast.lean)
 
-トップページは**1文字認識**です。漢字・ひらがな・カタカナを一括判定します。手書きかな1,820枚で、画像1枚なら **2.01 MB・96.43%**、前後の画像も使うPython版なら **2.80 MB・99.12%** でした。[評価条件と前後の正解文字を与えた場合の結果](#1文字認識の評価)
+トップページは**1文字認識**です。手書きかな1,820枚の正解率は、画像のみで **96.43%**、前後の正解文字を指定すると **99.40%**。モデルを可逆圧縮しても、画像ごとの全6,541候補のスコアが一致しました。[圧縮前後の比較](#ブラウザ版の可逆圧縮) · [評価条件と前後の正解文字を与えた場合の結果](#1文字認識の評価)
 
 ## Webアプリに組み込む
 
-**[SDK v0.1.0をダウンロード（ZIP・3.30 MB）](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.1.0/kana-ocr.zip)**　·　[リリースノートとSHA-256](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.1.0)
+**[SDK v0.1.1をダウンロード（ZIP・2.89 MB）](https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v0.1.1/kana-ocr.zip)**　·　[リリースノートとSHA-256](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.1.1)
 
 **[開発ガイドで試す ↗](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)**　·　[最小サンプル](https://tsuyoshi-otake.github.io/kana-power-context/example.html)　·　[API仕様とコピペ用HTML](sdk/README.md)　·　[TypeScript型定義](kana.d.ts)
 
-ZIP（約3.30 MB）を展開し、`kana-ocr/` フォルダをWebサーバーの公開ディレクトリに置きます。モデル・WebAssembly・型定義・実行例を同梱しています。HTTPSまたはlocalhostから開いてください。
+ZIP（約2.89 MB）を展開し、`kana-ocr/` フォルダをWebサーバーの公開ディレクトリに置きます。モデル・WebAssembly・型定義・実行例を同梱しています。HTTPSまたはlocalhostから開いてください。
 
 ```js
 import { recognize } from './kana-ocr/kana.js';
@@ -143,7 +143,7 @@ console.log(result.text);
 [紙面の前処理](ocr/contrast.js) → [傾き補正と罫線の除去](ocr/paper.js) → [行・文字の切り出し](ocr/layout.js) → [1文字の認識](web/vision.js) → [行全体の文脈補正](ocr/sequence.js)
 
 - 最大±8度の範囲で行の傾きを推定します。文字同士の隙間と字幅から行内の分割位置を決めます。漢字の偏と旁を別の文字にしないよう、複数の区切り方を比較します。
-- 1文字版と同じ軽量モデルとWebAssembly SIMDを使います。出力層では、ASCII 1文字を11〜20乗し、64ビット整数のオーバーフローを利用して10個ずつ重みを作ります。画像モデル3ファイルと文脈モデル2ファイルは合計 **2,795,719バイト**。実行コード・ラベル表・使用メモリは含みません。
+- 1文字版と同じ軽量モデルとWebAssembly SIMDを使います。出力層では、ASCII 1文字を11〜20乗し、64ビット整数のオーバーフローを利用して10個ずつ重みを作ります。画像モデル3ファイルと文脈モデル2ファイルは合計 **2,555,335バイト**。実行コード・ラベル表・使用メモリは含みません。
 - [濁点を分離](ocr/dakuten.js)して本体も同じモデルで読みます。例えば「バ」と「ド」で迷ったとき、本体が「ハ」に見えれば「バ」を優先します。[小書き文字・長音符](ocr/kana-shape.js)は周囲との大きさや位置を比べます。候補が拮抗した漢字では、[線を細くした画像](ocr/ink-views.js)も使います。これらの処理に追加のモデルは使いません。
 - [印刷原稿](ocr/typeset.js)では文字の中心間隔と高さのそろい方を調べ、分かれた画を再結合します。文脈と字形が食い違うときは横線の本数や濁点を照合します。ブラウザでは[端末の日本語フォント](ocr/font-check.js)との一致が強い場合に候補を再判定します。照合用の字形は処理中に生成し、配布モデルには追加していません。
 - 漢字とかなの混在を想定し、画像認識は `--balanced` 相当です。各字の上位10候補から行全体の経路をViterbi法で探索し、前後2字ずつを使って再採点します。低頻度の候補への過剰な補正を抑えるため、事前確率の補正項に下限を設けています。前後の正解文字は使いません。
@@ -153,7 +153,7 @@ console.log(result.text);
 
 - [罫線から傾きと遠近歪みを推定](ocr/grid-fit.js)し、[交点から表とセルを検出](ocr/grid.js)します。表の外側にある文字も読み、[見出しと列の位置](ocr/forms.js)から項目ごとに読み方を選びます。
 - [印刷文字](ocr/printed.js)は端末のフォントで作った字形と照合します。[手書きの欄](ocr/pen-cell.js)には日本語モデルを使い、濁点・小書き文字などを考慮します。会社名や銘柄名では画像の候補に含まれる一般的な業種名・法人種別を再採点します。
-- [帳票用の英数字モデル](ocr/latin.js)は合成字形88,800枚で学習した37分類の小型ネットワークです。日本語モデルと同じく11〜20乗の下位64ビットから重みを復元します。追加のパラメータは10,466バイトで、日本語と合計 **2,806,185バイト**。JavaScript上のBase64表記、ラベルや実行コード、メモリ消費はモデルサイズに含めていません。1文字認識にはこの追加モデルを読み込みません。
+- [帳票用の英数字モデル](ocr/latin.js)は合成字形88,800枚で学習した37分類の小型ネットワークです。日本語モデルと同じく11〜20乗の下位64ビットから重みを復元します。追加のパラメータは10,466バイトで、日本語と合計 **2,565,801バイト**。JavaScript上のBase64表記、ラベルや実行コード、メモリ消費はモデルサイズに含めていません。1文字認識にはこの追加モデルを読み込みません。
 - [金額照合と出力](ocr/amounts.js)は認識後に行い、計算結果で読み取った金額を上書きしません。
 
 ### A4比率の合成原稿での検証
@@ -200,15 +200,15 @@ npm test
 
 **ひらがな 99.67% ｜ カタカナ 98.56% ｜ 6,541候補を一括判定**
 
-軽量版は、前後の画像を使うかな認識でモデルを**42.1%小型化**。手書きかな1,820枚のうち、正解は**1,804枚**でした。前後の正解文字は与えていません。
+Python軽量版は、前後の画像を使うかな認識で標準版からモデルを**42.1%小型化**。手書きかな1,820枚のうち、正解は**1,804枚**でした。前後の正解文字は与えていません。
 
-[**1文字版を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[軽量モデル](models/compact)　·　[1枚ごとの認識結果](results/compact_cv.csv)
+[**1文字版を試す ↗**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[ブラウザ用モデル](models/packed)　·　[1枚ごとの認識結果](results/compact_cv.csv)
 
 | 軽量版の使い方 | モデルサイズ | 第1候補の正解率 | 正解数 |
 |---|---:|---:|---:|
 | 前後の画像も認識して中央の1文字を判定（Python版） | **2.80 MB** | **99.12%** | 1,804 / 1,820 |
-| 1文字の画像のみ | **2.01 MB** | **96.43%** | 1,755 / 1,820 |
-| 前後の正解文字を指定 | **3.02 MB** | **99.40%** | 1,809 / 1,820 |
+| 1文字の画像のみ（ブラウザ版） | **1.90 MB** | **96.43%** | 1,755 / 1,820 |
+| 前後の正解文字を指定（ブラウザ版） | **2.77 MB** | **99.40%** | 1,809 / 1,820 |
 
 > Omniglotの手書きかな91字種を使った5分割交差検証です。前後の文脈は例文と単文字画像を組み合わせて作成しました。自然な手書き文章や全6,540文字の実筆での精度は未測定です。[軽量版の評価条件](#軽量版の評価条件)
 
@@ -222,7 +222,7 @@ npm test
 - **写真・画像**　画像を選択、カメラ撮影、ドラッグ＆ドロップ、または Ctrl+V / ⌘+V で貼り付けます。複数の文字がある場合は、読みたい1文字をドラッグして囲みます。
 - **文脈補正**　「山」なら前に「富士」、後ろに「に登る」と入力します。前後各4文字までを使って画像の上位48候補を並べ替えます。
 
-1文字版も軽量モデルを使い、画像も前後の文字も端末内で処理します。1文字の認識に必要なモデルは2.01 MBです。前後の文字を入力したときだけ文脈モデルを読み込み、合計3.02 MBになります。JavaScriptの `BigInt.asIntN(64, ...)` で重みを復元し、Web WorkerとWebAssembly SIMDで推論します。
+1文字版も軽量モデルを使い、画像も前後の文字も端末内で処理します。1文字の認識に必要なモデルは1.90 MBです。前後の文字を入力したときだけ文脈モデルを読み込み、合計2.77 MBになります。JavaScriptの `BigInt.asIntN(64, ...)` で重みを復元し、Web WorkerとWebAssembly SIMDで推論します。
 
 上の表の2.80 MB・99.12%は、Python版の `--compact --center` で9枚の画像から中央の文字を推定した結果です。A4全文OCRの成績とは評価の単位が異なります。
 
@@ -272,6 +272,37 @@ python src/read.py --compact --balanced sample.png
 
 ## モデルの小型化
 
+### ブラウザ版の可逆圧縮
+
+**v0.1.0と同じ重みで、A4全文OCRのモデルを240,384バイト削減しました。** 文字種や層数はそのままです。1文字認識は画像用の3ファイルだけを読み込みます。A4では文脈用の2ファイルを、前後の文字を手入力する場合はさらに1ファイルを使います。
+
+| 用途 | v0.1.0（NPZ） | v0.1.1（KPC） | 削減率 |
+|---|---:|---:|---:|
+| 1文字の画像のみ | 2,006,462 B | **1,899,201 B** | **5.35%** |
+| A4全文OCR | 2,795,719 B | **2,555,335 B** | **8.60%** |
+| 1文字＋前後の指定文字 | 3,017,916 B | **2,771,106 B** | **8.18%** |
+| SDK一式のZIP（コード・サンプルなどを含む） | 3.30 MB | **2.89 MB** | 約12.5% |
+
+[圧縮処理](src/pack.mjs) は、畳み込み層で隣り合う種の偏りを利用して、出現しやすい種に短い符号を割り当てます。文脈モデルでは、3文字の並びを既存の2文字の索引で表します。[読込時](web/packed.js) に元の種と係数を復元し、従来どおり [11〜20乗の下位64ビット](web/models.js) から重みを作ります。ブラウザ用のZIPはKPCのみを収録します。Pythonと再検証には従来の [NPZ](models/compact) を使います。
+
+- **復元の検証**　6ファイルの推論用配列125個が型も含めてバイト単位で一致しました。[自動テスト](tests/packed.test.js)
+- **手書きかな**　学習に使っていない分割の画像を使い、同じWebAssembly推論で圧縮前後を比較しました。1,820枚 × 6,541候補の **11,904,620スコアすべてが一致**。画像のみの正解はともに1,755枚です。前後の正解文字を与えた場合も、上位48候補の計87,360スコアが一致し、正解はともに1,809枚でした。[分割ごとの結果](results/packed.json)
+- **全文OCR**　合成手書き3枚の全文出力は圧縮前と一致し、誤りは4件／906文字でした。端末に同じフォントがある条件の印刷18枚では0件／2,395文字でした。
+- **起動時間**　ファイルをメモリに用意した上で、新しいWorkerで1文字認識の準備が整うまでを7回測りました。Node.js 24.24.0、Linux x64での中央値はNPZが124 ms、KPCが324 msでした。展開処理が増えます。端末や通信速度によって実際の待ち時間は変わります。展開後のモデルサイズと推論処理は同じです。
+
+```sh
+# 既存のNPZからブラウザ用モデルを構築し、各配列を検証
+npm run pack:models
+npm test
+node benchmarks/load.mjs
+
+# 学習時のPython依存関係を用意した上で、5分割の全スコアを比較
+PYTHONPATH=src python benchmarks/packed_inputs.py
+node benchmarks/packed.mjs
+```
+
+### Python版の軽量モデルと標準モデル
+
 標準版と比べ、前後の画像も使う構成は4,826,083バイトから2,795,719バイトになりました。正解数の差は1枚です。比較用の標準版はPythonで `--compact` を外すと利用できます。
 
 | 評価条件 | 軽量版 | 標準版 |
@@ -307,7 +338,7 @@ python src/read.py --compact --balanced sample.png
 | Tomoeの登録字形 | 2,962 / 3,035 | 2,978 / 3,035 |
 | Noto Sans CJK JPの活字 | 6,420 / 6,540 | 6,450 / 6,540 |
 
-軽量版の推論には `models/compact/` の各ファイルを使います。評価用の重みは各分割の標準版から実行時に生成します。比較用に全パラメーターを保持して圧縮する方法も用意しました。自動補正用の合計は4,213,783バイトです。全配列の復元と一致を検査します。ファイルサイズの削減率は展開後の使用メモリや計算時間の削減率とは異なります。
+Python軽量版の推論には `models/compact/` の各ファイルを使います。評価用の重みは各分割の標準版から実行時に生成します。比較用に全パラメーターを保持して圧縮する方法も用意しました。自動補正用の合計は4,213,783バイトです。全配列の復元と一致を検査します。ファイルサイズの削減率は展開後の使用メモリや計算時間の削減率とは異なります。
 
 ```sh
 # 配布済み軽量版で1,820枚を再測定
@@ -411,8 +442,8 @@ bash rebuild.sh /usr/share/fonts/opentype/noto
 
 | 対象 | 条件と出典 |
 |---|---|
-| 本プロジェクトのコード、`web/conv.wasm`、かな補助・文脈モデルの自作重み（`models/` と `models/compact/`）、帳票用の英数字モデル（`ocr/latin-data.js`） | Apache License 2.0 |
-| KanjiDNN v4改変版（標準版と軽量版の `power_ascii.npz`）、元のラベル表 | [原版](https://huggingface.co/gaiseras/kanjiDNN)と同じ Apache License 2.0。改変内容は [NOTICE.txt](NOTICE.txt) に記載 |
+| 本プロジェクトのコード、`web/conv.wasm`、かな補助・文脈モデルの自作重み（`models/`、`models/compact/`、`models/packed/`）、帳票用の英数字モデル（`ocr/latin-data.js`） | Apache License 2.0 |
+| KanjiDNN v4改変版（標準版と軽量版の `power_ascii.npz`、ブラウザの `power_ascii.kpc`）、元のラベル表 | [原版](https://huggingface.co/gaiseras/kanjiDNN)と同じ Apache License 2.0。改変内容は [NOTICE.txt](NOTICE.txt) に記載 |
 | Tatoeba由来の文例断片（`data/long_test.npz` の文字列部分） | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)。[提供者一覧](data/TATOEBA-AUTHORS.txt) と [文ID](results/long_cv.csv) を参照 |
 
 **再配布する場合**は、[LICENSE.txt](LICENSE.txt) の全文を添付し、[NOTICE.txt](NOTICE.txt) の該当する帰属表示を読める形で残してください。変更したファイルには変更した旨を明記し、ソースを配布する場合は関連する著作権表示などを保持してください。詳しくはライセンス第4条をご覧ください。ブラウザ版の推論に評価用の文例やMozc辞書は不要です。

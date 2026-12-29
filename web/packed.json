@@ -1,0 +1,20 @@
+{
+  "power_ascii": {
+    "sha256": "2c28954ad1782ca98ca4904815251604c1a7b2e75b2cda74a307d6bf4745d827"
+  },
+  "fold5": {
+    "sha256": "714a2aee9ecc97bb023f6d720e329fb8ec4edaffc614c6a8b0ef1c0618d9d961"
+  },
+  "hi_5": {
+    "sha256": "ab58ad250cc969e79c128456f499237a9ecb0d153549747d058c33eb5b401c89"
+  },
+  "cloze": {
+    "sha256": "28d44471f6d29d82cf8f7a4adc0ccebc075fdf92a4a55b7a47c4a9cfe0dd991c"
+  },
+  "long": {
+    "sha256": "eb9f2eb991053dc0836d6966da4b314898ab63755d64d947447b080e458c0c2a"
+  },
+  "language": {
+    "sha256": "7907415d2a82715f269c2ba6ad9b12451240d2a815faa04aa20dae189ae75f19"
+  }
+}

@@ -1,4 +1,4 @@
-import { openModels } from '../web/models.js';
+import { openModels } from '../web/models.js?v=3';
 import { loadLineModels } from '../web/language.js?lines=1';
 import { loadVision, rank } from '../web/vision.js';
 import { normalize } from '../web/image.js';

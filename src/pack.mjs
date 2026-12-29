@@ -1,0 +1,304 @@
+// Build standalone lossless browser models from the reference compact NPZs.
+// Uses the existing parameters without retraining or native build dependencies.
+import { fileURLToPath } from 'node:url';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { deflateRawSync } from 'node:zlib';
+import assert from 'node:assert/strict';
+import { openNPZ, table } from '../web/models.js';
+import {
+  spatialCDF,
+  layout,
+  continuations,
+  BITS,
+  LOWER,
+  cdf,
+  conditional,
+  similarity,
+  order,
+  parent,
+  unpack,
+} from '../web/packed.js';
+
+function encoder() {
+  const bytes = [];
+  let state = LOWER;
+  return {
+    put(dist, value, bits = BITS) {
+      const mix = typeof dist === 'function';
+      const start = mix ? dist(value) : dist[value],
+        freq = (mix ? dist(value + 1) : dist[value + 1]) - start;
+      if (!freq) throw new Error('Missing symbol ' + value);
+      while (state >= (LOWER >>> bits) * 256 * freq) {
+        bytes.push(state & 255);
+        state >>>= 8;
+      }
+      state = Math.floor(state / freq) * (1 << bits) + (state % freq) + start;
+    },
+    finish() {
+      const lead = Buffer.alloc(4);
+      lead.writeUInt32LE(state);
+      return Buffer.concat([lead, Buffer.from(bytes.reverse())]);
+    },
+  };
+}
+
+function scaled(values) {
+  const peak = Math.max(...values);
+  return Uint8Array.from(values, (x) => (x ? Math.max(1, Math.round((255 * x) / peak)) : 0));
+}
+
+// Estimate how often two codes occur together relative to independent
+// sampling. Only 32 spatial bins and 256 residual bins are needed, even
+// though there are 65,536 ordered pairs. Fit the marginal at the same time.
+function fit(pairs, bins, size) {
+  const left = new Float64Array(256),
+    right = new Float64Array(256);
+  const observed = new Float64Array(size);
+  for (let i = 0; i < 65536; i++) {
+    left[i >>> 8] += pairs[i];
+    right[i & 255] += pairs[i];
+    observed[bins[i]] += pairs[i];
+  }
+  const base = right.slice(),
+    ratio = new Float64Array(size).fill(1);
+  for (let n = 0; n < 6; n++) {
+    const predicted = new Float64Array(size),
+      counts = new Float64Array(256);
+    for (let i = 0; i < 65536; i += 256) {
+      let sum = 0;
+      for (let j = 0; j < 256; j++) sum += base[j] * ratio[bins[i + j]];
+      for (let j = 0; j < 256; j++) {
+        const k = bins[i + j],
+          p = (left[i >>> 8] * base[j] * ratio[k]) / sum;
+        predicted[k] += p;
+        counts[j] += p;
+      }
+    }
+    for (let k = 0; k < size; k++) ratio[k] *= (observed[k] + 3) / (predicted[k] + 3);
+    for (let j = 0; j < 256; j++) base[j] *= (right[j] + 3) / (counts[j] + 3);
+  }
+  return [scaled(base), scaled(ratio)];
+}
+
+function neural(model, extra, ans) {
+  const tables = [],
+    arrays = [],
+    tasks = [],
+    lookup = new Map(),
+    stats = [];
+  function group(name, kind = 'literal') {
+    if (!lookup.has(name)) {
+      lookup.set(name, tables.length);
+      tables.push(kind);
+      stats.push(new Uint32Array(kind === 'literal' ? 256 : 65536));
+    }
+    return lookup.get(name);
+  }
+  for (const [key, a] of Object.entries(model).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+    if (a instanceof Float32Array) {
+      arrays.push([key, a.length]);
+      continue;
+    }
+    assert.ok(a instanceof Uint8Array);
+    const gains = model[key.replace(/(\.seed|q)$/, (m) => (m === 'q' ? 'g' : '.gain'))];
+    const ascii = ['readout', 'seed', 'q'].includes(key);
+    const banks = ascii ? 1 : gains.length,
+      stride = a.length / banks;
+    const conv = key.startsWith('features.') || (/^[123456]q$/.test(key) && model.seed);
+    const parts = [];
+    arrays.push([key, a.length, parts]);
+    for (let i = 0; i < banks; i++) {
+      const first =
+        i > 0 ? group('detail', 'residual') : group(ascii ? 'ascii' : conv ? 'center' : 'dense');
+      const second = conv && (!i || (i === 1 && !model.seed)) ? group('near', 'spatial') : null;
+      const start = i * stride,
+        end = start + stride;
+      if (second != null && !i) {
+        assert.equal(stride % 9, 0);
+        for (let j = start; j < end; j += 9) {
+          stats[first][a[j + 4]]++;
+          for (let k = 0; k < 9; k++)
+            if (k !== 4) stats[second][256 * a[j + parent[k]] + a[j + k]]++;
+        }
+      } else {
+        for (let j = start; j < end; j++) stats[first][(i ? 256 * a[j - stride] : 0) + a[j]]++;
+      }
+      parts.push(second == null ? [first] : [first, second]);
+      tasks.push({ a, start, end, first, second, i });
+    }
+  }
+  const geo = similarity(table);
+  const distributions = stats.map((counts, i) => {
+    const kind = tables[i];
+    if (kind === 'literal') {
+      const w = scaled(counts);
+      extra.push(w);
+      return cdf(w);
+    }
+    const [base, weights] = fit(counts, geo[kind], kind === 'spatial' ? 32 : 256);
+    extra.push(base, weights);
+    return conditional(base, weights, geo[kind]);
+  });
+  for (const [key, , parts] of arrays)
+    if (!parts) {
+      const a = model[key];
+      extra.push(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+    }
+  for (const { a, start, end, first, second, i } of tasks.reverse()) {
+    const dist = distributions[first];
+    if (second != null) {
+      const near = distributions[second];
+      for (let j = end - 9; j >= start; j -= 9) {
+        for (let n = 8; n > 0; n--) {
+          const k = order[n];
+          ans.put(spatialCDF(a, j, k, end - start, dist, near, i), a[j + k]);
+        }
+        ans.put(i ? dist[a[j - (end - start) + 4]] : dist, a[j + 4]);
+      }
+    } else if (tables[first] === 'residual') {
+      for (let j = end - 1; j >= start; j--) ans.put(dist[a[j - (end - start)]], a[j]);
+    } else {
+      for (let j = end - 1; j >= start; j--) ans.put(dist, a[j]);
+    }
+  }
+  return { arrays, tables };
+}
+
+export function pack(model) {
+  const extra = [],
+    ans = encoder();
+  const meta = model.block ? language(model, extra, ans) : neural(model, extra, ans);
+  const schema = Buffer.from(JSON.stringify(meta)),
+    n = Buffer.alloc(4);
+  n.writeUInt32LE(schema.length);
+  const header = deflateRawSync(Buffer.concat([n, schema, ...extra]), { level: 9 });
+  const prefix = Buffer.from('KPC1....');
+  prefix.writeUInt32LE(header.length, 4);
+  return Buffer.concat([prefix, header, ans.finish()]);
+}
+
+// Reorder the sparse dictionary by the eight seed bytes, then amplitude.
+// Common prefixes are stored once. The row IDs carry all the permutations.
+function language({ block, q, g, amp }, extra, ans) {
+  const indices = Array.from(block.keys());
+  const compare = (i, j) => {
+    for (let k = 0; k < 8; k++) {
+      const d = q[8 * i + k] - q[8 * j + k];
+      if (d) return d;
+    }
+    return amp[i] - amp[j];
+  };
+  indices.sort(compare);
+  const skip = [],
+    cols = Array.from({ length: 9 }, () => []);
+  const ids = new Uint32Array(block.length);
+  let prev = -1;
+  for (const i of indices) {
+    if (prev < 0 || compare(prev, i)) {
+      let j = 0;
+      if (prev >= 0) while (j < 8 && q[8 * prev + j] === q[8 * i + j]) j++;
+      skip.push(j);
+      for (; j < 8; j++) cols[j].push(q[8 * i + j]);
+      cols[8].push(amp[i]);
+      prev = i;
+    }
+    ids[i] = skip.length - 1;
+  }
+  extra.push(new Uint8Array(g.buffer, g.byteOffset, g.byteLength), Uint8Array.from(skip));
+  for (const column of cols) extra.push(Uint8Array.from(column));
+  const frequencies = new Uint32Array(skip.length);
+  for (const id of ids) frequencies[id]++;
+  // All dictionary entries occur, so store count - 1.
+  function varints(values) {
+    const bytes = [];
+    for (let value of values) {
+      while (value >= 128) {
+        bytes.push(128 + (value % 128));
+        value = Math.floor(value / 128);
+      }
+      bytes.push(value);
+    }
+    extra.push(Uint8Array.from(bytes));
+  }
+  varints(frequencies.map((n) => n - 1));
+  const idDist = cdf(frequencies, 19);
+  // Every retained trigram ABC has a retained bigram AB and a BC block.
+  // Refer to both using the lower-order table. Only the order on disk
+  // changes. The resulting array is still in the original block order.
+  const { V, G, base } = layout;
+  const split = block.findIndex((x) => x >= base);
+  const bi = block.subarray(split);
+  const index = new Map(Array.from(bi, (x, i) => [x - base, i]));
+  const lists = continuations(bi, amp.subarray(split));
+  const prefixes = [],
+    sizes = [],
+    gaps = [];
+  let prevPrefix = 0;
+  for (let i = 0; i < split;) {
+    const prefix = Math.floor(block[i] / G),
+      a = Math.floor(prefix / V),
+      b = prefix % V;
+    const key = index.get(a * G + Math.floor(b / 10)) * 10 + (b % 10);
+    assert.ok(Number.isSafeInteger(key) && key >= prevPrefix, 'missing AB');
+    prefixes.push(key - prevPrefix);
+    prevPrefix = key;
+    const ranks = [];
+    while (i < split && Math.floor(block[i] / G) === prefix) {
+      const rank = lists[b].indexOf(block[i++] % G);
+      assert.ok(rank >= 0, 'missing BC');
+      ranks.push(rank);
+    }
+    sizes.push(ranks.length);
+    let last = 0;
+    for (const n of ranks.sort((u, v) => u - v)) {
+      gaps.push(n - last);
+      last = n;
+    }
+  }
+  varints(bi.map((v, i) => v - (i ? bi[i - 1] : base)));
+  const streams = [prefixes, sizes, gaps].map((seq) => {
+    const counts = new Uint32Array(seq.reduce((max, n) => Math.max(max, n), 0) + 1);
+    for (const v of seq) counts[v]++;
+    varints(counts);
+    return { seq, dist: cdf(counts, 19) };
+  });
+  for (let s = streams.length - 1; s >= 0; s--) {
+    const { seq, dist } = streams[s];
+    for (let i = seq.length - 1; i >= 0; i--) ans.put(dist, seq[i], 19);
+  }
+  for (let i = ids.length - 1; i >= 0; i--) ans.put(idDist, ids[i], 19);
+  return {
+    words: skip.length,
+    blocks: block.length,
+    split,
+    prefixes: prefixes.length,
+    alphabets: streams.map(({ dist }) => dist.length - 1),
+  };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const { load } = await openNPZ(readFile, true);
+  const manifest = {};
+  const names = ['power_ascii', 'fold5', 'hi_5', 'cloze', 'long', 'language'];
+  await mkdir('models/packed', { recursive: true });
+  for (const name of names) {
+    const src = await load(name);
+    const bytes = pack(src);
+    const restored = await unpack(bytes, table);
+    assert.deepEqual(Object.keys(src).sort(), Object.keys(restored).sort());
+    for (const key of Object.keys(src)) {
+      assert.equal(src[key].constructor.name, restored[key].constructor.name);
+      assert.ok(
+        Buffer.from(src[key].buffer, src[key].byteOffset, src[key].byteLength).equals(
+          Buffer.from(restored[key].buffer, restored[key].byteOffset, restored[key].byteLength),
+        ),
+        name + '/' + key,
+      );
+    }
+    console.log(name, bytes.length, 'bytes', Object.keys(src).length, 'arrays verified');
+    manifest[name] = { sha256: createHash('sha256').update(bytes).digest('hex') };
+    await writeFile('models/packed/' + name + '.kpc', bytes);
+  }
+  await writeFile('web/packed.json', JSON.stringify(manifest, null, 2) + '\n');
+}

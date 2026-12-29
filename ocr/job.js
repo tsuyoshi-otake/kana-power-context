@@ -5,10 +5,10 @@ function download() {
   if (!modelCache) {
     const paths = [
       'web/conv.wasm',
-      'web/compact.json',
+      'web/packed.json',
       'data/KanjiDNN_v4_classes.json',
       ...['power_ascii', 'fold5', 'hi_5', 'language', 'cloze'].map(
-        (n) => 'models/compact/' + n + '.npz',
+        (n) => 'models/packed/' + n + '.kpc',
       ),
     ];
     modelCache = Promise.all(paths.map(async (path) => [path, await fetchBytes(path)]))
@@ -45,7 +45,7 @@ export function recognize(image, options, events) {
     if (scheduled < rows.length) worker.postMessage({ type: 'line', index: scheduled++ });
   }
   function spawn() {
-    const worker = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
+    const worker = new Worker(new URL('./worker.js?v=7', import.meta.url), { type: 'module' });
     workers.push(worker);
     worker.onerror = () => fail('認識処理を開始できませんでした。ページを再読み込みしてください。');
     worker.onmessage = async ({ data }) => {

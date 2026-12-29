@@ -1,3 +1,5 @@
+import { unpack } from './packed.js';
+
 // One byte indexes the signed low 64 bits of eleven through twenty powers.
 // Convert to a floating point weight only after the integer truncation.
 export const table = new Float64Array(2560);
@@ -15,25 +17,43 @@ export async function fetchBytes(path) {
   return new Uint8Array(await response.arrayBuffer());
 }
 
-export async function openModels(read = fetchBytes, compact = false) {
+export function openModels(read = fetchBytes, compact = false) {
+  return openArchive(read, compact, compact);
+}
+
+// Keep the unmodified Python archives available as a reference for packing
+// and byte-for-byte comparisons. They are never included in the browser SDK.
+export function openNPZ(read, compact) {
+  return openArchive(read, compact, false);
+}
+
+async function openArchive(read, compact, packed) {
   const json = async (path) => JSON.parse(new TextDecoder().decode(await read(path)));
   const [manifest, labels] = await Promise.all([
-    json(compact ? 'web/compact.json' : 'web/manifest.json'),
+    json(packed ? 'web/packed.json' : compact ? 'web/compact.json' : 'web/manifest.json'),
     json('data/KanjiDNN_v4_classes.json'),
   ]);
-  if (labels.length !== 6541 || labels[6540] !== 'REJECT') throw new Error('クラス表を確認できません');
+  if (labels.length !== 6541 || labels[6540] !== 'REJECT')
+    throw new Error('クラス表を確認できません');
   async function load(name) {
-    const raw = await read((compact ? 'models/compact/' : 'models/') + name + '.npz');
+    const raw = await read(
+      packed
+        ? 'models/packed/' + name + '.kpc'
+        : (compact ? 'models/compact/' : 'models/') + name + '.npz',
+    );
     const meta = manifest[name];
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
     const sha = Array.from(digest, (x) => x.toString(16).padStart(2, '0')).join('');
     if (sha !== meta.sha256) throw new Error(name + ' のチェックサムが一致しません');
+    if (packed) return unpack(raw, table);
     const out = Object.create(null);
     await Promise.all(
       Object.entries(meta.arrays).map(async ([key, [offset, length, header, type]]) => {
         let bytes = new Uint8Array(raw.buffer, raw.byteOffset + offset, length);
         if (header) {
-          const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+          const stream = new Blob([bytes])
+            .stream()
+            .pipeThrough(new DecompressionStream('deflate-raw'));
           bytes = new Uint8Array(await new Response(stream).arrayBuffer(), header);
         }
         if (type === '|u1') out[key] = bytes;
@@ -73,7 +93,8 @@ export function decode(model, key, base = false) {
       const start = bank * stride + (i / 10) * cols;
       for (let j = 0; j < cols; j++) {
         const t = codes[start + j] * 10;
-        for (let k = 0, p = i * cols + j; k < count; k++, p += cols) w[p] += f(ftable[t + k] * gain);
+        for (let k = 0, p = i * cols + j; k < count; k++, p += cols)
+          w[p] += f(ftable[t + k] * gain);
       }
     }
   }
