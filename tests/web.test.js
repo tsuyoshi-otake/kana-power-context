@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { openModels, table } from '../web/models.js';
+import { openModels, openSingle, table } from '../web/models.js';
 import { loadLanguage } from '../web/language.js';
 import { loadVision, rank } from '../web/vision.js';
 import { normalize, photoMask } from '../web/image.js';
@@ -13,11 +13,12 @@ test('signed powers and zero codes', () => {
   assert.ok(table.slice(640, 650).every((x) => x === 0));
 });
 
-for (const compact of [false, true])
+for (const compact of [false, true, 'single'])
   test(
     'single-character drawing, simulated photo and context (compact=' + compact + ')',
     async () => {
-      const models = await openModels(readFile, compact);
+      const models =
+        compact === 'single' ? await openSingle(readFile) : await openModels(readFile, compact);
       const classify = await loadVision(models);
       const rerank = await loadLanguage(models);
       assert.equal(normalize(new Uint8Array(14400), 120, 120), null);
@@ -55,7 +56,11 @@ test('the demo and README match the compact model files and held-out predictions
   );
   const files = ['power_ascii', 'fold5', 'hi_5', 'language', 'cloze', 'long'];
   const bytes = await Promise.all(
-    files.map(async (name) => (await readFile('models/packed/' + name + '.kpc')).length),
+    files.map(
+      async (name, i) =>
+        (await readFile((i < 3 ? 'models/packed/single/' : 'models/packed/') + name + '.kpc'))
+          .length,
+    ),
   );
   const [header, ...rows] = csv
     .trim()
@@ -63,7 +68,9 @@ test('the demo and README match the compact model files and held-out predictions
     .map((line) => line.split(','));
   assert.equal(rows.length, 1820);
   assert.ok(rows.every((row) => row.length === header.length));
-  const report = JSON.parse(await readFile('results/packed.json', 'utf8'));
+  const previous = JSON.parse(await readFile('results/packed.json', 'utf8'));
+  const report = JSON.parse(await readFile('results/single.json', 'utf8'));
+  assert.deepEqual(report.baseline, previous.slim);
   assert.equal(report.images, rows.length);
   assert.equal(report.classes, 6541);
   assert.equal(report.folds.length, 5);
@@ -87,7 +94,7 @@ test('the demo and README match the compact model files and held-out predictions
     assert.ok(col >= 0);
     const original = rows.filter((row) => row[truth] === row[col]).length;
     const field = mode === 'image' ? 'correct' : mode;
-    if (mode !== 'joint') assert.equal(report.baseline[field], original);
+    if (mode !== 'joint') assert.equal(previous.baseline[field], original);
     const correct = mode === 'joint' ? original : report.slim[field];
     const rate = ((100 * correct) / rows.length).toFixed(2) + '%';
     // The 9-image experiment still uses the Python NPZ reader.

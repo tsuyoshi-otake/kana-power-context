@@ -14,8 +14,8 @@
     />
     <title>開発ガイド · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="sdk/guide.css" />
-    <script type="module" src="sdk/guide.js?v=3"></script>
+    <link rel="stylesheet" href="sdk/guide.css?v=4" />
+    <script type="module" src="sdk/guide.js?v=4"></script>
   </head>
   <body>
     <header>
@@ -42,12 +42,13 @@
           </p>
         </div>
         <div class="get">
-          <button class="primary" id="download">
+          <button class="primary" id="downloadSingle">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
-            >SDKをダウンロード
+            >1文字専用 SDK · 1 MB未満
           </button>
-          <p id="zipState" role="status">ZIP · 約2.12 MB · Wasmとモデルを同梱</p>
+          <button id="download">全文・帳票・文脈も含む SDK · 3.08 MB</button>
+          <p id="zipState" role="status">どちらもWasmとモデルを同梱</p>
         </div>
       </section>
       <section class="card" aria-labelledby="tryTitle">

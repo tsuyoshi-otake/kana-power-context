@@ -1,4 +1,4 @@
-import { decode, linear, project } from './models.js';
+import { decode, linear, project } from './models.js?v=5';
 
 const hira =
   'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
@@ -190,6 +190,7 @@ export async function loadVision({ labels, load, read }) {
   ]);
   const conv = runtime(wasm.instance.exports);
   const slim = !!main.b30_0q;
+  const single = !!main.b20_0q;
   const backbone = createNetwork(main, 'base', conv);
   const first = createNetwork(lo, 'lo', conv),
     second = createNetwork(hi, 'hi', conv);
@@ -201,13 +202,22 @@ export async function loadVision({ labels, load, read }) {
       x = unit(small);
     const d1 = first(x),
       d2 = second(x);
-    const d = d1.map((t, i) => (t + d2[i]) * 0.5);
-    const gap = Math.min(
+    const d = d1.map((t, i) => (single ? 0.65 * t + 0.35 * d2[i] : (t + d2[i]) * 0.5));
+    let gap = Math.min(
       balanced ? 3.5 : slim ? 5.5 : 7.6,
       Math.max(-4, (balanced ? 1 : 1.8) * Math.max(...d) + (balanced ? 0 : 2.5)),
     );
     const internal = ids.map((k, i) => z[k] * (slim && !balanced ? 0.25 : 0.125) + d[i]);
-    const offset = Math.max(...ids.map((k) => z[k])) - Math.max(...internal) + gap;
+    const best = Math.max(...internal);
+    if (single && !balanced) {
+      // Only promote the kana group strongly when its own top two
+      // candidates are well separated. Keep all 6,541 scores available.
+      const first = internal.indexOf(best);
+      let next = -Infinity;
+      for (let i = 0; i < internal.length; i++) if (i !== first) next = Math.max(next, internal[i]);
+      gap = Math.min(5.5, 2 + best - next, Math.max(-4, 0.75 * Math.max(...d) + 2.5));
+    }
+    const offset = Math.max(...ids.map((k) => z[k])) - best + gap;
     for (let i = 0; i < ids.length; i++) z[ids[i]] = internal[i] + offset;
     return z;
   };

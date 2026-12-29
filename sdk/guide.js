@@ -1,10 +1,10 @@
-import { recognize } from '../kana.js';
+import { recognize } from '../kana.js?v=3';
 import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
 import { drawSample } from '../web/samples.js';
 import { picture } from '../ocr/picture.js';
 import { archive } from './archive.js?v=2';
-import { assemble } from './files.js?v=2';
+import { assemble } from './files.js?v=3';
 
 const $ = (id) => document.getElementById(id);
 let mode = 'single',
@@ -203,9 +203,11 @@ for (const [button, id] of [
     timer = setTimeout(() => ($('message').hidden = true), 2300);
   };
 }
-$('download').onclick = async () => {
+$('download').onclick = () => download(false);
+$('downloadSingle').onclick = () => download(true);
+async function download(single) {
   const status = $('zipState');
-  $('download').disabled = true;
+  $('download').disabled = $('downloadSingle').disabled = true;
   status.className = '';
   status.textContent = 'ファイルを確認中…';
   try {
@@ -213,23 +215,28 @@ $('download').onclick = async () => {
       const response = await fetch(new URL('../' + path, import.meta.url), { cache: 'no-cache' });
       if (!response.ok) throw new Error(path + ' を取得できませんでした。');
       return new Uint8Array(await response.arrayBuffer());
-    });
+    }, single);
     const file = await archive(entries);
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
-    link.download = 'kana-ocr.zip';
+    link.download = single ? 'kana-single.zip' : 'kana-ocr.zip';
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     status.textContent =
-      'ZIP · ' + (file.size / 1000000).toFixed(2) + ' MB · ' + entries.length + 'ファイル';
+      link.download +
+      ' · ' +
+      (file.size / 1000000).toFixed(2) +
+      ' MB · ' +
+      entries.length +
+      'ファイル';
   } catch (e) {
     status.textContent = e.message;
     status.className = 'error';
   } finally {
-    $('download').disabled = false;
+    $('download').disabled = $('downloadSingle').disabled = false;
   }
-};
+}
 renderCode();
 run();

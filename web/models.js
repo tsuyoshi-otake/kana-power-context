@@ -1,4 +1,4 @@
-import { unpack } from './packed.js';
+import { unpack } from './packed.js?v=2';
 
 // One byte indexes the signed low 64 bits of eleven through twenty powers.
 // Convert to a floating point weight only after the integer truncation.
@@ -27,21 +27,41 @@ export function openNPZ(read, compact) {
   return openArchive(read, compact, false);
 }
 
-async function openArchive(read, compact, packed) {
+export function openSingle(read = fetchBytes) {
+  return openArchive(read, true, true, true);
+}
+
+function expandLabels(runs) {
+  const labels = [];
+  for (let [code, tail] of runs) {
+    labels.push(String.fromCodePoint(code));
+    for (const byte of atob(tail)) labels.push(String.fromCodePoint((code += byte.charCodeAt(0))));
+  }
+  return [...labels, 'REJECT'];
+}
+
+async function openArchive(read, compact, packed, single = false) {
   const json = async (path) => JSON.parse(new TextDecoder().decode(await read(path)));
-  const [manifest, labels] = await Promise.all([
-    json(packed ? 'web/packed.json' : compact ? 'web/compact.json' : 'web/manifest.json'),
-    json('data/KanjiDNN_v4_classes.json'),
-  ]);
+  const [manifest, original] = single
+    ? [await json('web/single.json')]
+    : await Promise.all([
+        json(packed ? 'web/packed.json' : compact ? 'web/compact.json' : 'web/manifest.json'),
+        json('data/KanjiDNN_v4_classes.json'),
+      ]);
+  const labels = single ? expandLabels(manifest.runs) : original;
+  let language;
   if (labels.length !== 6541 || labels[6540] !== 'REJECT')
     throw new Error('クラス表を確認できません');
   async function load(name) {
+    const image = single && ['power_ascii', 'fold5', 'hi_5'].includes(name);
+    const meta =
+      single && !image ? (await (language ??= json('web/packed.json')))[name] : manifest[name];
+    if (!meta?.sha256) throw new Error('Unknown model ' + name);
     const raw = await read(
       packed
-        ? 'models/packed/' + name + '.kpc'
+        ? (image ? 'models/packed/single/' : 'models/packed/') + name + '.kpc'
         : (compact ? 'models/compact/' : 'models/') + name + '.npz',
     );
-    const meta = manifest[name];
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', raw));
     const sha = Array.from(digest, (x) => x.toString(16).padStart(2, '0')).join('');
     if (sha !== meta.sha256) throw new Error(name + ' のチェックサムが一致しません');
@@ -120,10 +140,42 @@ export function project(x, codes, n) {
   if (codes.length !== Math.ceil(n / 10) * x.length) throw new Error('Invalid readout');
   const out = new Float64Array(Math.ceil(n / 10) * 10);
   for (let i = 0, p = 0; i < n; i += 10) {
+    // Keep the ten partial sums in registers. Each score still sees all
+    // products in the original order, including the padding in the last group.
+    let s0 = 0,
+      s1 = 0,
+      s2 = 0,
+      s3 = 0,
+      s4 = 0,
+      s5 = 0,
+      s6 = 0,
+      s7 = 0,
+      s8 = 0,
+      s9 = 0;
     for (let j = 0; j < x.length; j++) {
-      const start = codes[p++] * 10;
-      for (let k = 0; k < 10; k++) out[i + k] -= x[j] * table[start + k];
+      const start = codes[p++] * 10,
+        value = x[j];
+      s0 -= value * table[start + 0];
+      s1 -= value * table[start + 1];
+      s2 -= value * table[start + 2];
+      s3 -= value * table[start + 3];
+      s4 -= value * table[start + 4];
+      s5 -= value * table[start + 5];
+      s6 -= value * table[start + 6];
+      s7 -= value * table[start + 7];
+      s8 -= value * table[start + 8];
+      s9 -= value * table[start + 9];
     }
+    out[i + 0] = s0;
+    out[i + 1] = s1;
+    out[i + 2] = s2;
+    out[i + 3] = s3;
+    out[i + 4] = s4;
+    out[i + 5] = s5;
+    out[i + 6] = s6;
+    out[i + 7] = s7;
+    out[i + 8] = s8;
+    out[i + 9] = s9;
   }
   return out.subarray(0, n);
 }

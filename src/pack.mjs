@@ -80,7 +80,7 @@ function fit(pairs, bins, size) {
   return [scaled(base), scaled(ratio)];
 }
 
-function neural(model, extra, ans) {
+function neural(model, extra, ans, single) {
   const tables = [],
     arrays = [],
     tasks = [],
@@ -102,16 +102,24 @@ function neural(model, extra, ans) {
     assert.ok(a instanceof Uint8Array);
     const gains = model[key.replace(/(\.seed|q)$/, (m) => (m === 'q' ? 'g' : '.gain'))];
     const ascii = ['readout', 'seed', 'q'].includes(key);
-    const banks = ascii ? 1 : gains.length,
+    // Separate literal distributions for the small Kanji palette and
+    // the unrestricted final groups. Each part still decodes to ASCII.
+    const split = single && key === 'readout';
+    const banks = split ? 655 : ascii ? 1 : gains.length,
       stride = a.length / banks;
     const conv = key.startsWith('features.') || (/^[123456]q$/.test(key) && model.seed);
     const parts = [];
     arrays.push([key, a.length, parts]);
-    for (let i = 0; i < banks; i++) {
+    for (let part = 0; part < banks; part++) {
+      const i = split ? 0 : part;
       const first =
-        i > 0 ? group('detail', 'residual') : group(ascii ? 'ascii' : conv ? 'center' : 'dense');
+        split && part >= 635
+          ? group('tail')
+          : i > 0
+            ? group('detail', 'residual')
+            : group(ascii ? 'ascii' : conv ? 'center' : 'dense');
       const second = conv && (!i || (i === 1 && !model.seed)) ? group('near', 'spatial') : null;
-      const start = i * stride,
+      const start = part * stride,
         end = start + stride;
       if (second != null && !i) {
         assert.equal(stride % 9, 0);
@@ -142,7 +150,13 @@ function neural(model, extra, ans) {
   for (const [key, , parts] of arrays)
     if (!parts) {
       const a = model[key];
-      extra.push(new Uint8Array(a.buffer, a.byteOffset, a.byteLength));
+      const bytes = new Uint8Array(a.buffer, a.byteOffset, a.byteLength);
+      // Same-sign exponents and zero mantissa bytes compress better by plane.
+      if (single) {
+        const planes = new Uint8Array(bytes.length);
+        for (let j = 0; j < bytes.length; j++) planes[(j % 4) * a.length + (j >>> 2)] = bytes[j];
+        extra.push(planes);
+      } else extra.push(bytes);
     }
   for (const { a, start, end, first, second, i } of tasks.reverse()) {
     const dist = distributions[first];
@@ -161,13 +175,13 @@ function neural(model, extra, ans) {
       for (let j = end - 1; j >= start; j--) ans.put(dist, a[j]);
     }
   }
-  return { arrays, tables };
+  return single ? { arrays, tables, planes: true } : { arrays, tables };
 }
 
-export function pack(model) {
+export function pack(model, single = false) {
   const extra = [],
     ans = encoder();
-  const meta = model.block ? language(model, extra, ans) : neural(model, extra, ans);
+  const meta = model.block ? language(model, extra, ans) : neural(model, extra, ans, single);
   const schema = Buffer.from(JSON.stringify(meta)),
     n = Buffer.alloc(4);
   n.writeUInt32LE(schema.length);
@@ -277,21 +291,38 @@ function language({ block, q, g, amp }, extra, ans) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const single = process.argv[2] === '--single';
+  const source = single ? 'cache/single/' : 'cache/slim/';
+  const dest = single ? 'models/packed/single/' : 'models/packed/';
   const { load } = await openNPZ(
     (p) =>
       readFile(
-        p === 'web/compact.json'
-          ? 'cache/slim/manifest.json'
-          : p.replace('models/compact/', 'cache/slim/'),
+        p === 'web/compact.json' ? source + 'manifest.json' : p.replace('models/compact/', source),
       ),
     true,
   );
-  const manifest = { profile: 'dct-v1' };
-  const names = ['power_ascii', 'fold5', 'hi_5', 'cloze', 'long', 'language'];
-  await mkdir('models/packed', { recursive: true });
+  const manifest = { profile: single ? 'single-v1' : 'dct-v1' };
+  const names = ['power_ascii', 'fold5', 'hi_5'];
+  if (single) {
+    const labels = JSON.parse(await readFile('data/KanjiDNN_v4_classes.json', 'utf8'));
+    assert.equal(labels.pop(), 'REJECT');
+    assert.equal(labels.length, 6540);
+    // Strictly ascending runs of Unicode scalars. Start a new run at a
+    // decrease or a long jump. Most differences fit in a single byte.
+    const runs = [];
+    let last = 0;
+    for (const label of labels) {
+      const code = label.codePointAt(0);
+      if (!last || code <= last || code - last > 255) runs.push([code, []]);
+      else runs.at(-1)[1].push(code - last);
+      last = code;
+    }
+    manifest.runs = runs.map(([base, bytes]) => [base, Buffer.from(bytes).toString('base64')]);
+  } else names.push('cloze', 'long', 'language');
+  await mkdir(dest, { recursive: true });
   for (const name of names) {
     const src = await load(name);
-    const bytes = pack(src);
+    const bytes = pack(src, single);
     const restored = await unpack(bytes, table);
     assert.deepEqual(Object.keys(src).sort(), Object.keys(restored).sort());
     for (const key of Object.keys(src)) {
@@ -305,7 +336,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     }
     console.log(name, bytes.length, 'bytes', Object.keys(src).length, 'arrays verified');
     manifest[name] = { sha256: createHash('sha256').update(bytes).digest('hex') };
-    await writeFile('models/packed/' + name + '.kpc', bytes);
+    await writeFile(dest + name + '.kpc', bytes);
   }
-  await writeFile('web/packed.json', JSON.stringify(manifest, null, 2) + '\n');
+  await writeFile(
+    single ? 'web/single.json' : 'web/packed.json',
+    JSON.stringify(manifest, null, 2) + '\n',
+  );
 }

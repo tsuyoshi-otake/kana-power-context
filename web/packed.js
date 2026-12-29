@@ -155,7 +155,12 @@ function neural(meta, take, ans, table) {
   });
   for (const [key, len, parts] of meta.arrays) {
     if (!parts) {
-      out[key] = new Float32Array(new Uint8Array(take(len * 4)).buffer);
+      const raw = take(len * 4);
+      if (meta.planes) {
+        const bytes = new Uint8Array(raw.length);
+        for (let i = 0; i < raw.length; i++) bytes[i] = raw[(i % 4) * len + (i >>> 2)];
+        out[key] = new Float32Array(bytes.buffer);
+      } else out[key] = new Float32Array(new Uint8Array(raw).buffer);
       continue;
     }
     const a = (out[key] = new Uint8Array(len));

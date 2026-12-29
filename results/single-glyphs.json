@@ -1,0 +1,50 @@
+{
+  "outside": {
+    "images": 1000,
+    "baseline": 939,
+    "slim": 940,
+    "changed": 44,
+    "gained": 21,
+    "lost": 20
+  },
+  "tomoe": {
+    "images": 3035,
+    "baseline": 2968,
+    "slim": 2987,
+    "changed": 59,
+    "gained": 37,
+    "lost": 18
+  },
+  "noto": {
+    "images": 6540,
+    "baseline": 6434,
+    "slim": 6450,
+    "changed": 90,
+    "gained": 51,
+    "lost": 35
+  },
+  "KleeOne": {
+    "images": 6540,
+    "baseline": 6474,
+    "slim": 6477,
+    "changed": 52,
+    "gained": 27,
+    "lost": 24
+  },
+  "BIZUDGothic": {
+    "images": 6540,
+    "baseline": 6434,
+    "slim": 6446,
+    "changed": 91,
+    "gained": 50,
+    "lost": 38
+  },
+  "notoBold": {
+    "images": 6540,
+    "baseline": 3488,
+    "slim": 4458,
+    "changed": 2530,
+    "gained": 1252,
+    "lost": 282
+  }
+}

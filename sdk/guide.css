@@ -137,8 +137,14 @@ h3 {
   font-size: 14px;
 }
 .get {
+  display: grid;
+  gap: 6px;
   flex: none;
   text-align: center;
+}
+#download {
+  justify-content: center;
+  padding: 9px 14px;
 }
 .primary {
   padding: 12px 22px;

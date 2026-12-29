@@ -1,6 +1,5 @@
-import { openModels } from './models.js?v=4';
-import { loadVision, rank } from './vision.js?v=2';
-import { loadLanguage } from './language.js?v=2';
+import { openSingle } from './models.js?v=5';
+import { loadVision, rank } from './vision.js?v=3';
 
 let vision, language, labels, models;
 let lastImage = -1,
@@ -10,7 +9,7 @@ const simplify = (candidates) => candidates.slice(0, 5).map(({ id }) => labels[i
 async function init() {
   try {
     // The public demo always uses the compact model, including on old bookmarked URLs.
-    models = await openModels(undefined, true);
+    models = await openSingle();
     labels = models.labels;
     vision = await loadVision(models);
     postMessage({ status: 'ready' });
@@ -32,7 +31,7 @@ self.onmessage = async ({ data }) => {
     let warning = false;
     if (left || right) {
       try {
-        language ??= loadLanguage(models);
+        language ??= import('./language.js?v=3').then(({ loadLanguage }) => loadLanguage(models));
         top = (await language)(raw, left, right);
       } catch (error) {
         language = null;

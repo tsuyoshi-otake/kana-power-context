@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>1文字認識 · Kana Power Context</title>
+    <style>
+      body {
+        max-width: 32rem;
+        margin: 10vh auto;
+        padding: 0 1rem;
+        font: 1rem/1.7 system-ui;
+        color: #173633;
+      }
+      h1 {
+        font-size: 1.6rem;
+      }
+      input {
+        max-width: 100%;
+      }
+      output {
+        display: block;
+        font-size: 1.4rem;
+        margin: 1.25rem 0;
+        color: #126858;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>日本語の1文字を読み取る</h1>
+    <p>余白を残して1文字だけを切り抜いた画像を選んでください。画像は端末内で処理します。</p>
+    <input id="source" type="file" accept="image/*" aria-label="1文字の画像" />
+    <output id="result" for="source"></output>
+    <script type="module">
+      import { recognize } from './kana.js';
+      const source = document.querySelector('#source');
+      const result = document.querySelector('#result');
+      source.onchange = async () => {
+        if (!source.files.length) return;
+        source.disabled = true;
+        result.value = '読み取り中…';
+        try {
+          const { candidates } = await recognize(source.files[0]);
+          result.value = candidates.join('　');
+        } catch (error) {
+          result.value = error.message;
+        } finally {
+          source.disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>

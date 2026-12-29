@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { pack } from '../src/pack.mjs';
-import { openModels, openNPZ, table } from '../web/models.js';
+import { openModels, openSingle, openNPZ, table } from '../web/models.js';
 import { unpack } from '../web/packed.js';
 import { loadLanguage } from '../web/language.js';
 import { loadVision, rank } from '../web/vision.js';
@@ -12,8 +12,9 @@ const [x, small, truth] = await Promise.all(
   ['x', 'small', 'labels.json'].map((k) => readFile('cache/packed/' + k)),
 );
 const labels = JSON.parse(truth);
-const reference = await openNPZ(readFile, true);
-const current = await openModels(readFile, true);
+const single = process.argv.includes('--single');
+const reference = single ? await openModels(readFile, true) : await openNPZ(readFile, true);
+const current = single ? await openSingle(readFile) : await openModels(readFile, true);
 const folds = await openNPZ(
   (path) =>
     readFile(
@@ -23,6 +24,17 @@ const folds = await openNPZ(
     ),
   true,
 );
+const refitted =
+  single &&
+  (await openNPZ(
+    (path) =>
+      readFile(
+        path === 'web/compact.json'
+          ? 'cache/single/manifest.json'
+          : path.replace('models/compact/', 'cache/single/'),
+      ),
+    true,
+  ));
 const context = JSON.parse(await readFile('cache/packed/context.json'));
 const rerank = await loadLanguage(current);
 const before = await loadLanguage(reference);
@@ -46,9 +58,12 @@ function evaluate(scores, language, i, stats) {
 const results = [];
 for (let fold = 0; fold < 5; fold++) {
   const heads = { fold5: await folds.load('fold' + fold), hi_5: await folds.load('hi_' + fold) };
+  const packedHeads = single
+    ? { fold5: await refitted.load('fold' + fold), hi_5: await refitted.load('hi_' + fold) }
+    : heads;
   const restored = {};
-  for (const [name, arrays] of Object.entries(heads)) {
-    restored[name] = await unpack(pack(arrays), table);
+  for (const [name, arrays] of Object.entries(packedHeads)) {
+    restored[name] = await unpack(pack(arrays, single), table);
     assert.deepEqual(restored[name], arrays);
   }
   const network = (models, aux) =>
@@ -91,6 +106,6 @@ const totals = {
   slim: sum(results.map((r) => r.slim)),
 };
 console.log(JSON.stringify({ ...totals, folds: results }, null, 2));
-assert.equal(totals.baseline.correct, 1755);
+assert.equal(totals.baseline.correct, single ? 1758 : 1755);
 assert.equal(totals.baseline.given, 1809);
 for (const k of Object.keys(totals.baseline)) assert.ok(totals.slim[k] >= totals.baseline[k], k);

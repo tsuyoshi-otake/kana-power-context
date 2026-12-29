@@ -1,13 +1,21 @@
 // Same single-glyph Wasm code and preprocessed input for both releases.
 // No script hint, page context, or use of the target label during inference.
 import { readFile } from 'node:fs/promises';
-import { openNPZ, openModels } from '../web/models.js';
+import { openNPZ, openModels, openSingle } from '../web/models.js';
 import { loadVision } from '../web/vision.js';
 import assert from 'node:assert/strict';
 
 const sets = { outside: 1000, tomoe: 3035, noto: 6540, KleeOne: 6540, BIZUDGothic: 6540 };
+const args = process.argv.slice(2);
+const single = args[0] === '--single';
+if (single) {
+  args.shift();
+  sets.notoBold = 6540;
+}
 const [before, after] = await Promise.all(
-  [openNPZ, openModels].map(async (open) => loadVision(await open(readFile, true))),
+  (single ? [openModels, openSingle] : [openNPZ, openModels]).map(async (open) =>
+    loadVision(await open(readFile, true)),
+  ),
 );
 const top = (z) => z.indexOf(Math.max(...z));
 const evaluate = async (key) => {
@@ -39,7 +47,7 @@ const evaluate = async (key) => {
   return { images, baseline, slim, changed, gained, lost };
 };
 const results = {};
-for (const key of process.argv.length > 2 ? process.argv.slice(2) : Object.keys(sets)) {
+for (const key of args.length ? args : Object.keys(sets)) {
   assert.ok(Object.hasOwn(sets, key));
   results[key] = await evaluate(key);
 }

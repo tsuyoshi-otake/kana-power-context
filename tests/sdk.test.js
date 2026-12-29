@@ -41,7 +41,7 @@ test('SDK contains dependencies, compact models and notices, without evaluation 
     assert.ok(files.includes('models/packed/' + key + '.kpc'));
   const blob = await archive(entries);
   assert.equal(blob.type, 'application/zip');
-  assert.equal((blob.size / 1e6).toFixed(2), '2.12');
+  assert.equal((blob.size / 1e6).toFixed(2), '3.08');
   const zip = Buffer.from(await blob.arrayBuffer());
   assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50);
   assert.equal(zip.readUInt16LE(zip.length - 12), paths.size);
@@ -99,7 +99,7 @@ test('both demos link to the live guide and the guide uses the public recognitio
     assert.match(await readFile(name, 'utf8'), /developer\.html/);
   for (const name of ['example.html', 'sdk/guide.js']) {
     const source = await readFile(name, 'utf8');
-    assert.match(source, /import \{ recognize \} from ['"]\.{1,2}\/kana\.js['"]/);
+    assert.match(source, /import \{ recognize \} from ['"]\.{1,2}\/kana\.js(?:\?v=\d+)?['"]/);
     assert.match(source, /await recognize\(/);
   }
 });

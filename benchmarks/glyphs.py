@@ -25,10 +25,12 @@ def prepare():
         ), lookup)
     if not (cache / "noto.npz").exists():
         save(cache, "noto", noto(FONT, labels), lookup)
+    if not (cache / "notoBold.npz").exists():
+        save(cache, "notoBold", noto(FONT.with_name("NotoSansCJK-Bold.ttc"), labels), lookup)
     for name in ("KleeOne", "BIZUDGothic"):
         if not (cache / (name + ".npz")).exists():
             render(name)
-    for name in ("outside", "tomoe", "noto", "KleeOne", "BIZUDGothic"):
+    for name in ("outside", "tomoe", "noto", "KleeOne", "BIZUDGothic", "notoBold"):
         with np.load(cache / (name + ".npz")) as samples:
             x, y = samples["x"], samples["y"]
             small = np.stack([sample32(a) for a in x])

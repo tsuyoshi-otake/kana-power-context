@@ -1,4 +1,4 @@
-Japanese power-weight kana experiments, 2026-12-28
+Japanese power-weight kana experiments, 2026-12-29
 
 Kana Power Context provides its own code and trained weights under the
 Apache License, Version 2.0 (see LICENSE.txt). This includes the project's
@@ -18,6 +18,10 @@ The browser model models/packed/power_ascii.kpc additionally uses power-coded
 DCT coefficients for the final four convolutions, a refitted dense layer
 and channel calibration on rendered glyphs. The output seeds are unchanged.
 The browser language models use fewer residual banks and trigram blocks.
+The single-character variant in models/packed/single/ refits six
+convolutions in the DCT basis and the ASCII readout on rendered glyphs.
+It also recalibrates lower-bank kana networks and rounds the mantissas of
+floating point parameters. web/single.json stores the same labels as deltas.
 KPC encoding itself is lossless within each version.
 The label list is unchanged. No endorsement is implied.
 KanjiDNN v4 training credits include KanjiVG by Ulrich Apel

@@ -1,4 +1,4 @@
-import { decode, linear, project, table } from './models.js';
+import { decode, linear, project, table } from './models.js?v=5';
 
 // Exact same vocabulary order as textfit.py. Only the first four characters
 // after, and the last four before, the target are used.
@@ -95,7 +95,9 @@ export async function loadLanguage({ labels, load, profile }) {
   ]);
   // The shortened predictors are calibrated together with the smaller
   // trigram table. Keep the original NPZ scoring path for comparisons.
+  const single = profile === 'single-v1';
   const slim = profile === 'dct-v1';
+  const katakana = (id) => /^[ァ-ヿ]$/u.test(labels[id]);
   return (picks, left, right) => {
     const ctx = [
       ...[START, START, START, START, ...codes(left)].slice(-4),
@@ -103,6 +105,7 @@ export async function loadLanguage({ labels, load, profile }) {
     ];
     const around = ctx.slice(2, 6),
       [a, b, d, e] = around;
+    const continuation = single ? 4 * (Number(katakana(b)) + Number(katakana(d))) : 0;
     const ids = picks.map((r) => r.id),
       s = short(around, ids),
       l = long(ctx, ids);
@@ -115,7 +118,13 @@ export async function loadLanguage({ labels, load, profile }) {
           0.8 * Math.log(lm.prior[id]);
         return {
           id,
-          score: score + (slim ? 0.5 : 0.4) * neighborhood + 0.3 * s[i] + (slim ? 0.1 : 0.2) * l[i],
+          score: single
+            ? score +
+              0.4 * neighborhood +
+              0.4 * s[i] +
+              0.1 * l[i] +
+              (katakana(id) ? continuation : 0)
+            : score + (slim ? 0.5 : 0.4) * neighborhood + 0.3 * s[i] + (slim ? 0.1 : 0.2) * l[i],
         };
       })
       .sort((a, b) => b.score - a.score);

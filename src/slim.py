@@ -74,7 +74,7 @@ def beam(target, gains):
     return codes
 
 
-def refit(model, name, weight):
+def refit(model, name, weight, bands=BANDS):
     """Store coefficient seeds. Return decoded tensor and the scales to calibrate."""
     key = name + ".weight"
     if name == "classifier.0":
@@ -92,7 +92,7 @@ def refit(model, name, weight):
     maps = (weight.reshape(-1, 9) @ DCT.T).reshape(*shape, 9)
     restored = np.zeros_like(maps)
     scales = []
-    for band, depth in enumerate(BANDS[name]):
+    for band, depth in enumerate(bands[name]):
         if not depth:
             continue
         value = maps[:, :, band]
@@ -106,13 +106,13 @@ def refit(model, name, weight):
     return (restored.reshape(-1, 9) @ DCT).reshape(weight.shape), scales
 
 
-def early(images, model):
+def early(images, model, layers=EARLY):
     features = []
     for chunk in np.array_split(images, (len(images) + 63) // 64):
         h = torch.from_numpy(chunk[:, None]).float().div(255).contiguous(
             memory_format=torch.channels_last
         )
-        for j, name in enumerate(EARLY):
+        for j, name in enumerate(layers):
             h = fn.conv2d(h, model[name + ".weight"], model[name + ".bias"], padding=1).relu()
             if j % 2:
                 h = fn.max_pool2d(h, 2)
@@ -131,7 +131,7 @@ def moments(h):
 
 
 @torch.no_grad()
-def backbone():
+def backbone(bands=BANDS, layers=EARLY, feature_graph=None):
     original = onnx.load(obtain(Path("data"), "v4.onnx"))
     ref = {t.name: torch.from_numpy(numpy_helper.to_array(t).copy())
            for t in original.graph.initializer if t.name.endswith((".weight", ".bias"))}
@@ -143,7 +143,7 @@ def backbone():
             model[t.name] = numpy_helper.to_array(t).copy()
 
     fixed = {}
-    for name in EARLY:
+    for name in layers:
         key = name + ".weight"
         fixed[key] = torch.from_numpy(decode(
             model[key + ".seed"], model[key + ".gain"], model[key + ".scale"],
@@ -152,10 +152,10 @@ def backbone():
         fixed[name + ".bias"] = torch.from_numpy(model[name + ".bias"])
 
     x = calibration_images()
-    teacher, reduced = early(x, ref), early(x, fixed)
-    for name in (*BANDS, "classifier.0"):
+    teacher, reduced = early(x, ref, layers), early(x, fixed, layers)
+    for name in (*bands, "classifier.0"):
         weight, bias = ref[name + ".weight"], name + ".bias"
-        tensor, scales = refit(model, name, weight.numpy())
+        tensor, scales = refit(model, name, weight.numpy(), bands)
         a = forward(teacher, weight, ref[bias])
         b = forward(reduced, torch.from_numpy(tensor), torch.from_numpy(model[bias]))
         # Match each output channel before ReLU. Fold the affine correction
@@ -170,8 +170,17 @@ def backbone():
         shape = (1, -1) + (1,) * (b.ndim - 2)
         teacher = a.relu()
         reduced = (b * ratio.reshape(shape) + offset.reshape(shape)).relu()
-        if name == "features.3.3":
+        if feature_graph is not None:
+            # Use the calibrated network to refit the ASCII readout.
+            fixed[name + ".weight"] = torch.from_numpy(tensor) * ratio.reshape(shape[1:] + (1,))
+            fixed[bias] = torch.from_numpy(model[bias])
+        if name in ("features.2.3", "features.3.3"):
             teacher, reduced = fn.max_pool2d(teacher, 2), fn.max_pool2d(reduced, 2)
+    if feature_graph is not None:
+        for t in graph.graph.initializer:
+            if t.name in fixed:
+                t.CopyFrom(numpy_helper.from_array(fixed[t.name].numpy(), t.name))
+        feature_graph.CopyFrom(graph)
     return model
 
 
