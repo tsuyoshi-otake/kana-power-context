@@ -18,7 +18,7 @@ export async function validationIds() {
   ].sort((x, y) => x - y);
 }
 
-// A fixed 64-page check for the default handheld build. Every example
+// A fixed 64-page check for the published handwriting SDK. Every example
 // is from fold 0, so this SDK has seen none of its writers in training.
 export async function penIds(fold, sample = false) {
   const groups = JSON.parse(await readFile(new URL('folds.json', dir), 'utf8'));
@@ -28,34 +28,44 @@ export async function penIds(fold, sample = false) {
   return Array.from({ length: 64 }, (_, i) => ids[Math.floor(((i + 0.5) * ids.length) / 64)]);
 }
 
-export async function verify(base = dir, refined = false, ctc = false, pen = false) {
-  const folder = pen ? 'pen64/' : ctc ? 'ctc64/' : refined ? 'refined64/' : 'sdk64/';
+const sampleHash = '14b511c0a7e44fe59c800cd018d73fff49cd31cfbaa4311e96c952ad6595be02';
+const checks = new Map([
+  ['', ['sdk64', sampleHash, () => penIds(0, true)]],
+  [
+    '--sdk',
+    ['sdk', '1df9a551835a0ac060e299b8c447f6744f42be2d669abde90a1cef795a8c4f0a', () => penIds(0)],
+  ],
+  ['--pen', ['pen64', sampleHash, () => penIds(0, true)]],
+  [
+    '--refined',
+    [
+      'refined64',
+      '01e10f655d681c5ee6e43fea35e0552412598f353142a88c371b86b92cb6d8d7',
+      validationIds,
+    ],
+  ],
+  [
+    '--ctc',
+    ['ctc64', 'e74efd170c8fe4a8f930d23f3395f6776796525fc8ab273df04322fa229c1b9b', validationIds],
+  ],
+]);
+
+export async function verify(base = dir, option = '') {
+  if (!checks.has(option)) throw Error('Usage: node verify.mjs [--sdk|--pen|--ctc|--refined]');
+  const [folder, expected, loadIds] = checks.get(option);
+  const ids = await loadIds();
   const hash = createHash('sha256');
-  for (const k of pen ? await penIds(0, true) : await validationIds()) {
-    const bytes = await readFile(new URL(folder + k + '.json', base));
+  for (const k of ids) {
+    const bytes = await readFile(new URL(folder + '/' + k + '.json', base));
     hash
       .update(String(k) + '\t')
       .update(bytes)
       .update('\n');
   }
   const digest = hash.digest('hex');
-  assert.equal(
-    digest,
-    pen
-      ? '14b511c0a7e44fe59c800cd018d73fff49cd31cfbaa4311e96c952ad6595be02'
-      : ctc
-        ? 'e74efd170c8fe4a8f930d23f3395f6776796525fc8ab273df04322fa229c1b9b'
-        : refined
-          ? '01e10f655d681c5ee6e43fea35e0552412598f353142a88c371b86b92cb6d8d7'
-          : 'c118222e6968efe535f74c715f03a1e021a8c00540d2d7df95acfd93374e9f14',
-  );
-  console.log('64 pages checked', digest);
+  assert.equal(digest, expected);
+  console.log(ids.length, 'pages checked', digest);
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
-  await verify(
-    dir,
-    process.argv[2] === '--refined',
-    process.argv[2] === '--ctc',
-    process.argv[2] === '--pen',
-  );
+  await verify(dir, process.argv.slice(2).join(' '));

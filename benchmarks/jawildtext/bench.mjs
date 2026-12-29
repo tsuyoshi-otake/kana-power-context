@@ -19,6 +19,7 @@ const modes = [
   'hand',
   'without-position',
   'sdk64',
+  'sdk',
   'boxes',
   'boxes-v0.7',
   'refined',
@@ -68,9 +69,9 @@ const { createHandwritingReader } = await import('../../ocr/hand-page.js');
 const open =
   mode === 'boxes-v0.7'
     ? (await import('./v0.7-reader.mjs')).createHandwritingReader
-    : ({ baseline: createReader, sdk64: openSdk, boxes: openSdk }[mode] ?? createHandwritingReader);
-// The experiment must work from its own distribution, without the full repository's models.
-async function openExperiment() {
+    : ({ baseline: createReader, sdk: openSdk, sdk64: openSdk }[mode] ?? createHandwritingReader);
+// Rebuild each comparison model separately. The default SDK uses the Pages bundle.
+async function openDistribution() {
   const root = new URL(
     pen
       ? '../../run/hand-pen' + fold + '/'
@@ -84,13 +85,15 @@ async function openExperiment() {
 }
 const run =
   pen || mode.startsWith('refined') || mode.startsWith('ctc')
-    ? await openExperiment()
+    ? await openDistribution()
     : await open(readFile);
-const subset = pen
-  ? new Set(await penIds(fold, mode === 'pen64'))
-  : mode.endsWith('64')
-    ? new Set(await validationIds())
-    : null;
+const subset = mode.startsWith('sdk')
+  ? new Set(await penIds(0, mode === 'sdk64'))
+  : pen
+    ? new Set(await penIds(fold, mode === 'pen64'))
+    : mode.endsWith('64')
+      ? new Set(await validationIds())
+      : null;
 const dest = dir + name + '/';
 fs.mkdirSync(dest, { recursive: true });
 

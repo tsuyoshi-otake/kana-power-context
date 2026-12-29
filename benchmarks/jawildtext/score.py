@@ -49,9 +49,19 @@ def summarize(metrics):
 
 def evaluate(folder, dev_only=False):
     refs = json.loads((BASE / "ref.json").read_text(encoding="utf-8"))
-    dev = set(json.loads((BASE / "subset.json").read_text(encoding="utf-8")))
-    idx = sorted(dev) if dev_only else list(range(len(refs)))
-    assert len(idx) == (32 if dev_only else 1065)
+    if folder == "sdk":
+        if dev_only:
+            raise ValueError("sdk uses all held-out fold 0 pages")
+        idx = json.loads((BASE / "folds.json").read_text(encoding="utf-8"))[0]
+        assert len(idx) == len(set(idx)) == 213
+        groups = {"fold0": idx}
+    else:
+        dev = set(json.loads((BASE / "subset.json").read_text(encoding="utf-8")))
+        idx = sorted(dev) if dev_only else list(range(len(refs)))
+        assert len(idx) == (32 if dev_only else 1065)
+        groups = {"dev32": sorted(dev)}
+        if not dev_only:
+            groups.update(all=idx, reserved1033=[k for k in idx if k not in dev])
     props = {
         k: assess(
             json.loads((BASE / folder / f"{k}.json").read_text(encoding="utf-8")),
@@ -59,9 +69,6 @@ def evaluate(folder, dev_only=False):
         )
         for k in idx
     }
-    groups = {"dev32": sorted(dev)}
-    if not dev_only:
-        groups.update(all=idx, reserved1033=[k for k in idx if k not in dev])
     for name, cond in [("horizontal", False), ("vertical", True)]:
         groups[name] = [k for k in idx if refs[k]["vertical"] == cond]
     for medium in sorted({x["medium"] for x in refs}):

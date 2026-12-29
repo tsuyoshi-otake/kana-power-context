@@ -1,5 +1,5 @@
 import { handwritingMemo } from '../ocr/ink-memo.js?v=2';
-import { runHand, handCode } from './guide-hand.js';
+import { runHand, handCode } from './guide-hand.js?v=100';
 import { recognize } from '../kana.js?v=5';
 import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
@@ -7,7 +7,7 @@ import { drawSample } from '../web/samples.js?v=2';
 import { picture } from '../ocr/picture.js';
 import { archive } from './archive.js?v=2';
 import { assemble } from './files.js?v=3';
-import { assembleHand } from './hand-files.js?v=3';
+import { assembleHand } from './hand-files.js?v=100';
 
 const $ = (id) => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];

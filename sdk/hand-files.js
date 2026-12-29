@@ -9,6 +9,10 @@ const sources = [
   'data/MOZC-DICTIONARY-NOTICE.txt',
   'web/handwriting/LICENSE.txt',
   'models/packed/terms.bin',
+  'models/packed/hand-ctc.bin',
+  'models/packed/hand-ink.bin',
+  'models/pen/w0.bin',
+  'models/pen/NOTICE.txt',
   'web/conv.wasm',
   'web/packed.json',
   'web/reader.mjs',
@@ -54,7 +58,7 @@ export async function assembleHand(read) {
   );
   if (
     expected.size !== entries.length ||
-    entries.reduce((sum, [, b]) => sum + b.length, 0) > 3000000
+    entries.reduce((sum, [, b]) => sum + b.length, 0) > 4000000
   )
     throw new Error('手書き原稿版のファイル数またはサイズを確認してください。');
   return entries;

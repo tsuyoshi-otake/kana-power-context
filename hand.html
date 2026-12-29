@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="手書きのノートや手紙を、縦書き・横書きのどちらでも端末内で読み取り、本文を編集してTXT保存。専用SDKは展開後2,579,662バイト。"
+      content="手書きのノートや手紙を、縦書き・横書きのどちらでも端末内で読み取り、本文を編集してTXT保存。専用SDKは展開後3,971,731バイト。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -16,7 +16,7 @@
     <link rel="icon" href="web/mark.svg" />
     <link rel="stylesheet" href="web/site.css?v=3" />
     <link rel="stylesheet" href="web/hand.css?v=3" />
-    <script type="module" src="web/hand-demo.js?v=4"></script>
+    <script type="module" src="web/hand-demo.js?v=100"></script>
   </head>
   <body>
     <a class="skip-link" href="#demo">本文へ移動</a>
@@ -27,9 +27,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
-          aria-label="v0.8.1 リリースノート"
-          >v0.8.1</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.0.0"
+          aria-label="v1.0.0 リリースノート"
+          >v1.0.0</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
@@ -57,12 +57,12 @@
     <main class="wrap hand-page" id="demo">
       <section class="page-lead" aria-labelledby="title">
         <div>
-          <h1 id="title">手書きの原稿を読む <span>試作版</span></h1>
-          <p>縦書き・横書きを自動判定。「文字枠」で原稿と読み取り結果を照合できます。</p>
+          <h1 id="title">手書きの原稿を読む</h1>
+          <p>縦書き・横書きを自動で判定します。「文字枠」で原稿と本文を照合できます。</p>
         </div>
         <a class="figures" href="#hand-score" aria-label="手書き原稿版の容量と評価条件">
-          <span>SDK 展開後<strong>2.58 <small>MB</small></strong></span>
-          <span>実筆の全文スコア<strong>0.6872</strong></span>
+          <span>SDK 展開後<strong>3.97 <small>MB</small></strong></span>
+          <span>実筆213枚の全文スコア<strong>0.8331</strong></span>
         </a>
       </section>
       <noscript>JavaScriptとWebAssemblyが使えるブラウザで開いてください。</noscript>
@@ -151,19 +151,22 @@
       <p class="tip">1方向の文章を正面から撮影してください。続け字、数字、薄い文字は誤読しやすいので原稿と照合してください。表の読み取りには<a href="a4.html#form"> 帳票のデモ</a>を使えます。</p>
       <section class="evidence" id="hand-score">
         <h2>手書き原稿の精度</h2>
-        <p>JaWildTextの実筆1,065枚で測った全文スコアです。読み落としや余分な文字、改行の違いも数え、1に近いほど正確です。</p>
+        <p><strong>このデモと配布版の全文スコアは 0.8331 です。</strong> JaWildTextの実筆原稿のうち、学習に参加していない9人の213枚で測りました。同じ213枚でYomiToku 0.16.2は0.8762でした。</p>
+        <p>全文スコアは文字の誤りや抜け、余分な文字、改行の違いを数え、原稿ごとに採点した平均です。1に近いほど正確です。</p>
+        <h3>書き手を入れ替えた5分割評価</h3>
+        <p>51人を5組に分け、各組を残りの4組で学習したモデルで読みました。下の数値は5モデルの評価結果を原稿単位で集計したものです。</p>
         <dl>
-          <div><dt>全体 · 1,065枚</dt><dd>0.6872</dd></div>
-          <div><dt>横書き · 772枚</dt><dd>0.6526</dd></div>
-          <div><dt>縦書き · 293枚</dt><dd>0.7783</dd></div>
+          <div><dt>全体 · 1,065枚</dt><dd>0.8127</dd></div>
+          <div><dt>横書き · 772枚</dt><dd>0.8063</dd></div>
+          <div><dt>縦書き · 293枚</dt><dd>0.8296</dd></div>
         </dl>
-        <p>すべての行の字数が合ったのは20枚です。文字枠は推定位置を示します。<a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/jawildtext">評価条件と誤りの内訳 ↗</a></p>
+        <p>同じ1,065枚でYomiToku 0.16.2は0.9217でした。本作ですべての行の字数が合ったのは64枚です。文字枠は推定位置です。<a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/jawildtext">評価条件と誤りの内訳 ↗</a></p>
       </section>
       <section class="sdk-banner">
         <div>
           <h2>手書き原稿版をアプリに組み込む</h2>
           <p>
-            本文、書字方向、各文字の座標と候補を取得できます。辞書とデモを含むSDKは展開後2,579,662バイトです。
+            本文、書字方向、各文字の座標と候補を取得できます。モデルと辞書は3.67 MB、デモを含むSDKは展開後3,971,731バイトです。
           </p>
         </div>
         <a href="developer.html#hand">実行例とSDK <span>→</span></a>
@@ -173,8 +176,8 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v0.8.1"
-        >v0.8.1 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.0.0"
+        >v1.0.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >商用利用と再配布 ↗</a

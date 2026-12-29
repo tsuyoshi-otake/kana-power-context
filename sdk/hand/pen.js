@@ -45,5 +45,5 @@ export async function openModel(read, bytes, expected) {
 export async function createHandwritingReader(read = fetchBytes) {
   const expected = typeof PEN_DIGEST === 'string' ? PEN_DIGEST : null;
   if (!expected) throw new Error('Build with --pen-paths');
-  return openModel(read, await read('models/packed/pen.bin'), expected);
+  return openModel(read, await read(PEN_PATH), expected);
 }

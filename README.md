@@ -1,8 +1,11 @@
 # Kana Power Context
 
-> **漢字交じりの手書き文で学習し、文字の区切りと読みを行全体で選ぶ実験版です。** 整数オーバーフローによる重みの復元を維持し、デモ込みで展開後 **3,971,107 バイト** です。JaWildTextの手書き原稿1,065枚で全文スコアが0.7240から **0.8127** に改善しました。同じ画像で実測したYomiToku 0.16.2は **0.9217** です。[実験版の試し方と全件比較](benchmarks/jawildtext/handwritten-lattice.md)。以下の公開デモとリリースは正式版です。
+**ブラウザで動く日本語OCR。手書きの1文字から縦書きの手紙、横書きのA4文書、罫線付きの帳票まで、画像を端末内で処理します。** [v1.0.0をダウンロード](https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.0.0)
 
-**0.89 MBの画像モデルで、漢字・かななど6,540文字をブラウザで認識します。** 手書きかな1,820枚の正解率は画像だけで **96.59%**。前後の正しい文字を与えると **99.45%** です。入力した筆跡や写真は端末内で処理します。
+- **手書き原稿**　漢字交じりの実筆文で学習し、つながった文字を分けるか、離れた筆画をまとめるかを行全体で決めます。配布モデルは実筆213枚で全文スコア **0.8331**。モデルと辞書は **3.67 MB**、デモを含むSDKは展開後 **3.97 MB** です。
+- **1文字認識**　**0.89 MB** の画像モデルで漢字・かななど6,540文字に対応。手書きかな1,820枚で正解率 **96.59%**、前後の正しい文字を与えると **99.45%** です。
+
+どちらも、1バイトの値を11～20乗し、64ビット整数のオーバーフローを利用して重みを復元します。
 
 [**1文字書いてみる**](https://tsuyoshi-otake.github.io/kana-power-context/)　·　[**手書きの原稿を読む**](https://tsuyoshi-otake.github.io/kana-power-context/hand.html)　·　[**A4文書・帳票を読む**](https://tsuyoshi-otake.github.io/kana-power-context/a4.html)　·　[**開発ガイド**](https://tsuyoshi-otake.github.io/kana-power-context/developer.html)
 
@@ -45,18 +48,20 @@
 
 「文字枠」をオンにして原稿上の文字を押すと、本文の対応する文字が選択されます。本文で1文字選んでも位置を確認できます。編集で元の文章とずれると連動を停止します。見本は単文字を並べた合成メモです。
 
-### 実筆1,065枚での比較
+### 実筆原稿を同じ画像で比較
 
-| JaWildText の全文スコア | 全体 | 横書き772枚 | 縦書き293枚 |
-|---|---:|---:|---:|
-| 公開デモ v0.8.1 | 0.6872 | 0.6526 | 0.7783 |
-| 前の行認識実験 | 0.7240 | 0.6989 | 0.7899 |
-| **実筆で学習した実験版** | 0.8127 | 0.8063 | 0.8296 |
-| YomiToku 0.16.2（同じ画像で実測） | 0.9217 | 0.9307 | 0.8981 |
+[JaWildText](https://huggingface.co/datasets/llm-jp/jawildtext) の原稿を両方のOCRに入力し、同じ正解文と採点処理で比較しました。**配布版は42人・852枚を学習側に使い、別の9人・213枚で評価しました。** 1,065枚の評価では、各原稿の書き手を学習から外すために5個のモデルを使い分けています。デモとSDKは配布モデル1個だけを使います。
 
-正解文字列との編集距離を使い、各画像の `max(0, 1 − 編集距離 / 正解文字数)` を平均しました。1に近いほど良好です。実験版は書き手51人を5組に分け、各原稿をその書き手を学習していないモデルで読みました。開発中に集計値や失敗例を確認しています。YomiTokuは同じ画像を標準のOCRで読み、予測した領域を座標順に並べました。[条件・誤りの内訳](benchmarks/jawildtext/handwritten-lattice.md) · [画像別の編集距離](benchmarks/jawildtext/paired.csv)
+| 全文スコア（1に近いほど良好） | 本作 | YomiToku 0.16.2 実測 |
+|---|---:|---:|
+| **配布版と同じモデル** · 9人・213枚 | **0.8331** | 0.8762 |
+| 書き手別5分割 · 51人・1,065枚 | **0.8127** | 0.9217 |
+| うち横書き · 772枚 | 0.8063 | 0.9307 |
+| うち縦書き · 293枚 | 0.8296 | 0.8981 |
 
-公開デモでは[文字の中心と境界を予測するモデル](src/hand_position.md)を使っています。行検出のF1は92.84%（IoU 0.50以上）ですが、全行の字数が合った原稿は20枚でした。縦横が混在する紙面、続け字、英数字では特に原稿との照合が必要です。[評価条件・誤りの内訳・再現手順](benchmarks/jawildtext/README.md)
+画像ごとに文字の置換・削除・挿入と改行の違いを数え、`max(0, 1 − 編集距離 / 正解文字数)` を平均しました。全1,065枚での文字誤り率は本作 **18.60%**、YomiToku **8.01%** です。特に漢字の誤読と読み落としに差があります。続け字、固有名詞、数字は原稿と照合してください。
+
+[配布版と5分割の評価・再現方法](benchmarks/jawildtext/README.md) · [画像別の編集距離](benchmarks/jawildtext/paired.csv) · [文字の分割・結合と学習方法](benchmarks/jawildtext/handwritten-lattice.md)
 
 ## A4全文OCRと帳票
 
@@ -94,7 +99,7 @@
 | 用途とAPI | ZIPをダウンロード | 圧縮時 | 展開後 |
 |---|---|---:|---:|
 | [1文字専用](sdk/single.md) | [kana-single.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/latest/download/kana-single.zip) | 0.92 MB | **958,972 B** |
-| [縦書き・横書きの手書き原稿](sdk/hand/README.md) | [kana-power-hand.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/latest/download/kana-power-hand.zip) | 2.38 MB | **2,579,662 B** |
+| [縦書き・横書きの手書き原稿](sdk/hand/README.md) | [kana-power-hand.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/latest/download/kana-power-hand.zip) | 3.58 MB | **3,971,731 B** |
 | [1文字・文脈・A4・帳票](sdk/README.md) | [kana-ocr.zip](https://github.com/tsuyoshi-otake/kana-power-context/releases/latest/download/kana-ocr.zip) | 3.02 MB | **3,194,454 B** |
 
 展開後の容量にはモデルのほか、Wasm・型定義・実行例・ライセンスを含みます。1 MBは1,000,000バイトです。実行時には画像や復元した重みのメモリも使います。
@@ -126,4 +131,4 @@ const weights = Array.from({ length: 10 }, (_, i) =>
 
 ## 商用利用と再配布
 
-本プロジェクトが権利を持つコードと学習済み重みは[Apache License 2.0](LICENSE.txt)で商用利用できます。再配布時は[NOTICE.txt](NOTICE.txt)と各SDKに同梱した帰属表示・ライセンスを保持してください。辞書や画像などの第三者素材は個別の条件に従います。[学習データ、参考文献と利用条件](docs/recognition.md#利用条件と出典)
+本プロジェクトが権利を持つコードと学習済み重みは[Apache License 2.0](LICENSE.txt)で商用利用できます。再配布時は[NOTICE.txt](NOTICE.txt)と各SDKに同梱した帰属表示・ライセンスを保持してください。手書き原稿版には[実筆の学習データの出典](models/pen/NOTICE.txt)も同梱しています。辞書や画像などの第三者素材は個別の条件に従います。[学習データ、参考文献と利用条件](docs/recognition.md#利用条件と出典)

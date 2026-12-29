@@ -1,5 +1,5 @@
 
-Additional training data for the experimental handwriting model
+Additional training data for the handwriting model
 JaWildText by Koki Maeda and Naoaki Okazaki, ICDAR 2026
 https://huggingface.co/datasets/llm-jp/jawildtext
 Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)

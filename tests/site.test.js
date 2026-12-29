@@ -87,11 +87,21 @@ test('demo and SDK guides link to current README sections and releases', async (
   }
 });
 
-test('handwriting demo, guide and README show the recorded full-corpus score', async () => {
-  const { hand } = JSON.parse(await source('benchmarks/jawildtext/expected.json'));
-  for (const path of ['hand.html', 'developer.html', 'README.md']) {
+test('the published SDK and cross-validation scores refer to distinct evaluations', async () => {
+  const { folds, groups } = JSON.parse(await source('benchmarks/jawildtext/paired.json'));
+  const { version } = JSON.parse(await source('package.json'));
+  for (const path of [
+    'hand.html',
+    'developer.html',
+    'README.md',
+    'releases/v' + version + '.md',
+    'benchmarks/jawildtext/README.md',
+  ]) {
     const page = await source(path);
-    assert.ok(page.includes(hand.all.score.toFixed(4)), path);
-    assert.ok(page.includes(hand.all.pages.toLocaleString('en-US')), path);
+    for (const group of [folds[0], groups.all]) {
+      assert.ok(page.includes(group.pen.score.toFixed(4)), path);
+      assert.ok(page.includes(group.pen.pages.toLocaleString('en-US')), path);
+      if (path !== 'developer.html') assert.ok(page.includes(group.yomi.score.toFixed(4)), path);
+    }
   }
 });

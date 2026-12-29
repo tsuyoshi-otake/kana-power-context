@@ -121,7 +121,7 @@ async function load(file, rotate = false, sample = false) {
     $('#stop').hidden = false;
     started = performance.now();
     status('モデルを準備しています');
-    worker = new Worker(new URL('./hand-worker.js?v=3', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./hand-worker.js?v=100', import.meta.url), { type: 'module' });
     worker.onerror = () => {
       if (id === version) {
         cancel();

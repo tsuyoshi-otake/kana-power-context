@@ -1,4 +1,4 @@
-import { createHandwritingReader } from './hand-sdk.mjs?v=3';
+import { createHandwritingReader } from './hand-sdk.mjs?v=100';
 let reader;
 onmessage = async ({ data: { rgba, w, h } }) => {
   try {

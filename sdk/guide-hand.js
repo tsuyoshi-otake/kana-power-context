@@ -5,7 +5,7 @@ export function runHand(canvas, signal, progress) {
     const w = canvas.width,
       h = canvas.height;
     const rgba = canvas.getContext('2d').getImageData(0, 0, w, h).data;
-    const worker = new Worker(new URL('../web/hand-worker.js?v=3', import.meta.url), {
+    const worker = new Worker(new URL('../web/hand-worker.js?v=100', import.meta.url), {
       type: 'module',
     });
     function finish(error, result) {

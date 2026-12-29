@@ -8,7 +8,10 @@ const esbuild = createRequire(import.meta.url)('esbuild');
 const dir = resolve(process.argv[2] || 'run/hand-sdk');
 const japanese = process.argv[3] === '--japanese-ctc';
 const experiment = process.argv[3] === '--line-refinement';
-const pen = process.argv[3] === '--pen-paths';
+const pen = !process.argv[3] || process.argv[3] === '--pen-paths';
+assert.ok(japanese || experiment || pen, 'Choose --pen-paths, --japanese-ctc or --line-refinement');
+const sync = process.argv[2] === '--sync';
+if (sync) assert.equal(process.argv.length, 3, 'Use --sync alone to refresh the published reader');
 const fold = Number(process.argv[4] ?? 0);
 const files = new Map();
 for (const path of [
@@ -23,13 +26,15 @@ for (const path of [
 ]) {
   files.set(path, await readFile(path));
 }
+const penPath = 'models/pen/w' + fold + '.bin';
 let pin;
 if (pen) {
   assert.ok(Number.isInteger(fold) && fold >= 0 && fold < 5, 'Choose fold 0 to 4');
   pin = JSON.parse(await readFile('models/pen/manifest.json'))[fold];
-  const bytes = await readFile('models/pen/w' + fold + '.bin');
+  const bytes = await readFile(penPath);
   assert.equal(createHash('sha256').update(bytes).digest('hex'), pin);
-  files.set('models/packed/pen.bin', bytes);
+  files.set(penPath, bytes);
+  files.set('models/pen/NOTICE.txt', await readFile('models/pen/NOTICE.txt'));
 }
 if (japanese || pen) {
   const { config } = await import('../ocr/hand-ctc-config.js');
@@ -76,7 +81,7 @@ const result = await esbuild.build({
           ? 'sdk/hand/experimental.js'
           : 'sdk/hand/reader.js',
   ],
-  define: pen ? { PEN_DIGEST: JSON.stringify(pin) } : {},
+  define: pen ? { PEN_DIGEST: JSON.stringify(pin), PEN_PATH: JSON.stringify(penPath) } : {},
   write: false,
   format: 'esm',
   target: 'es2022',
@@ -101,54 +106,16 @@ console.log('Model assets, reader and notices', bytes());
 for (const name of ['index.html', 'worker.mjs', 'README.md', 'web/boxes.mjs', 'web/reader.d.mts']) {
   files.set(name, await readFile('sdk/hand/' + name));
 }
-if (experiment) {
-  const doc = files.get('README.md').toString().replace('2,373,529', '2,559,885');
+if (!pen || fold !== 0) {
+  // Reference builds are for reproduction, not the published fold 0 distribution.
+  const name = pen ? '書き手分離評価の組 ' + fold : japanese ? '日本語CTC' : '英数字の再認識';
   files.set(
     'README.md',
     Buffer.from(
-      '# 横書きの文字列を再判定する実験版\n\n英数字交じりの行を再判定します。追加のモデルは、英数字の認識器と同じ単文字データから合成した行で学習しました。以下の公開デモと評価条件のリンクは正式版です。\n\n' +
-        doc,
+      '# 比較用ビルド（' +
+        name +
+        '）\n\n再現手順はリポジトリの benchmarks/jawildtext/README.md を参照してください。\n',
     ),
-  );
-}
-if (japanese) {
-  const doc = files.get('README.md').toString().replace('2,373,529', '3,346,557');
-  files.set(
-    'README.md',
-    Buffer.from(
-      '# 日本語の行認識と筆跡抽出の実験版\n\n横書きの行を複数の倍率で読み、前後の文字と位置から候補を選びます。背景と筆跡が紛らわしい原稿では、筆跡を抽出し直します。薄い字や短い行が消える場合があります。以下の公開デモと評価条件のリンクは正式版です。\n\n' +
-        doc,
-    ),
-  );
-}
-if (pen) {
-  const modelBytes = [...files.entries()]
-    .filter(([path]) => path.startsWith('models/'))
-    .reduce((sum, [, data]) => sum + data.length, 0);
-  // Three power-compressed heads are embedded in the JS bundle. Count their
-  // decoded payloads alongside the files in models/packed.
-  let embedded = 0;
-  for (const name of ['latin', 'position', 'strip']) {
-    const { encoded } = await import('../ocr/hand-' + name + '-data.js');
-    embedded += Buffer.from(encoded, 'base64').length;
-  }
-  const doc = files
-    .get('README.md')
-    .toString()
-    .replace('2,373,529', (modelBytes + embedded).toLocaleString('en-US'))
-    .replace('JaWildTextの原稿と正解文は学習に使っていません。', '');
-  files.set(
-    'README.md',
-    Buffer.from(
-      '# 実筆の行認識と文字の分割・結合を学習した実験版（fold ' +
-        fold +
-        '）\n\nJaWildText のうち、評価する書き手を除いた原稿で学習しました。横書きと縦書きの候補を、文字の境界と一緒に選びます。評価値は5分割の予測を集めた全画像の平均で、このファイル単体の結果とは異なります。以下の公開デモへのリンクは正式版です。\n\n' +
-        doc,
-    ),
-  );
-  files.set(
-    'NOTICE.txt',
-    Buffer.concat([files.get('NOTICE.txt'), await readFile('models/pen/NOTICE.txt')]),
   );
 }
 const total = bytes();
@@ -156,13 +123,24 @@ assert.ok(
   total <= (japanese || pen ? 4000000 : 3000000),
   'SDK exceeds uncompressed budget, got ' + total,
 );
-// Never overwrite a caller-supplied directory or include stale files.
-await mkdir(dirname(dir), { recursive: true });
-await mkdir(dir);
-for (const [name, data] of files) {
-  const dest = join(dir, name);
-  await mkdir(dirname(dest), { recursive: true });
-  await writeFile(dest, data, { flag: 'wx' });
-  console.log(data.length, name);
+// Keep Pages, downloaded ZIPs and the independently built SDK byte-identical.
+if (sync) {
+  const digests = [...files.keys()]
+    .sort()
+    .map((path) => createHash('sha256').update(files.get(path)).digest('hex') + '  ' + path + '\n');
+  await writeFile('web/hand-sdk.mjs', files.get('web/reader.mjs'));
+  await writeFile('data/classes.bin', files.get('data/classes.bin'));
+  await writeFile('benchmarks/jawildtext/sdk-sha256.txt', digests.join(''));
+  console.log('Published reader, class table and checksums refreshed locally', total);
+} else {
+  // Never overwrite a caller-supplied directory or include stale files.
+  await mkdir(dirname(dir), { recursive: true });
+  await mkdir(dir);
+  for (const [name, data] of files) {
+    const dest = join(dir, name);
+    await mkdir(dirname(dest), { recursive: true });
+    await writeFile(dest, data, { flag: 'wx' });
+    console.log(data.length, name);
+  }
+  console.log('Total', total);
 }
-console.log('Total', total);
