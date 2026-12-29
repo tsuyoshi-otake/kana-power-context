@@ -67,7 +67,7 @@ export function resolveReadings(main, other, bias, vertical) {
     : main;
 }
 
-function reading(line, cells, w, h) {
+export function reading(line, cells, w, h) {
   const characters = cells.map((b) => ({
     text: b.choices[0],
     box: pageBox(line, b, w, h),
@@ -86,7 +86,8 @@ export function readPageLines(page, reader, w, h, step, refine) {
     const row = reading(line, reader.terms(first, line.vertical), w, h);
     // Select the page and the source image for each line using the original
     // confidences. Only the selected reading incurs the cost of a second pass.
-    if (refine && !line.vertical)
+    if (refine?.page) row.input = { line, cells, first };
+    else if (refine && !line.vertical)
       row.revise = () => {
         const next = refine(line, cells, first);
         return next === first ? row : reading(line, reader.terms(next, false), w, h);
@@ -99,7 +100,7 @@ export function readPageLines(page, reader, w, h, step, refine) {
 
 // A large difference justifies redoing the layout too. A small one only
 // justifies comparing readings along the same writing axis.
-export function choosePaper(page, other, pair) {
+export function choosePaper(page, other, pair, recheck) {
   let { vertical, lines } = page;
   if (other?.lines.length) {
     const gain = other.st - page.st;
@@ -107,7 +108,8 @@ export function choosePaper(page, other, pair) {
     else if (gain > 0.01 && vertical === other.vertical)
       lines = resolveReadings(lines, other.lines, 0, vertical);
   }
-  if (!vertical) lines = lines.map((row) => (row.revise ? row.revise() : row));
+  if (recheck) ({ lines, vertical } = recheck(lines, vertical, Math.max(page.st, other?.st ?? 0)));
+  else if (!vertical) lines = lines.map((row) => (row.revise ? row.revise() : row));
   lines = cleanRows(lines, vertical, pair);
   return { kind: 'text', vertical, text: lines.map((l) => l.text).join('\n'), lines };
 }
@@ -154,7 +156,10 @@ export async function createHandwritingReader(read, refine) {
           };
       }
     }
-    const result = choosePaper({ lines, vertical: page.vertical, st }, other, reader.pair);
+    const recheck = refine?.page
+      ? (rows, vertical, quality) => refine.page({ rows, vertical, quality, rgba, w, h, reader })
+      : undefined;
+    const result = choosePaper({ lines, vertical: page.vertical, st }, other, reader.pair, recheck);
     if (total) onProgress?.(total, total);
     return result;
   };

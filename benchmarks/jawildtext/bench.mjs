@@ -19,6 +19,9 @@ const modes = [
   'refined',
   'refined64',
   'refined-boxes',
+  'ctc',
+  'ctc64',
+  'ctc-boxes',
 ];
 if (
   !modes.includes(mode) ||
@@ -59,13 +62,19 @@ const open =
     ? (await import('./v0.7-reader.mjs')).createHandwritingReader
     : ({ baseline: createReader, sdk64: openSdk, boxes: openSdk }[mode] ?? createHandwritingReader);
 // The experiment must work from its own distribution, without the full repository's models.
-async function openRefined() {
-  const root = new URL('../../run/hand-refinement/', import.meta.url);
+async function openExperiment() {
+  const root = new URL(
+    mode.startsWith('ctc') ? '../../run/hand-ctc/' : '../../run/hand-refinement/',
+    import.meta.url,
+  );
   const sdk = await import(new URL('web/reader.mjs', root));
   return sdk.createHandwritingReader((path) => readFile(new URL(path, root)));
 }
-const run = mode.startsWith('refined') ? await openRefined() : await open(readFile);
-const subset = mode === 'sdk64' || mode === 'refined64' ? new Set(await validationIds()) : null;
+const run =
+  mode.startsWith('refined') || mode.startsWith('ctc')
+    ? await openExperiment()
+    : await open(readFile);
+const subset = mode.endsWith('64') ? new Set(await validationIds()) : null;
 const dest = dir + name + '/';
 fs.mkdirSync(dest, { recursive: true });
 
@@ -85,7 +94,7 @@ function infer(rgba, w, h) {
     }
   }
   const result = run(rgba, w, h);
-  if (mode === 'boxes' || mode === 'boxes-v0.7' || mode === 'refined-boxes')
+  if (mode === 'boxes' || mode === 'boxes-v0.7' || mode.endsWith('-boxes'))
     return result.lines.map((line) => line.characters.map(({ box }) => box));
   const candidates = result.lines.map((row) => row.characters.map((c) => c.candidates));
   return {

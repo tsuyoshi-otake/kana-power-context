@@ -1,0 +1,211 @@
+{
+  "scores": {
+    "dev32": {
+      "pages": 32,
+      "score": 0.8618504,
+      "micro_cer": 0.13757477,
+      "length": 3678,
+      "edits": 506,
+      "lines": 31,
+      "blank": 0,
+      "exact": 0,
+      "axis": 32
+    },
+    "all": {
+      "pages": 1065,
+      "score": 0.72395985,
+      "micro_cer": 0.27430541,
+      "length": 116075,
+      "edits": 31840,
+      "lines": 899,
+      "blank": 1,
+      "exact": 1,
+      "axis": 1054
+    },
+    "reserved1033": {
+      "pages": 1033,
+      "score": 0.71968831,
+      "micro_cer": 0.27877968,
+      "length": 112397,
+      "edits": 31334,
+      "lines": 868,
+      "blank": 1,
+      "exact": 1,
+      "axis": 1022
+    },
+    "horizontal": {
+      "pages": 772,
+      "score": 0.69892553,
+      "micro_cer": 0.29881829,
+      "length": 84031,
+      "edits": 25110,
+      "lines": 658,
+      "blank": 1,
+      "exact": 1,
+      "axis": 766
+    },
+    "vertical": {
+      "pages": 293,
+      "score": 0.78992058,
+      "micro_cer": 0.21002372,
+      "length": 32044,
+      "edits": 6730,
+      "lines": 241,
+      "blank": 0,
+      "exact": 0,
+      "axis": 288
+    },
+    "tool_other": {
+      "pages": 2,
+      "score": 0.84558711,
+      "micro_cer": 0.15720524,
+      "length": 229,
+      "edits": 36,
+      "lines": 2,
+      "blank": 0,
+      "exact": 0,
+      "axis": 2
+    },
+    "tool_paper_other": {
+      "pages": 468,
+      "score": 0.67554297,
+      "micro_cer": 0.3230983,
+      "length": 51099,
+      "edits": 16510,
+      "lines": 358,
+      "blank": 0,
+      "exact": 0,
+      "axis": 461
+    },
+    "tool_paper_plain": {
+      "pages": 344,
+      "score": 0.72904577,
+      "micro_cer": 0.26921743,
+      "length": 37479,
+      "edits": 10090,
+      "lines": 303,
+      "blank": 1,
+      "exact": 0,
+      "axis": 341
+    },
+    "tool_tablet": {
+      "pages": 130,
+      "score": 0.82573104,
+      "micro_cer": 0.17097416,
+      "length": 14084,
+      "edits": 2408,
+      "lines": 125,
+      "blank": 0,
+      "exact": 1,
+      "axis": 129
+    },
+    "tool_whilte_bord": {
+      "pages": 121,
+      "score": 0.78541464,
+      "micro_cer": 0.21207524,
+      "length": 13184,
+      "edits": 2796,
+      "lines": 111,
+      "blank": 0,
+      "exact": 0,
+      "axis": 121
+    }
+  },
+  "diagnostics": {
+    "pages": 1065,
+    "dev_writers": 22,
+    "all_writers": 51,
+    "unseen_writer_pages": 515,
+    "unseen_writers": {
+      "baseline": {
+        "pages": 515,
+        "score": 0.64533507,
+        "micro_cer": 0.35857105,
+        "length": 56265,
+        "edits": 20175,
+        "lines": 372,
+        "blank": 1,
+        "exact": 0,
+        "axis": 507
+      },
+      "hand": {
+        "pages": 515,
+        "score": 0.67653262,
+        "micro_cer": 0.32158536,
+        "length": 56265,
+        "edits": 18094,
+        "lines": 412,
+        "blank": 1,
+        "exact": 0,
+        "axis": 507
+      }
+    },
+    "pairwise": {
+      "same": 462,
+      "worse": 152,
+      "better": 451
+    },
+    "operations": {
+      "insert": 3308,
+      "replace": 20993,
+      "delete": 7539
+    },
+    "reference_chars": {
+      "han": 44434,
+      "hiragana": 27747,
+      "line_break": 4937,
+      "symbols_other": 7757,
+      "katakana": 20851,
+      "latin": 5382,
+      "digit": 4967
+    },
+    "substitutions_and_deletions": {
+      "han": 8140,
+      "hiragana": 4690,
+      "katakana": 6303,
+      "latin": 3093,
+      "symbols_other": 3336,
+      "digit": 2632,
+      "line_break": 338
+    },
+    "optimistic_fixed_top5": 0.76854701,
+    "text_hashes": [
+      "c97d34fb8360694af4700e9ec89daa17843d534cbe996693f16c9c3c1ff52f39",
+      "d72c2ec35d124cadb6bfccb9e98f21d74fa84be8412f1ae7126f7d9d4133fc2d"
+    ]
+  },
+  "by_writer": {
+    "writers": 51,
+    "better": 49,
+    "same": 0,
+    "worse": 2,
+    "refined": 0.6942999,
+    "ctc": 0.71856199
+  },
+  "positions": {
+    "pages": 1065,
+    "score": 0.72395985,
+    "pages_matching_lengths_by_line": 27,
+    "fixed_line_lengths_min_edits": 8637,
+    "fixed_line_lengths_max_score": 0.9249136,
+    "absolute_character_count_difference": 7165
+  },
+  "line_regions": {
+    "reference_lines": 6002,
+    "predicted_lines": 5849,
+    "overlap": {
+      "0.5": {
+        "matches": 5594,
+        "precision": 0.9564028,
+        "recall": 0.93202266,
+        "f1": 0.94405535
+      },
+      "0.75": {
+        "matches": 5072,
+        "precision": 0.86715678,
+        "recall": 0.84505165,
+        "f1": 0.85596152
+      }
+    }
+  }
+}

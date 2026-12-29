@@ -6,6 +6,7 @@ import { resolve, dirname, join } from 'node:path';
 import assert from 'node:assert/strict';
 const esbuild = createRequire(import.meta.url)('esbuild');
 const dir = resolve(process.argv[2] || 'run/hand-sdk');
+const japanese = process.argv[3] === '--japanese-ctc';
 const experiment = process.argv[3] === '--line-refinement';
 const files = new Map();
 for (const path of [
@@ -19,6 +20,18 @@ for (const path of [
   'models/packed/terms.bin',
 ]) {
   files.set(path, await readFile(path));
+}
+if (japanese) {
+  const { config } = await import('../ocr/hand-ctc-config.js');
+  for (const [name, expected] of [
+    ['hand-ctc', config.line],
+    ['hand-ink', config.mask],
+  ]) {
+    const path = 'models/packed/' + name + '.bin';
+    const bytes = await readFile(path);
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), expected);
+    files.set(path, bytes);
+  }
 }
 const manifest = JSON.parse(await readFile('web/packed.json'));
 delete manifest.long;
@@ -44,7 +57,13 @@ for (const ch of labels) {
 }
 files.set('data/classes.bin', Buffer.from(codes));
 const result = await esbuild.build({
-  entryPoints: [experiment ? 'sdk/hand/experimental.js' : 'sdk/hand/reader.js'],
+  entryPoints: [
+    japanese
+      ? 'sdk/hand/japanese.js'
+      : experiment
+        ? 'sdk/hand/experimental.js'
+        : 'sdk/hand/reader.js',
+  ],
   write: false,
   format: 'esm',
   target: 'es2022',
@@ -79,8 +98,18 @@ if (experiment) {
     ),
   );
 }
+if (japanese) {
+  const doc = files.get('README.md').toString().replace('2,373,529', '3,346,557');
+  files.set(
+    'README.md',
+    Buffer.from(
+      '# 日本語の行認識と筆跡抽出の実験版\n\n横書きの行を複数の倍率で読み、前後の文字と位置から候補を選びます。背景と筆跡が紛らわしい原稿では、筆跡を抽出し直します。薄い字や短い行が消える場合があります。以下の公開デモと評価条件のリンクは正式版です。\n\n' +
+        doc,
+    ),
+  );
+}
 const total = bytes();
-assert.ok(total <= 3000000, 'SDK exceeds three million uncompressed bytes, got ' + total);
+assert.ok(total <= (japanese ? 4000000 : 3000000), 'SDK exceeds uncompressed budget, got ' + total);
 // Never overwrite a caller-supplied directory or include stale files.
 await mkdir(dirname(dir), { recursive: true });
 await mkdir(dir);
