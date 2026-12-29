@@ -1,8 +1,10 @@
-"""Prepare evaluation-only page arrays and isolate page transcription references."""
+"""Prepare shared page arrays and keep scoring labels separate from the images."""
 
+import argparse
 import json
 import random
 from concurrent.futures import ThreadPoolExecutor
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 
@@ -31,11 +33,12 @@ def reference(polys):
     return vertical, "\n".join(a[3] for a in order)
 
 
-def convert(pair):
+def convert(pair, *, verify=False):
     pos, row = pair
     stem = D / "images" / str(pos)
     if (
-        not stem.with_suffix(".gray").exists()
+        verify
+        or not stem.with_suffix(".gray").exists()
         or not stem.with_suffix(".shape").exists()
     ):
         img = Image.open(BytesIO(row["image"]["bytes"])).convert("L")
@@ -43,13 +46,37 @@ def convert(pair):
         img = img.resize(
             tuple(round(x * f) for x in img.size), Image.Resampling.LANCZOS
         )
+        if verify:
+            if (
+                tuple(json.loads(stem.with_suffix(".shape").read_text())) != img.size
+                or stem.with_suffix(".gray").read_bytes() != img.tobytes()
+            ):
+                raise ValueError(f"Stale or inconsistent page {pos}")
+            return pos
         stem.with_suffix(".shape").write_text(json.dumps(img.size))
         stem.with_suffix(".gray").write_bytes(img.tobytes())
     return pos
 
 
 def main():
-    (D / "images").mkdir(exist_ok=True)
+    parser = argparse.ArgumentParser()
+    parser.add_argument(
+        "--verify",
+        action="store_true",
+        help="Recompute every page and compare it without writing files",
+    )
+    args = parser.parse_args()
+
+    def save_or_check(name, obj):
+        path = D / name
+        if args.verify:
+            if json.loads(path.read_text(encoding="utf-8")) != obj:
+                raise ValueError(f"Wrong {name}")
+        else:
+            path.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+
+    if not args.verify:
+        (D / "images").mkdir(exist_ok=True)
     paths = []
     for item in (D / "shards.sha256").read_text(encoding="utf-8").splitlines():
         digest, name = item.split()
@@ -74,7 +101,7 @@ def main():
                         and all(t["direction"] == direction for t in x["polygons"])
                     ]
                     dev.extend(rng.sample(group, 4))
-            (D / "subset.json").write_text(json.dumps(dev))
+            save_or_check("subset.json", dev)
         for item in md:
             v, text = reference(item["polygons"])
             refs.append(
@@ -98,16 +125,19 @@ def main():
         and sum(x["vertical"] for x in refs) == 293
         and len(dev) == len(set(dev)) == 32
     )
-    (D / "ref.json").write_text(json.dumps(refs, ensure_ascii=False), encoding="utf-8")
+    save_or_check("ref.json", refs)
     pos = 0
-    with ThreadPoolExecutor(3) as pool:
+    with ThreadPoolExecutor(1 if args.verify else 3) as pool:
+        prepare = partial(convert, verify=args.verify)
         for path in paths:
             for batch in pq.ParquetFile(path).iter_batches(
                 batch_size=8, columns=["image"]
             ):
-                result = list(pool.map(convert, enumerate(batch.to_pylist(), pos)))
+                result = list(pool.map(prepare, enumerate(batch.to_pylist(), pos)))
                 pos += len(result)
-            print(pos, "pages ready", flush=True)
+            print(pos, "pages verified" if args.verify else "pages ready", flush=True)
+    if pos != len(refs):
+        raise ValueError("Missing input pages")
 
 
 if __name__ == "__main__":

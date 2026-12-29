@@ -8,6 +8,8 @@ const esbuild = createRequire(import.meta.url)('esbuild');
 const dir = resolve(process.argv[2] || 'run/hand-sdk');
 const japanese = process.argv[3] === '--japanese-ctc';
 const experiment = process.argv[3] === '--line-refinement';
+const pen = process.argv[3] === '--pen-paths';
+const fold = Number(process.argv[4] ?? 0);
 const files = new Map();
 for (const path of [
   'LICENSE.txt',
@@ -21,7 +23,15 @@ for (const path of [
 ]) {
   files.set(path, await readFile(path));
 }
-if (japanese) {
+let pin;
+if (pen) {
+  assert.ok(Number.isInteger(fold) && fold >= 0 && fold < 5, 'Choose fold 0 to 4');
+  pin = JSON.parse(await readFile('models/pen/manifest.json'))[fold];
+  const bytes = await readFile('models/pen/w' + fold + '.bin');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), pin);
+  files.set('models/packed/pen.bin', bytes);
+}
+if (japanese || pen) {
   const { config } = await import('../ocr/hand-ctc-config.js');
   for (const [name, expected] of [
     ['hand-ctc', config.line],
@@ -58,12 +68,15 @@ for (const ch of labels) {
 files.set('data/classes.bin', Buffer.from(codes));
 const result = await esbuild.build({
   entryPoints: [
-    japanese
-      ? 'sdk/hand/japanese.js'
-      : experiment
-        ? 'sdk/hand/experimental.js'
-        : 'sdk/hand/reader.js',
+    pen
+      ? 'sdk/hand/pen.js'
+      : japanese
+        ? 'sdk/hand/japanese.js'
+        : experiment
+          ? 'sdk/hand/experimental.js'
+          : 'sdk/hand/reader.js',
   ],
+  define: pen ? { PEN_DIGEST: JSON.stringify(pin) } : {},
   write: false,
   format: 'esm',
   target: 'es2022',
@@ -108,8 +121,41 @@ if (japanese) {
     ),
   );
 }
+if (pen) {
+  const modelBytes = [...files.entries()]
+    .filter(([path]) => path.startsWith('models/'))
+    .reduce((sum, [, data]) => sum + data.length, 0);
+  // Three power-compressed heads are embedded in the JS bundle. Count their
+  // decoded payloads alongside the files in models/packed.
+  let embedded = 0;
+  for (const name of ['latin', 'position', 'strip']) {
+    const { encoded } = await import('../ocr/hand-' + name + '-data.js');
+    embedded += Buffer.from(encoded, 'base64').length;
+  }
+  const doc = files
+    .get('README.md')
+    .toString()
+    .replace('2,373,529', (modelBytes + embedded).toLocaleString('en-US'))
+    .replace('JaWildTextの原稿と正解文は学習に使っていません。', '');
+  files.set(
+    'README.md',
+    Buffer.from(
+      '# 実筆の行認識と文字の分割・結合を学習した実験版（fold ' +
+        fold +
+        '）\n\nJaWildText のうち、評価する書き手を除いた原稿で学習しました。横書きと縦書きの候補を、文字の境界と一緒に選びます。評価値は5分割の予測を集めた全画像の平均で、このファイル単体の結果とは異なります。以下の公開デモへのリンクは正式版です。\n\n' +
+        doc,
+    ),
+  );
+  files.set(
+    'NOTICE.txt',
+    Buffer.concat([files.get('NOTICE.txt'), await readFile('models/pen/NOTICE.txt')]),
+  );
+}
 const total = bytes();
-assert.ok(total <= (japanese ? 4000000 : 3000000), 'SDK exceeds uncompressed budget, got ' + total);
+assert.ok(
+  total <= (japanese || pen ? 4000000 : 3000000),
+  'SDK exceeds uncompressed budget, got ' + total,
+);
 // Never overwrite a caller-supplied directory or include stale files.
 await mkdir(dirname(dir), { recursive: true });
 await mkdir(dir);

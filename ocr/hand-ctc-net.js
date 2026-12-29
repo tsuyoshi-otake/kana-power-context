@@ -3,7 +3,7 @@ import { config } from './hand-ctc-config.js';
 
 // Pack a rectangular, variable-width batch as independent 1×1 convolutions.
 // The mask uses ordinary spatial convolutions. Both reuse the existing SIMD kernel.
-export async function openCTC(read) {
+export async function openCTC(read, delta) {
   async function model(stem, digest) {
     const bytes = await read('models/packed/' + stem + '.bin');
     const actual = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -25,7 +25,7 @@ export async function openCTC(read) {
   };
   const input = alloc(2050000),
     output = alloc(2050000);
-  function unpack(bytes, shapes) {
+  function unpack(bytes, shapes, adapt) {
     let p = 0;
     const take = (n) => bytes.slice(p, (p += n));
     const floats = (n) => new Float32Array(take(n * 4).buffer);
@@ -42,6 +42,9 @@ export async function openCTC(read) {
         },
         '',
       );
+      // An optional second encoder uses exactly the same base table.
+      // Its fine-tuning update stores residual weights and absolute biases.
+      if (adapt) adapt(raw);
       const weight = alloc(cols * rows),
         bias = alloc(rows);
       // Last-layer logits can be negative. Offset the ReLU floor far below
@@ -78,7 +81,7 @@ export async function openCTC(read) {
     if (p !== bytes.length) throw new Error('Bad weight length');
     return layers;
   }
-  const encoder = unpack(line, [
+  const shape = [
     [1, 40, 4, 4, 4, 4, 0],
     [40, 60, 3, 3, 2, 1, 1],
     [60, 90, 3, 3, 2, 1, 1],
@@ -86,7 +89,9 @@ export async function openCTC(read) {
     [180, 180, 1, 3, 1, 1, 1],
     [180, 160, 1, 3, 1, 1, 1],
     [160, config.alphabet.length + 2, 1, 1, 1, 1, 0],
-  ]);
+  ];
+  const encoder = unpack(line, shape);
+  const revised = delta ? unpack(line, shape, delta) : null;
   const cleaner = unpack(mask, [
     [1, 32, 4, 4],
     [32, 40, 3, 3],
@@ -96,7 +101,7 @@ export async function openCTC(read) {
     [40, 32, 3, 3],
     [32, 16, 1, 1],
   ]);
-  function sequence(x, width) {
+  function sequence(x, width, layers = encoder) {
     if (
       !Number.isInteger(width) ||
       width < 4 ||
@@ -106,7 +111,7 @@ export async function openCTC(read) {
     )
       throw new RangeError('CTC line width');
     let h = 32;
-    for (const [index, { ci, co, kh, kw, sh, sw, pad, rows, apply }] of encoder.entries()) {
+    for (const [index, { ci, co, kh, kw, sh, sw, pad, rows, apply }] of layers.entries()) {
       if (index === 3) h = 1;
       const height = h / sh,
         steps = width / sw;
@@ -186,5 +191,5 @@ export async function openCTC(read) {
       }
     return out;
   }
-  return { sequence, recover };
+  return { sequence, recover, adapted: revised ? (x, width) => sequence(x, width, revised) : null };
 }

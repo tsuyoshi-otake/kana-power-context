@@ -1,4 +1,4 @@
-"""Page score for JaWildText, llm-jp-eval-mm at 677ebdd6. No text enters the model."""
+"""Page score for JaWildText, llm-jp-eval-mm at 677ebdd6. Only score saved predictions."""
 
 import argparse
 import json

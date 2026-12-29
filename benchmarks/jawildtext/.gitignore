@@ -8,6 +8,7 @@
 /ref.json
 /subset.json
 /actual*.json
+/actual*.csv
 /hand-v0.7/
 /without-position/
 /boxes/
@@ -19,3 +20,8 @@
 /ctc/
 /ctc64/
 /ctc-boxes/
+
+/pen/
+/pen64/
+/pen-boxes/
+/yomi/

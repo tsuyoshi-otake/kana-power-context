@@ -1,0 +1,300 @@
+{
+  "folds": [
+    {
+      "fold": 0,
+      "train_writers": 42,
+      "test_writers": 9,
+      "ctc": {
+        "pages": 213,
+        "score": 0.75020325,
+        "micro_cer": 0.24775915,
+        "length": 23317,
+        "edits": 5777,
+        "lines": 179,
+        "blank": 0,
+        "exact": 1,
+        "axis": 212
+      },
+      "pen": {
+        "pages": 213,
+        "score": 0.83309285,
+        "micro_cer": 0.165716,
+        "length": 23317,
+        "edits": 3864,
+        "lines": 179,
+        "blank": 0,
+        "exact": 5,
+        "axis": 212
+      }
+    },
+    {
+      "fold": 1,
+      "train_writers": 41,
+      "test_writers": 10,
+      "ctc": {
+        "pages": 212,
+        "score": 0.76905116,
+        "micro_cer": 0.22692541,
+        "length": 23034,
+        "edits": 5227,
+        "lines": 190,
+        "blank": 0,
+        "exact": 0,
+        "axis": 211
+      },
+      "pen": {
+        "pages": 212,
+        "score": 0.84715126,
+        "micro_cer": 0.14956152,
+        "length": 23034,
+        "edits": 3445,
+        "lines": 190,
+        "blank": 0,
+        "exact": 2,
+        "axis": 211
+      }
+    },
+    {
+      "fold": 2,
+      "train_writers": 39,
+      "test_writers": 12,
+      "ctc": {
+        "pages": 211,
+        "score": 0.70639233,
+        "micro_cer": 0.29559114,
+        "length": 22795,
+        "edits": 6738,
+        "lines": 171,
+        "blank": 0,
+        "exact": 0,
+        "axis": 208
+      },
+      "pen": {
+        "pages": 211,
+        "score": 0.79849301,
+        "micro_cer": 0.20359728,
+        "length": 22795,
+        "edits": 4641,
+        "lines": 171,
+        "blank": 0,
+        "exact": 1,
+        "axis": 208
+      }
+    },
+    {
+      "fold": 3,
+      "train_writers": 41,
+      "test_writers": 10,
+      "ctc": {
+        "pages": 215,
+        "score": 0.66075031,
+        "micro_cer": 0.33608722,
+        "length": 23482,
+        "edits": 7892,
+        "lines": 182,
+        "blank": 0,
+        "exact": 0,
+        "axis": 210
+      },
+      "pen": {
+        "pages": 215,
+        "score": 0.75845039,
+        "micro_cer": 0.2386083,
+        "length": 23482,
+        "edits": 5603,
+        "lines": 182,
+        "blank": 0,
+        "exact": 0,
+        "axis": 210
+      }
+    },
+    {
+      "fold": 4,
+      "train_writers": 41,
+      "test_writers": 10,
+      "ctc": {
+        "pages": 214,
+        "score": 0.73399532,
+        "micro_cer": 0.26468205,
+        "length": 23447,
+        "edits": 6206,
+        "lines": 177,
+        "blank": 1,
+        "exact": 0,
+        "axis": 213
+      },
+      "pen": {
+        "pages": 214,
+        "score": 0.82690217,
+        "micro_cer": 0.17238879,
+        "length": 23447,
+        "edits": 4042,
+        "lines": 177,
+        "blank": 1,
+        "exact": 1,
+        "axis": 213
+      }
+    }
+  ],
+  "scores": {
+    "all": {
+      "pages": 1065,
+      "score": 0.81272373,
+      "micro_cer": 0.18604351,
+      "length": 116075,
+      "edits": 21595,
+      "lines": 899,
+      "blank": 1,
+      "exact": 9,
+      "axis": 1054
+    },
+    "horizontal": {
+      "pages": 772,
+      "score": 0.80631254,
+      "micro_cer": 0.19220288,
+      "length": 84031,
+      "edits": 16151,
+      "lines": 658,
+      "blank": 1,
+      "exact": 6,
+      "axis": 766
+    },
+    "vertical": {
+      "pages": 293,
+      "score": 0.82961599,
+      "micro_cer": 0.1698914,
+      "length": 32044,
+      "edits": 5444,
+      "lines": 241,
+      "blank": 0,
+      "exact": 3,
+      "axis": 288
+    },
+    "tool_other": {
+      "pages": 2,
+      "score": 0.9263628,
+      "micro_cer": 0.07423581,
+      "length": 229,
+      "edits": 17,
+      "lines": 2,
+      "blank": 0,
+      "exact": 0,
+      "axis": 2
+    },
+    "tool_paper_other": {
+      "pages": 468,
+      "score": 0.77452858,
+      "micro_cer": 0.22456408,
+      "length": 51099,
+      "edits": 11475,
+      "lines": 358,
+      "blank": 0,
+      "exact": 2,
+      "axis": 461
+    },
+    "tool_paper_plain": {
+      "pages": 344,
+      "score": 0.81229352,
+      "micro_cer": 0.18658449,
+      "length": 37479,
+      "edits": 6993,
+      "lines": 303,
+      "blank": 1,
+      "exact": 4,
+      "axis": 341
+    },
+    "tool_tablet": {
+      "pages": 130,
+      "score": 0.89596253,
+      "micro_cer": 0.10139165,
+      "length": 14084,
+      "edits": 1428,
+      "lines": 125,
+      "blank": 0,
+      "exact": 1,
+      "axis": 129
+    },
+    "tool_whilte_bord": {
+      "pages": 121,
+      "score": 0.87036833,
+      "micro_cer": 0.12757888,
+      "length": 13184,
+      "edits": 1682,
+      "lines": 111,
+      "blank": 0,
+      "exact": 2,
+      "axis": 121
+    }
+  },
+  "diagnostics": {
+    "pages": 1065,
+    "all_writers": 51,
+    "pairwise": {
+      "better": 1026,
+      "same": 28,
+      "worse": 11
+    },
+    "operations": {
+      "replace": 12739,
+      "delete": 6389,
+      "insert": 2467
+    },
+    "reference_chars": {
+      "han": 44434,
+      "hiragana": 27747,
+      "line_break": 4937,
+      "symbols_other": 7757,
+      "katakana": 20851,
+      "latin": 5382,
+      "digit": 4967
+    },
+    "substitutions_and_deletions": {
+      "han": 6648,
+      "hiragana": 2885,
+      "digit": 1261,
+      "symbols_other": 2556,
+      "latin": 1857,
+      "katakana": 3603,
+      "line_break": 318
+    },
+    "optimistic_fixed_top5": 0.86170139,
+    "text_hashes": [
+      "d72c2ec35d124cadb6bfccb9e98f21d74fa84be8412f1ae7126f7d9d4133fc2d",
+      "fd6a5c39e05fc35d05f47854d1848fc28d90ad8f814f57c66d7a1905f6856fbf"
+    ]
+  },
+  "by_writer": {
+    "writers": 51,
+    "better": 51,
+    "same": 0,
+    "worse": 0,
+    "ctc": 0.71856199,
+    "pen": 0.8069691
+  },
+  "positions": {
+    "pages": 1065,
+    "score": 0.81272373,
+    "pages_matching_lengths_by_line": 64,
+    "fixed_line_lengths_min_edits": 7355,
+    "fixed_line_lengths_max_score": 0.93611401,
+    "absolute_character_count_difference": 6124
+  },
+  "line_regions": {
+    "reference_lines": 6002,
+    "predicted_lines": 5849,
+    "overlap": {
+      "0.5": {
+        "matches": 5594,
+        "precision": 0.9564028,
+        "recall": 0.93202266,
+        "f1": 0.94405535
+      },
+      "0.75": {
+        "matches": 5068,
+        "precision": 0.8664729,
+        "recall": 0.8443852,
+        "f1": 0.85528647
+      }
+    }
+  }
+}

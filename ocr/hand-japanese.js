@@ -66,7 +66,7 @@ export function keepRows(rows) {
   return keep.length ? keep : rows;
 }
 
-export function jointReader(net) {
+export function jointReader(net, review) {
   const refine = {
     page({ rows, vertical, quality, rgba, w, h, reader }) {
       if (quality < 0.53) {
@@ -92,8 +92,10 @@ export function jointReader(net) {
         return { line, cells, first, ps, support: support(line, cells, ps) };
       });
       const lines = keepRows(proposals).map(({ line, cells, first, ps }) => {
-        const adjusted = vertical ? first : fuse(line, refineLine(line, cells, first), ps);
-        return reading(line, reader.terms(adjusted, vertical), w, h);
+        const initial = vertical ? first : refineLine(line, cells, first);
+        const base = reader.terms(vertical ? initial : fuse(line, initial, ps), vertical);
+        const output = review ? review({ line, cells, initial, ps, base, reader }) : base;
+        return reading(line, output, w, h);
       });
       return { lines, vertical };
     },

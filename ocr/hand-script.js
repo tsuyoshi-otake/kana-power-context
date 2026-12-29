@@ -1,7 +1,7 @@
 import { decode, linear } from '../web/models.js?v=4';
 import { encoded } from './hand-latin-data.js';
 
-const letters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-×=/()%:±πμλσ?';
+export const letters = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+-×=/()%:±πμλσ?';
 let layers;
 function model() {
   if (layers) return layers;
@@ -58,7 +58,7 @@ function features({ w, ink }, { x, y, width: W, height: H }) {
   return vector;
 }
 
-function classify(line, box) {
+export function classify(line, box) {
   const [a, b, c] = model();
   const logits = linear(linear(linear(features(line, box), a, relu), b, relu), c);
   return logits;

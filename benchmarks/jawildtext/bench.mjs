@@ -4,11 +4,16 @@ import { readFile } from 'node:fs/promises';
 import { segment } from '../../ocr/layout.js';
 import { createReader } from '../../ocr/reader.js';
 import { createHandwritingReader as openSdk } from '../../web/hand-sdk.mjs';
-import { validationIds } from './verify.mjs';
+import { validationIds, penIds } from './verify.mjs';
 
 const dir = fileURLToPath(new URL('.', import.meta.url));
 const [mode, worker = '1', upper = '1065', lower = '0'] = process.argv.slice(2);
 const name = mode;
+const pen = mode?.startsWith('pen');
+const fold = Number(worker);
+if (pen && (!/^[0-4]$/.test(worker) || (mode === 'pen64' && fold !== 0) || !process.argv[3])) {
+  throw Error('Specify a held-out fold 0..4 (pen64 uses fold 0)');
+}
 const modes = [
   'baseline',
   'hand',
@@ -22,6 +27,9 @@ const modes = [
   'ctc',
   'ctc64',
   'ctc-boxes',
+  'pen',
+  'pen64',
+  'pen-boxes',
 ];
 if (
   !modes.includes(mode) ||
@@ -64,17 +72,25 @@ const open =
 // The experiment must work from its own distribution, without the full repository's models.
 async function openExperiment() {
   const root = new URL(
-    mode.startsWith('ctc') ? '../../run/hand-ctc/' : '../../run/hand-refinement/',
+    pen
+      ? '../../run/hand-pen' + fold + '/'
+      : mode.startsWith('ctc')
+        ? '../../run/hand-ctc/'
+        : '../../run/hand-refinement/',
     import.meta.url,
   );
   const sdk = await import(new URL('web/reader.mjs', root));
   return sdk.createHandwritingReader((path) => readFile(new URL(path, root)));
 }
 const run =
-  mode.startsWith('refined') || mode.startsWith('ctc')
+  pen || mode.startsWith('refined') || mode.startsWith('ctc')
     ? await openExperiment()
     : await open(readFile);
-const subset = mode.endsWith('64') ? new Set(await validationIds()) : null;
+const subset = pen
+  ? new Set(await penIds(fold, mode === 'pen64'))
+  : mode.endsWith('64')
+    ? new Set(await validationIds())
+    : null;
 const dest = dir + name + '/';
 fs.mkdirSync(dest, { recursive: true });
 

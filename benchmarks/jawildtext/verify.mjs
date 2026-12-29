@@ -18,10 +18,20 @@ export async function validationIds() {
   ].sort((x, y) => x - y);
 }
 
-export async function verify(base = dir, refined = false, ctc = false) {
-  const folder = ctc ? 'ctc64/' : refined ? 'refined64/' : 'sdk64/';
+// A fixed 64-page check for the default handheld build. Every example
+// is from fold 0, so this SDK has seen none of its writers in training.
+export async function penIds(fold, sample = false) {
+  const groups = JSON.parse(await readFile(new URL('folds.json', dir), 'utf8'));
+  const ids = groups[fold];
+  if (!sample) return ids;
+  assert.equal(fold, 0);
+  return Array.from({ length: 64 }, (_, i) => ids[Math.floor(((i + 0.5) * ids.length) / 64)]);
+}
+
+export async function verify(base = dir, refined = false, ctc = false, pen = false) {
+  const folder = pen ? 'pen64/' : ctc ? 'ctc64/' : refined ? 'refined64/' : 'sdk64/';
   const hash = createHash('sha256');
-  for (const k of await validationIds()) {
+  for (const k of pen ? await penIds(0, true) : await validationIds()) {
     const bytes = await readFile(new URL(folder + k + '.json', base));
     hash
       .update(String(k) + '\t')
@@ -31,14 +41,21 @@ export async function verify(base = dir, refined = false, ctc = false) {
   const digest = hash.digest('hex');
   assert.equal(
     digest,
-    ctc
-      ? 'e74efd170c8fe4a8f930d23f3395f6776796525fc8ab273df04322fa229c1b9b'
-      : refined
-        ? '01e10f655d681c5ee6e43fea35e0552412598f353142a88c371b86b92cb6d8d7'
-        : 'c118222e6968efe535f74c715f03a1e021a8c00540d2d7df95acfd93374e9f14',
+    pen
+      ? '14b511c0a7e44fe59c800cd018d73fff49cd31cfbaa4311e96c952ad6595be02'
+      : ctc
+        ? 'e74efd170c8fe4a8f930d23f3395f6776796525fc8ab273df04322fa229c1b9b'
+        : refined
+          ? '01e10f655d681c5ee6e43fea35e0552412598f353142a88c371b86b92cb6d8d7'
+          : 'c118222e6968efe535f74c715f03a1e021a8c00540d2d7df95acfd93374e9f14',
   );
   console.log('64 pages checked', digest);
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url)
-  await verify(dir, process.argv[2] === '--refined', process.argv[2] === '--ctc');
+  await verify(
+    dir,
+    process.argv[2] === '--refined',
+    process.argv[2] === '--ctc',
+    process.argv[2] === '--pen',
+  );
