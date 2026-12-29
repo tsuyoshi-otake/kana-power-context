@@ -80,7 +80,38 @@ function fit(pairs, bins, size) {
   return [scaled(base), scaled(ratio)];
 }
 
+// In single-v2 the first 635 groups repeat a palette every 64 features.
+// Encode by local frequency rank so all 64 sets can use one distribution.
+// The unrestricted tail retains ordinary literal codes.
+function indexReadout(readout, extra) {
+  assert.equal(readout.length, 655 * 768);
+  const limit = 635 * 768;
+  const codes = readout.slice();
+  const palettes = new Uint8Array(64 * 12);
+  for (let col = 0; col < 64; col++) {
+    const count = new Uint32Array(128);
+    for (let j = col; j < limit; j += 64) {
+      assert.ok(readout[j] >= 32 && readout[j] <= 126);
+      count[readout[j]]++;
+    }
+    const symbols = Array.from(count.keys())
+      .filter((i) => count[i])
+      .sort((a, b) => count[b] - count[a] || a - b);
+    assert.equal(symbols.length, 12, 'Rebuild the single-v2 readout with make single');
+    palettes.set(symbols, col * 12);
+    const rank = new Uint8Array(128);
+    symbols.forEach((symbol, i) => {
+      rank[symbol] = i;
+    });
+    for (let j = col; j < limit; j += 64) codes[j] = rank[readout[j]];
+  }
+  extra.push(palettes);
+  return codes;
+}
+
 function neural(model, extra, ans, single) {
+  const indexed = single && model.readout && indexReadout(model.readout, extra);
+  if (indexed) model = { ...model, readout: indexed };
   const tables = [],
     arrays = [],
     tasks = [],
@@ -101,7 +132,7 @@ function neural(model, extra, ans, single) {
     }
     assert.ok(a instanceof Uint8Array);
     const gains = model[key.replace(/(\.seed|q)$/, (m) => (m === 'q' ? 'g' : '.gain'))];
-    const ascii = ['readout', 'seed', 'q'].includes(key);
+    const ascii = ['readout', 'seed', 'q', 'offset'].includes(key);
     // Separate literal distributions for the small Kanji palette and
     // the unrestricted final groups. Each part still decodes to ASCII.
     const split = single && key === 'readout';
@@ -113,7 +144,7 @@ function neural(model, extra, ans, single) {
     for (let part = 0; part < banks; part++) {
       const i = split ? 0 : part;
       const first =
-        split && part >= 635
+        (split && part >= 635) || key === 'offset'
           ? group('tail')
           : i > 0
             ? group('detail', 'residual')
@@ -175,7 +206,9 @@ function neural(model, extra, ans, single) {
       for (let j = end - 1; j >= start; j--) ans.put(dist, a[j]);
     }
   }
-  return single ? { arrays, tables, planes: true } : { arrays, tables };
+  return single
+    ? { arrays, tables, planes: true, indexed: indexed ? true : undefined }
+    : { arrays, tables };
 }
 
 export function pack(model, single = false) {
@@ -301,7 +334,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       ),
     true,
   );
-  const manifest = { profile: single ? 'single-v1' : 'dct-v1' };
+  const manifest = { profile: single ? 'single-v2' : 'dct-v1' };
   const names = ['power_ascii', 'fold5', 'hi_5'];
   if (single) {
     const labels = JSON.parse(await readFile('data/KanjiDNN_v4_classes.json', 'utf8'));

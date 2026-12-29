@@ -40,11 +40,12 @@ for (const compact of [false, true, 'single'])
         const scores = classify(big, small);
         assert.equal(scores.length, 6541);
         assert.ok(scores.every(Number.isFinite));
-        const top = rank(scores);
+        const top = rank(scores, models.profile);
+        assert.equal(top.length, compact === 'single' ? 64 : 48);
         assert.equal(models.labels[top[0].id], '山');
         const predicted = rerank(top, '富士', 'に登る');
         assert.equal(models.labels[predicted[0].id], '山');
-        assert.equal(predicted.length, 48);
+        assert.equal(predicted.length, top.length);
         assert.notEqual(predicted[0].score, top[0].score);
       }
     },
@@ -68,8 +69,10 @@ test('the demo and README match the compact model files and held-out predictions
     .map((line) => line.split(','));
   assert.equal(rows.length, 1820);
   assert.ok(rows.every((row) => row.length === header.length));
-  const previous = JSON.parse(await readFile('results/packed.json', 'utf8'));
-  const report = JSON.parse(await readFile('results/single.json', 'utf8'));
+  const first = JSON.parse(await readFile('results/packed.json', 'utf8'));
+  const previous = JSON.parse(await readFile('results/single.json', 'utf8'));
+  const report = JSON.parse(await readFile('results/v4.json', 'utf8'));
+  assert.deepEqual(previous.baseline, first.slim);
   assert.deepEqual(report.baseline, previous.slim);
   assert.equal(report.images, rows.length);
   assert.equal(report.classes, 6541);
@@ -94,7 +97,7 @@ test('the demo and README match the compact model files and held-out predictions
     assert.ok(col >= 0);
     const original = rows.filter((row) => row[truth] === row[col]).length;
     const field = mode === 'image' ? 'correct' : mode;
-    if (mode !== 'joint') assert.equal(previous.baseline[field], original);
+    if (mode !== 'joint') assert.equal(first.baseline[field], original);
     const correct = mode === 'joint' ? original : report.slim[field];
     const rate = ((100 * correct) / rows.length).toFixed(2) + '%';
     // The 9-image experiment still uses the Python NPZ reader.

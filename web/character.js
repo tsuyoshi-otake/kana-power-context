@@ -3,7 +3,7 @@ import { normalize, photoMask } from './image.js';
 export function startSingle({ data, width, height }, { left, right, invert }, done, fail) {
   const pixels = normalize(photoMask(data, width, height, 0, invert), width, height);
   if (!pixels) throw new Error('文字が見つかりません。1文字だけが入るように切り抜いてください。');
-  const worker = new Worker(new URL('./worker.js?v=6', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('./worker.js?v=7', import.meta.url), { type: 'module' });
   worker.onerror = () =>
     fail(new Error('1文字認識を起動できません。Workerの配置と配信設定を確認してください。'));
   worker.onmessage = ({ data: message }) => {

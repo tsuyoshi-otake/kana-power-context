@@ -1,4 +1,4 @@
-import { decode, linear, project, table } from './models.js?v=5';
+import { decode, linear, project, table } from './models.js?v=6';
 
 // Exact same vocabulary order as textfit.py. Only the first four characters
 // after, and the last four before, the target are used.
@@ -95,7 +95,7 @@ export async function loadLanguage({ labels, load, profile }) {
   ]);
   // The shortened predictors are calibrated together with the smaller
   // trigram table. Keep the original NPZ scoring path for comparisons.
-  const single = profile === 'single-v1';
+  const single = profile === 'single-v1' || profile === 'single-v2';
   const slim = profile === 'dct-v1';
   const katakana = (id) => /^[ァ-ヿ]$/u.test(labels[id]);
   return (picks, left, right) => {

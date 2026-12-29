@@ -4,11 +4,20 @@ from pathlib import Path
 import json
 import numpy as np
 from dataset import labels, sample32, test
-from check_tomoe import tomoe, preprocess, image_for, obtain
+from check_tomoe import SOURCES, tomoe, preprocess, image_for, obtain
 from samples import save, noto
 from fonts import render
+from compare import yomogi
 
 FONT = Path("/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+
+
+# The last font was added after fixing both the readout and its calibration.
+EXTRA = {
+    "zenBold": ("ZenKakuGothicNew-Bold", "0081cedabc4921982fcd061f845a005664ac7fb642af2dd34b4007bc63ccd235"),
+    "shippori": ("ShipporiMincho-Regular", "769b5269f0f9bc6534b352c0e6bd856a566e03ff788f107191c2d835863570b2"),
+    "bizMincho": ("BIZUDMincho-Regular", "468ee6d9b149ca144809e03841bf18740ecf014e055a00da6ecaf1aaf4165af2"),
+}
 
 
 def prepare():
@@ -30,7 +39,16 @@ def prepare():
     for name in ("KleeOne", "BIZUDGothic"):
         if not (cache / (name + ".npz")).exists():
             render(name)
-    for name in ("outside", "tomoe", "noto", "KleeOne", "BIZUDGothic", "notoBold"):
+    for key, (font, digest) in EXTRA.items():
+        if not (cache / (key + ".npz")).exists():
+            family = font.split("-")[0].lower()
+            file = font + ".ttf"
+            SOURCES[file] = (
+                f"https://raw.githubusercontent.com/google/fonts/main/ofl/{family}/{file}",
+                digest,
+            )
+            save(cache, key, yomogi(obtain(cache, file), labels), lookup)
+    for name in ("outside", "tomoe", "noto", "KleeOne", "BIZUDGothic", "notoBold", *EXTRA):
         with np.load(cache / (name + ".npz")) as samples:
             x, y = samples["x"], samples["y"]
             small = np.stack([sample32(a) for a in x])

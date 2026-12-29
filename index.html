@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f7f8f5" />
     <meta
       name="description"
-      content="0.96 MBの軽量モデルで、手書きや写真の1文字を端末内で認識。前後の画像も使うPython版は2.80 MBで、手書きかなの合成文脈試験で正解率99.12%。"
+      content="日本語の1文字を端末内で認識。64ビット整数のオーバーフローで重みを生成する0.89 MBの画像モデル。手書きかな1,820枚で正解率96.59%、前後の正解文字を指定すると99.45%。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -16,7 +16,7 @@
     <link rel="icon" href="web/mark.svg" />
     <link rel="stylesheet" href="web/style.css?v=4" />
     <script src="web/legacy.js"></script>
-    <script type="module" src="web/app.js?v=6"></script>
+    <script type="module" src="web/app.js?v=7"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -96,7 +96,7 @@
         <div class="performance-heading">
           <h2 id="performance-title">モデルサイズと正解率</h2>
           <a
-            href="https://github.com/tsuyoshi-otake/kana-power-context#軽量版の評価条件"
+            href="https://github.com/tsuyoshi-otake/kana-power-context#ブラウザ版の小型化"
             target="_blank"
             rel="noopener noreferrer"
             >評価条件<svg aria-hidden="true"><use href="#ext" /></svg
@@ -105,11 +105,11 @@
         <dl class="benchmarks">
           <div data-mode="image">
             <dt>1文字の画像のみ</dt>
-            <dd><span>0.96 MB</span> <strong>96.59%</strong></dd>
+            <dd><span>0.89 MB</span> <strong>96.59%</strong></dd>
           </div>
           <div data-mode="given">
             <dt>前後の正解文字を指定</dt>
-            <dd><span>1.50 MB</span> <strong>99.45%</strong></dd>
+            <dd><span>1.43 MB</span> <strong>99.45%</strong></dd>
           </div>
           <div data-mode="joint">
             <dt>前後も画像で認識 <small>Python版</small></dt>
@@ -117,7 +117,7 @@
           </div>
         </dl>
         <p>
-          画像モデルは957,533バイト。手書きかな91字種・1,820枚で評価。画像のみで1,758枚正解。前後の正解文字を与えた場合は1,810枚正解です。文脈は例文と単文字画像を組み合わせています。
+          画像モデルは886,795バイト。手書きかな91字種・1,820枚の5分割評価で、画像のみは1,758枚、前後の正解文字を与えると1,810枚正解。文脈は例文と単文字画像を組み合わせています。
         </p>
       </section>
       <noscript>このデモにはJavaScriptとWebAssemblyが必要です。</noscript>
@@ -288,7 +288,7 @@
               認識時は6,540文字と棄却用の1候補を採点します。文脈を指定すると、画像の上位48候補を言語モデルで再評価します。
             </p>
             <a
-              href="https://github.com/tsuyoshi-otake/kana-power-context#軽量版の評価条件"
+              href="https://github.com/tsuyoshi-otake/kana-power-context#ブラウザ版の小型化"
               target="_blank"
               rel="noopener noreferrer"
               >評価条件と結果を見る <svg><use href="#ext" /></svg

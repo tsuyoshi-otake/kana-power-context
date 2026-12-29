@@ -146,6 +146,7 @@ export function conditional(base, weights, bins) {
 
 function neural(meta, take, ans, table) {
   const out = Object.create(null);
+  const palettes = meta.indexed ? take(64 * 12) : null;
   const { spatial, residual } = similarity(table);
   const distributions = meta.tables.map((kind) => {
     const base = take(256);
@@ -186,6 +187,15 @@ function neural(meta, take, ans, table) {
       } else {
         for (; j < end; j++) a[j] = ans.next(dist);
       }
+    }
+  }
+  if (palettes) {
+    // Restore the printable seeds before the signed 64-bit power lookup.
+    const a = out.readout;
+    if (a?.length !== 655 * 768 || palettes.some((v) => v < 32 || v > 126)) invalid();
+    for (let j = 0; j < 635 * 768; j++) {
+      if (a[j] >= 12) invalid();
+      a[j] = palettes[(j % 64) * 12 + a[j]];
     }
   }
   return out;

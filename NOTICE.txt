@@ -22,6 +22,9 @@ The single-character variant in models/packed/single/ refits six
 convolutions in the DCT basis and the ASCII readout on rendered glyphs.
 It also recalibrates lower-bank kana networks and rounds the mantissas of
 floating point parameters. web/single.json stores the same labels as deltas.
+The single-character readout uses 64 feature-specific sets of 12 printable
+seeds for its first 635 groups. It calibrates class scores with three
+additional power codes per group and normalizes heavy strokes before scoring.
 KPC encoding itself is lossless within each version.
 The label list is unchanged. No endorsement is implied.
 KanjiDNN v4 training credits include KanjiVG by Ulrich Apel
@@ -39,6 +42,7 @@ Hiroyuki Komatsu, https://github.com/hiroyuki-komatsu/tomoe_data
 Yomogi, https://github.com/satsuyako/YomogiFont
 Noto CJK, https://github.com/notofonts/noto-cjk
 Klee One, BIZ UD Gothic, Zen Kurenaido, Hina Mincho, Zen Maru Gothic,
+Zen Kaku Gothic New, Shippori Mincho and BIZ UD Mincho,
 https://github.com/google/fonts/tree/main/ofl
 
 Language model and position manifests:

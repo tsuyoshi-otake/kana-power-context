@@ -100,7 +100,7 @@ function init() {
     notify('モデルを読み込めません。最新版のブラウザで再試行してください。');
   };
   try {
-    const url = new URL('./worker.js?v=6', import.meta.url);
+    const url = new URL('./worker.js?v=7', import.meta.url);
     worker = new Worker(url, { type: 'module' });
   } catch {
     fail();

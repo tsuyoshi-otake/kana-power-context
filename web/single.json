@@ -1,5 +1,5 @@
 {
-  "profile": "single-v1",
+  "profile": "single-v2",
   "runs": [
     [
       19968,
@@ -35,7 +35,7 @@
     ]
   ],
   "power_ascii": {
-    "sha256": "a9969e842f7b49768a6eac35661a02b95e49b0e8d35c2a65232e15ccb9ff9552"
+    "sha256": "392175b88663f53bae033a72b2b527303ff115a4b7d682328861f2782b4b63b3"
   },
   "fold5": {
     "sha256": "e88902cd608f674a7a9da962e65bbdb8cc324303a30b16a9bd45951d7854e73d"

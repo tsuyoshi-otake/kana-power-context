@@ -1,5 +1,5 @@
-import { openSingle } from './models.js?v=5';
-import { loadVision, rank } from './vision.js?v=3';
+import { openSingle } from './models.js?v=6';
+import { loadVision, rank } from './vision.js?v=4';
 
 let vision, language, labels, models;
 let lastImage = -1,
@@ -23,7 +23,7 @@ self.onmessage = async ({ data }) => {
   try {
     const start = performance.now();
     if (imageId !== lastImage) {
-      visual = rank(vision(pixels.big, pixels.small));
+      visual = rank(vision(pixels.big, pixels.small), models.profile);
       lastImage = imageId;
     }
     const raw = visual;
@@ -31,7 +31,7 @@ self.onmessage = async ({ data }) => {
     let warning = false;
     if (left || right) {
       try {
-        language ??= import('./language.js?v=3').then(({ loadLanguage }) => loadLanguage(models));
+        language ??= import('./language.js?v=4').then(({ loadLanguage }) => loadLanguage(models));
         top = (await language)(raw, left, right);
       } catch (error) {
         language = null;

@@ -137,8 +137,8 @@ node benchmarks/gallery.cjs
 
 - Linux x64、Node.js 22以降、Pythonと `requirements.txt` の依存関係を使用します。再構築にはGNU Make、Cコンパイラ、OpenMP対応のg++と `fonts-noto-cjk` が必要です。
 - [変換処理](../src/slim.py)は元のKanjiDNN v4、Noto Serif CJK Bold、Hina Mincho、Zen Kurenaido、Zen Maru GothicのファイルをSHA-256で検証します。初回は未取得のONNXと3書体をダウンロードします。書体ごとに字種順で先頭5,000枚から48枚おきに105枚を取り、出力チャネルの補正に使います。
-- 追加比較のKlee OneとBIZ UDゴシックは補正に使いません。別の環境ではフォント、描画、浮動小数点演算の差で数値が変わる場合があります。
-- [単文字用の変換](../src/single.py)はNoto Serif CJK Regular、Hina Mincho、Zen Kurenaidoで出力層を調整します。かな補助モデルは分割ごとにOmniglotの学習側256枚と合成画像256枚で補正します。配布用の分割5はOmniglotの精度測定に使いません。初回はOmniglotの画像も取得します。
+- Klee OneとBIZ UDゴシックの画像は重みの学習には使いません。両書体の集計値を設定の選択に使いました。別の環境ではフォント、描画、浮動小数点演算の差で数値が変わる場合があります。
+- [単文字用の変換](../src/single.py)はNoto Serif CJK Regular、Hina Mincho、Zen Kurenaido、Zen Maru Gothicの4書体で出力層の先頭635組を調整します。末尾20組は前版と同じ最初の3書体で調整します。かな補助モデルは分割ごとにOmniglotの学習側256枚と合成画像256枚で補正します。配布用の分割5はOmniglotの精度測定に使いません。初回はOmniglotの画像も取得します。
 - `make single` は単文字用のKPC、`web/single.json` と分割別の評価用NPZを生成します。`npm run pack:models` はA4用も含めた `models/packed/`、`web/packed.json` と `web/single.json` を再生成します。作業用コピーで実行してください。学習済みのNPZは変更しません。
 
 ```sh
@@ -146,21 +146,42 @@ python -m pip install -r requirements.txt
 npm run pack:models
 npm test
 
+# 比較対象のv0.3.0のタグが手元にない場合のみ git fetch origin tag v0.3.0
+mkdir -p cache/v3
+git show v0.3.0:web/single.json > cache/v3/single.json
+git show v0.3.0:models/packed/single/power_ascii.kpc > cache/v3/power_ascii.kpc
+
 # WebAssemblyによる旧版と新版の比較
 PYTHONPATH=src python benchmarks/packed_inputs.py
 PYTHONPATH=src python benchmarks/glyphs.py
 node benchmarks/packed.mjs --single
 node benchmarks/glyphs.mjs --single
+node benchmarks/latency.mjs
 
 # v0.1.1とv0.2.0の比較を再現する場合
 node benchmarks/packed.mjs
 node benchmarks/glyphs.mjs
 
-# 通信を除いた初期化時間。新しいWorkerごとに7回ずつ測定
+# v0.1.1とv0.2.0の通信を除いた初期化時間。新しいWorkerごとに7回ずつ測定
 node benchmarks/load.mjs
 ```
 
-[`--single` のかな5分割](../results/single.json)はv0.2.0とv0.3.0を比較します。両版とも、各分割で学習に使わなかった画像を読みます。前後の文字を与える条件では中央を除く最大8文字だけを渡します。[追加6組](../results/single-glyphs.json)には配布用のかな補助モデルを使い、`node benchmarks/glyphs.mjs --single notoBold` のように対象を絞れます。設定選択に使わなかった追加のNoto Sans CJK Boldは[印刷文書用](print_inputs.py)と同じ書体です。単文字画像の評価に全文OCRの補正は使いません。
+[`--single` のかな5分割](../results/v4.json)はv0.3.0とv0.4.0を比較します。変更した主モデルと索引は版ごとに読み、同じかな補助モデルと文脈モデルを両版で使用します。各分割の評価画像をその分割の学習と補助モデルの補正から除き、前後の文字を与える条件では中央を除く最大8文字だけを渡します。補正に渡す画像候補はv0.3.0で48件、v0.4.0で64件です。48、64、96、128、256件を比較し、最多の正解数を得た最小の候補数を採用しました。
+
+[追加9組](../results/v4-glyphs.json)には配布用のかな補助モデルを使います。`node benchmarks/glyphs.mjs --single notoBold` のように対象を絞れます。全文OCRの処理や前後の文字は使いません。Omniglotと既存6組の集計値を設定選択にも使いました。線幅補正を入れた後で2書体を追加し、その結果を受けて字種ごとの点数を補正しました。補正値の学習に使ったのは出力層と同じ4書体です。画像のみの設定を固定した後にBIZ UD明朝を追加しました。
+
+- `zenBold` はZen Kaku Gothic New Boldに字形のある6,534文字です。対象のうち6文字は未収録で、両版とも評価対象外です。
+- `shippori` はしっぽり明朝 Regularの6,540文字です。
+- `bizMincho` はBIZ UD明朝 Regularの6,540文字です。3書体とも120 pxで1文字ずつ描画し、同じ手順で正規化します。
+
+[`latency.mjs`](latency.mjs) はInoue、Tomoe、Noto Sans CJKの標準と太字から等間隔に各8枚、計32枚を選びます。1回のウォームアップ後、実行する順番を毎回入れ替えながら新旧を各8回測ります。1回ごとの所要時間を32で割り、中央値を比較します。線幅補正と候補の順位付けを含み、画像の切り出し、通信、モデルの初期化、画面描画は除きます。
+
+今回の測定結果（Node.js 24.24.0、x64、単位はms/文字）を示します。
+
+| 版 | 中央値 | 8回の測定値 |
+|---|---:|---|
+| v0.3.0 | 37.11 | 42.15, 34.55, 46.55, 38.58, 35.33, 42.25, 35.49, 35.63 |
+| v0.4.0 | 39.41 | 45.86, 40.49, 35.53, 43.05, 43.38, 33.25, 38.34, 35.44 |
 
 JSONの `baseline` と `slim` はそれぞれ旧版と新版の正解数です。`changed` には誤答から別の誤答に変化したケースも含めます。`--single` を省くと、v0.1.1と同じ重みのNPZを比較元とする[従来の5分割](../results/packed.json)と[外部5組](../results/glyphs.json)を実行します。
 

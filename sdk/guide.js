@@ -1,4 +1,4 @@
-import { recognize } from '../kana.js?v=3';
+import { recognize } from '../kana.js?v=4';
 import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
 import { drawSample } from '../web/samples.js';

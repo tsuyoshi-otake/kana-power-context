@@ -1,0 +1,140 @@
+{
+  "classes": 6541,
+  "images": 1820,
+  "changed": 5,
+  "gained": 2,
+  "lost": 2,
+  "baseline": {
+    "correct": 1758,
+    "given": 1810,
+    "hiragana": 912,
+    "katakana": 846,
+    "givenHiragana": 919,
+    "givenKatakana": 891
+  },
+  "slim": {
+    "correct": 1758,
+    "given": 1810,
+    "hiragana": 912,
+    "katakana": 846,
+    "givenHiragana": 919,
+    "givenKatakana": 891
+  },
+  "folds": [
+    {
+      "fold": 0,
+      "images": 364,
+      "baseline": {
+        "correct": 358,
+        "given": 362,
+        "hiragana": 183,
+        "katakana": 175,
+        "givenHiragana": 183,
+        "givenKatakana": 179
+      },
+      "slim": {
+        "correct": 358,
+        "given": 362,
+        "hiragana": 183,
+        "katakana": 175,
+        "givenHiragana": 183,
+        "givenKatakana": 179
+      },
+      "changed": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    {
+      "fold": 1,
+      "images": 364,
+      "baseline": {
+        "correct": 336,
+        "given": 358,
+        "hiragana": 182,
+        "katakana": 154,
+        "givenHiragana": 184,
+        "givenKatakana": 174
+      },
+      "slim": {
+        "correct": 335,
+        "given": 358,
+        "hiragana": 182,
+        "katakana": 153,
+        "givenHiragana": 184,
+        "givenKatakana": 174
+      },
+      "changed": 1,
+      "gained": 0,
+      "lost": 1
+    },
+    {
+      "fold": 2,
+      "images": 364,
+      "baseline": {
+        "correct": 357,
+        "given": 364,
+        "hiragana": 182,
+        "katakana": 175,
+        "givenHiragana": 184,
+        "givenKatakana": 180
+      },
+      "slim": {
+        "correct": 357,
+        "given": 364,
+        "hiragana": 182,
+        "katakana": 175,
+        "givenHiragana": 184,
+        "givenKatakana": 180
+      },
+      "changed": 0,
+      "gained": 0,
+      "lost": 0
+    },
+    {
+      "fold": 3,
+      "images": 364,
+      "baseline": {
+        "correct": 352,
+        "given": 362,
+        "hiragana": 184,
+        "katakana": 168,
+        "givenHiragana": 184,
+        "givenKatakana": 178
+      },
+      "slim": {
+        "correct": 353,
+        "given": 362,
+        "hiragana": 184,
+        "katakana": 169,
+        "givenHiragana": 184,
+        "givenKatakana": 178
+      },
+      "changed": 2,
+      "gained": 1,
+      "lost": 0
+    },
+    {
+      "fold": 4,
+      "images": 364,
+      "baseline": {
+        "correct": 355,
+        "given": 364,
+        "hiragana": 181,
+        "katakana": 174,
+        "givenHiragana": 184,
+        "givenKatakana": 180
+      },
+      "slim": {
+        "correct": 355,
+        "given": 364,
+        "hiragana": 181,
+        "katakana": 174,
+        "givenHiragana": 184,
+        "givenKatakana": 180
+      },
+      "changed": 2,
+      "gained": 1,
+      "lost": 1
+    }
+  ]
+}

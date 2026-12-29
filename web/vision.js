@@ -1,4 +1,4 @@
-import { decode, linear, project } from './models.js?v=5';
+import { decode, linear, project } from './models.js?v=6';
 
 const hira =
   'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん';
@@ -181,7 +181,34 @@ function createNetwork(model, kind, conv) {
   };
 }
 
-export async function loadVision({ labels, load, read }) {
+// Estimate stroke width from ink area and total variation. Only dense,
+// wide strokes need partial erosion. Preserve the original kana views.
+export function normalizeStrokes(big) {
+  let sum = 0,
+    variation = 0;
+  for (let i = 0; i < big.length; i++) {
+    sum += big[i];
+    if (i % 64) variation += Math.abs(big[i] - big[i - 1]);
+    if (i >= 64) variation += Math.abs(big[i] - big[i - 64]);
+  }
+  const width = variation ? (2 * sum) / variation : 0;
+  if (width <= 3.7 || sum <= 820 * 255) return { input: big, width };
+  const amount = Math.min(0.65, (width - 3.2) * 0.4);
+  const input = new Uint8ClampedArray(big.length);
+  for (let y = 0; y < 64; y++)
+    for (let x = 0; x < 64; x++) {
+      const i = y * 64 + x;
+      let min = big[i];
+      for (let row = Math.max(0, y - 1); row <= Math.min(63, y + 1); row++)
+        for (let col = Math.max(0, x - 1); col <= Math.min(63, x + 1); col++)
+          min = Math.min(min, big[row * 64 + col]);
+      input[i] = big[i] + amount * (min - big[i]);
+    }
+  return { input, width };
+}
+
+export async function loadVision({ labels, load, read, profile }) {
+  const indexed = profile === 'single-v2';
   const [wasm, main, lo, hi] = await Promise.all([
     read('web/conv.wasm').then((bytes) => WebAssembly.instantiate(bytes)),
     load('power_ascii'),
@@ -192,14 +219,31 @@ export async function loadVision({ labels, load, read }) {
   const slim = !!main.b30_0q;
   const single = !!main.b20_0q;
   const backbone = createNetwork(main, 'base', conv);
+  const correction = indexed ? project(main.offset_gain, main.offset, 6350) : null;
   const first = createNetwork(lo, 'lo', conv),
     second = createNetwork(hi, 'hi', conv);
   const ids = kana.map((ch) => labels.indexOf(ch));
   return (big, small, balanced = false) => {
     if (big.length !== 4096 || small.length !== 1024) throw new Error('Image dimensions');
     const unit = (a) => Float32Array.from(a, (n) => n / 255);
-    const z = backbone(unit(big)),
+    const { input, width } = indexed ? normalizeStrokes(big) : { input: big };
+    const z = backbone(unit(input)),
       x = unit(small);
+    if (indexed) {
+      // Only the first 635 groups use restricted seeds. Match their score
+      // range to the original tail, including on very thin or heavy ink.
+      const offset =
+        Math.min(6 * Math.max(0, 2.5 - width), 4.5) +
+        Math.min(3 * Math.max(0, width - 3.4), 4) -
+        0.5;
+      // Rebalance classes within the restricted groups. Anchor the peak so
+      // that the calibration cannot change which side wins against kana.
+      const head = z.subarray(0, correction.length);
+      const peak = Math.max(...head);
+      for (let i = 0; i < head.length; i++) head[i] += correction[i];
+      const shift = peak - Math.max(...head);
+      for (let i = 0; i < head.length; i++) head[i] = 1.25 * (head[i] + shift) + offset;
+    }
     const d1 = first(x),
       d2 = second(x);
     const d = d1.map((t, i) => (single ? 0.65 * t + 0.35 * d2[i] : (t + d2[i]) * 0.5));
@@ -215,15 +259,21 @@ export async function loadVision({ labels, load, read }) {
       const first = internal.indexOf(best);
       let next = -Infinity;
       for (let i = 0; i < internal.length; i++) if (i !== first) next = Math.max(next, internal[i]);
-      gap = Math.min(5.5, 2 + best - next, Math.max(-4, 0.75 * Math.max(...d) + 2.5));
+      gap = Math.min(
+        indexed ? 6.5 : 5.5,
+        2 + best - next,
+        Math.max(-4, 0.75 * Math.max(...d) + 2.5),
+      );
     }
     const offset = Math.max(...ids.map((k) => z[k])) - best + gap;
     for (let i = 0; i < ids.length; i++) z[ids[i]] = internal[i] + offset;
     return z;
   };
 }
-export function rank(scores) {
+// Calibration can move a plausible kana below the old context shortlist.
+// Only the new single-character reader needs the wider selection.
+export function rank(scores, profile) {
   return Array.from(scores, (score, id) => ({ id, score }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, 48);
+    .slice(0, profile === 'single-v2' ? 64 : 48);
 }

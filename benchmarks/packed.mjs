@@ -2,6 +2,7 @@
 // held-out sample. No deployment kana head (trained on all folds) is used.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { openPrevious } from './previous.mjs';
 import { pack } from '../src/pack.mjs';
 import { openModels, openSingle, openNPZ, table } from '../web/models.js';
 import { unpack } from '../web/packed.js';
@@ -13,28 +14,16 @@ const [x, small, truth] = await Promise.all(
 );
 const labels = JSON.parse(truth);
 const single = process.argv.includes('--single');
-const reference = single ? await openModels(readFile, true) : await openNPZ(readFile, true);
+const reference = single ? await openPrevious() : await openNPZ(readFile, true);
 const current = single ? await openSingle(readFile) : await openModels(readFile, true);
-const folds = await openNPZ(
-  (path) =>
-    readFile(
-      path === 'web/compact.json'
-        ? 'cache/packed/folds.json'
-        : path.replace('models/compact/', 'cache/compact_eval/'),
-    ),
-  true,
-);
-const refitted =
-  single &&
-  (await openNPZ(
-    (path) =>
-      readFile(
-        path === 'web/compact.json'
-          ? 'cache/single/manifest.json'
-          : path.replace('models/compact/', 'cache/single/'),
-      ),
-    true,
-  ));
+const auxModels = await openNPZ((path) => {
+  if (path === 'web/compact.json')
+    return readFile(single ? 'cache/single/manifest.json' : 'cache/packed/folds.json');
+  return readFile(
+    path.replace('models/compact/', single ? 'cache/single/' : 'cache/compact_eval/'),
+  );
+}, true);
+assert.deepEqual(reference.labels, current.labels);
 const context = JSON.parse(await readFile('cache/packed/context.json'));
 const rerank = await loadLanguage(current);
 const before = await loadLanguage(reference);
@@ -42,10 +31,10 @@ function counts() {
   return { correct: 0, given: 0, hiragana: 0, katakana: 0, givenHiragana: 0, givenKatakana: 0 };
 }
 
-function evaluate(scores, language, i, stats) {
+function evaluate(scores, language, i, stats, profile) {
   assert.equal(scores.length, 6541);
   assert.ok(scores.every(Number.isFinite));
-  const top = rank(scores);
+  const top = rank(scores, profile);
   const match = +(top[0].id === labels[i]);
   const given = +(language(top, ...context[i])[0].id === labels[i]);
   stats.correct += match;
@@ -57,12 +46,12 @@ function evaluate(scores, language, i, stats) {
 
 const results = [];
 for (let fold = 0; fold < 5; fold++) {
-  const heads = { fold5: await folds.load('fold' + fold), hi_5: await folds.load('hi_' + fold) };
-  const packedHeads = single
-    ? { fold5: await refitted.load('fold' + fold), hi_5: await refitted.load('hi_' + fold) }
-    : heads;
+  const heads = {
+    fold5: await auxModels.load('fold' + fold),
+    hi_5: await auxModels.load('hi_' + fold),
+  };
   const restored = {};
-  for (const [name, arrays] of Object.entries(packedHeads)) {
+  for (const [name, arrays] of Object.entries(heads)) {
     restored[name] = await unpack(pack(arrays, single), table);
     assert.deepEqual(restored[name], arrays);
   }
@@ -82,8 +71,8 @@ for (let fold = 0; fold < 5; fold++) {
   for (let i = 0; i < 1820; i++) {
     if (Math.floor((i % 20) / 4) !== fold) continue;
     const input = [x.subarray(i * 4096, (i + 1) * 4096), small.subarray(i * 1024, (i + 1) * 1024)];
-    const a = evaluate(ref(...input), before, i, row.baseline);
-    const b = evaluate(packed(...input), rerank, i, row.slim);
+    const a = evaluate(ref(...input), before, i, row.baseline, reference.profile);
+    const b = evaluate(packed(...input), rerank, i, row.slim, current.profile);
     row.changed += +(a !== b);
     row.gained += +(a !== labels[i] && b === labels[i]);
     row.lost += +(a === labels[i] && b !== labels[i]);
@@ -107,5 +96,5 @@ const totals = {
 };
 console.log(JSON.stringify({ ...totals, folds: results }, null, 2));
 assert.equal(totals.baseline.correct, single ? 1758 : 1755);
-assert.equal(totals.baseline.given, 1809);
+assert.equal(totals.baseline.given, single ? 1810 : 1809);
 for (const k of Object.keys(totals.baseline)) assert.ok(totals.slim[k] >= totals.baseline[k], k);

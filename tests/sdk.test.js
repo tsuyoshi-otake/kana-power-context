@@ -41,7 +41,7 @@ test('SDK contains dependencies, compact models and notices, without evaluation 
     assert.ok(files.includes('models/packed/' + key + '.kpc'));
   const blob = await archive(entries);
   assert.equal(blob.type, 'application/zip');
-  assert.equal((blob.size / 1e6).toFixed(2), '3.08');
+  assert.equal((blob.size / 1e6).toFixed(2), '3.01');
   const zip = Buffer.from(await blob.arrayBuffer());
   assert.equal(zip.readUInt32LE(zip.length - 22), 0x06054b50);
   assert.equal(zip.readUInt16LE(zip.length - 12), paths.size);

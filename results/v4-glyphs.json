@@ -1,0 +1,74 @@
+{
+  "outside": {
+    "images": 1000,
+    "baseline": 940,
+    "slim": 940,
+    "changed": 3,
+    "gained": 1,
+    "lost": 1
+  },
+  "tomoe": {
+    "images": 3035,
+    "baseline": 2987,
+    "slim": 3001,
+    "changed": 41,
+    "gained": 27,
+    "lost": 13
+  },
+  "noto": {
+    "images": 6540,
+    "baseline": 6450,
+    "slim": 6482,
+    "changed": 48,
+    "gained": 39,
+    "lost": 7
+  },
+  "KleeOne": {
+    "images": 6540,
+    "baseline": 6477,
+    "slim": 6484,
+    "changed": 23,
+    "gained": 15,
+    "lost": 8
+  },
+  "BIZUDGothic": {
+    "images": 6540,
+    "baseline": 6446,
+    "slim": 6478,
+    "changed": 58,
+    "gained": 44,
+    "lost": 12
+  },
+  "notoBold": {
+    "images": 6540,
+    "baseline": 4458,
+    "slim": 6390,
+    "changed": 2026,
+    "gained": 1956,
+    "lost": 24
+  },
+  "zenBold": {
+    "images": 6534,
+    "baseline": 5138,
+    "slim": 6427,
+    "changed": 1348,
+    "gained": 1305,
+    "lost": 16
+  },
+  "shippori": {
+    "images": 6540,
+    "baseline": 6384,
+    "slim": 6428,
+    "changed": 127,
+    "gained": 84,
+    "lost": 40
+  },
+  "bizMincho": {
+    "images": 6540,
+    "baseline": 6421,
+    "slim": 6449,
+    "changed": 80,
+    "gained": 54,
+    "lost": 26
+  }
+}

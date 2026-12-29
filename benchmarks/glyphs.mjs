@@ -1,6 +1,7 @@
 // Same single-glyph Wasm code and preprocessed input for both releases.
 // No script hint, page context, or use of the target label during inference.
 import { readFile } from 'node:fs/promises';
+import { openPrevious } from './previous.mjs';
 import { openNPZ, openModels, openSingle } from '../web/models.js';
 import { loadVision } from '../web/vision.js';
 import assert from 'node:assert/strict';
@@ -11,12 +12,14 @@ const single = args[0] === '--single';
 if (single) {
   args.shift();
   sets.notoBold = 6540;
+  sets.zenBold = 6534; // Six of the target characters have no glyph.
+  sets.shippori = 6540;
+  sets.bizMincho = 6540;
 }
-const [before, after] = await Promise.all(
-  (single ? [openModels, openSingle] : [openNPZ, openModels]).map(async (open) =>
-    loadVision(await open(readFile, true)),
-  ),
-);
+const reference = single ? await openPrevious() : await openNPZ(readFile, true);
+const current = single ? await openSingle(readFile) : await openModels(readFile, true);
+assert.deepEqual(reference.labels, current.labels);
+const [before, after] = await Promise.all([loadVision(reference), loadVision(current)]);
 const top = (z) => z.indexOf(Math.max(...z));
 const evaluate = async (key) => {
   const [x, small, truth] = await Promise.all(

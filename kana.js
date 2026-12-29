@@ -2,7 +2,7 @@
 import { picture } from './ocr/picture.js';
 import { recognize as startPage } from './ocr/job.js?v=8';
 import { checkAmounts, exportText } from './ocr/amounts.js';
-import { startSingle } from './web/character.js';
+import { startSingle } from './web/character.js?v=2';
 
 function textResult(rows, context) {
   const lines = rows.map((row) => {

@@ -1,4 +1,4 @@
-import { unpack } from './packed.js?v=2';
+import { unpack } from './packed.js?v=3';
 
 // One byte indexes the signed low 64 bits of eleven through twenty powers.
 // Convert to a floating point weight only after the integer truncation.
@@ -12,7 +12,12 @@ const ftable = new Float32Array(table);
 const f = Math.fround;
 
 export async function fetchBytes(path) {
-  const response = await fetch(new URL('../' + path, import.meta.url));
+  // Revalidate the pair that must change together across single-model releases.
+  const refresh = path === 'web/single.json' || path === 'models/packed/single/power_ascii.kpc';
+  const response = await fetch(
+    new URL('../' + path, import.meta.url),
+    refresh ? { cache: 'no-cache' } : undefined,
+  );
   if (!response.ok) throw new Error(path + ' (HTTP ' + response.status + ')');
   return new Uint8Array(await response.arrayBuffer());
 }
