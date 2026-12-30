@@ -36,6 +36,8 @@ const sources = [
   ...demo,
 ];
 
+export const handAssets = sources.filter((p) => !demo.includes(p));
+
 export function handSource(path) {
   if (demo.includes(path)) return 'sdk/hand/' + path;
   if (packed.includes(path)) return 'models/recheck9/' + path.split('/').pop().split('.')[0] + '.bin';

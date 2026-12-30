@@ -84,7 +84,7 @@ async function test() {
     await page.goto(base + 'developer.html#hand');
     await ready();
     assert.equal(await el('result').textContent(), memo);
-    assert.ok((await el('snippet').textContent()).includes('createHandwritingReader'));
+    assert.ok((await el('snippet').textContent()).includes('kana-unified/kana.js'));
     const image = Buffer.from(
       await page.locator('#image canvas').evaluate((c) => c.toDataURL().split(',')[1]),
       'base64',
@@ -96,20 +96,20 @@ async function test() {
     await el('html').click();
     const html = await el('snippet').textContent();
     const downloaded = page.waitForEvent('download');
-    await el('downloadHand').click();
+    await el('download').click();
     const zip = await downloaded;
-    assert.equal(zip.suggestedFilename(), 'kana-power-hand.zip');
+    assert.equal(zip.suggestedFilename(), 'kana-unified.zip');
     execFileSync('unzip', ['-q', await zip.path(), '-d', folder]);
-    assert.equal((await fs.readdir(folder)).join(''), 'kana-power-hand');
+    assert.equal((await fs.readdir(folder)).join(''), 'kana-unified');
     console.log('Hand mode returns text, direction, boxes and a valid download');
     await page.route(base + 'example-check/**', async (route) => {
       const leaf = new URL(route.request().url()).pathname.slice('/example-check/'.length);
       if (leaf === 'index.html')
         return route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
-      assert.ok(leaf.startsWith('kana-power-hand/') && !leaf.includes('..'));
+      assert.ok(leaf.startsWith('kana-unified/') && !leaf.includes('..'));
       await route.fulfill({
         path: path.join(folder, leaf),
-        contentType: leaf.endsWith('.mjs')
+        contentType: /\.m?js$/.test(leaf)
           ? 'text/javascript'
           : leaf.endsWith('.wasm')
             ? 'application/wasm'
@@ -135,7 +135,7 @@ async function test() {
       assert.ok((await el('result').textContent()).length);
       assert.equal(
         await el('directory').textContent(),
-        mode === 'single' ? 'kana-single' : mode === 'hand' ? 'kana-power-hand' : 'kana-ocr',
+        mode === 'single' ? 'kana-single' : 'kana-unified',
       );
     }
     assert.deepEqual(errors, []);

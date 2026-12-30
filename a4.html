@@ -6,17 +6,17 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="A4への手書き入力、原稿写真の全文OCR、納品書・申請書の表の認識とCSV保存をブラウザ内で試せます。日本語モデル1.89 MB、帳票用モデルを含めて1.90 MB。"
+      content="手書きの縦書き・横書き、印刷文書、罫線付き帳票を同じ画面で読み取れます。写真の取り込み、A4への手書き入力、結果の編集、TXT・CSV保存まで端末内で完結します。"
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>A4全文OCR・帳票認識 · Kana Power Context</title>
+    <title>手書き・印刷・帳票の全文OCR · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="ocr/style.css?v=9" />
+    <link rel="stylesheet" href="ocr/style.css?v=10" />
     <link rel="stylesheet" href="web/site.css?v=3" />
-    <script type="module" src="ocr/app.js?v=11"></script>
+    <script type="module" src="ocr/app.js?v=12"></script>
   </head>
   <body>
     <svg aria-hidden="true" class="defs" xmlns="http://www.w3.org/2000/svg">
@@ -79,14 +79,13 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
-          aria-label="v1.1.0 リリースノート"
-          >v1.1.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.2.0"
+          aria-label="v1.2.0 リリースノート"
+          >v1.2.0</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
-          <a href="hand.html">手書き原稿</a>
-          <a aria-current="page" href="a4.html">A4全文OCR</a>
+          <a aria-current="page" href="a4.html">全文OCR</a>
           <a href="developer.html">開発ガイド</a>
         </div>
         <a
@@ -103,21 +102,33 @@
     <main class="wrap a4-page" id="demo">
       <section class="page-lead" aria-labelledby="title">
         <div>
-          <h1 id="title">A4文書と帳票を読む</h1>
-          <p>画面に書くか、原稿の写真を選びます。横書きの文章はTXT、罫線のある表はCSVに保存できます。</p>
+          <h1 id="title">手書き・印刷・帳票の全文OCR</h1>
+          <p>原稿の写真を選ぶか、白紙に直接書いてください。結果を編集して、文章はTXT、表はCSVに保存できます。</p>
         </div>
-        <a class="figures" href="#a4-score" aria-label="日本語モデルと合成原稿での文字誤り率">
-          <span>日本語モデル <strong>1.89 MB</strong></span>
-          <span>合成手書きの誤り率<strong>0.11<small>%</small></strong></span>
-        </a>
+        <span class="privacy"><svg aria-hidden="true"><use href="#secure" /></svg>画像は端末内で処理</span>
       </section>
-      <div class="sample-bar">
-        <span>見本で試す</span>
-        <button id="sample" aria-pressed="false">横書き文</button>
-        <button id="memoSample" aria-pressed="false">メモ</button>
-        <button id="formSample" aria-pressed="false">見積書</button>
-        <small>合成した横書き原稿と罫線付きの表</small>
-        <span class="local-only">端末内で処理</span>
+      <div class="reading-bar">
+        <div class="sample-bar" role="group" aria-label="原稿の見本">
+          <span>見本で試す</span>
+          <button id="sample" aria-pressed="false">A4手書き</button>
+          <button id="verticalSample" aria-pressed="false">縦書き</button>
+          <button id="memoSample" aria-pressed="false">横書き</button>
+          <button id="printSample" aria-pressed="false">印刷文</button>
+          <button id="formSample" aria-pressed="false">見積書</button>
+        </div>
+        <div class="read-mode">
+          <label>読み方
+            <select id="format" aria-describedby="modeHint">
+              <option value="auto" selected>自動判定</option>
+              <option value="hand">手書き原稿</option>
+              <option value="text">A4横書き・印刷</option>
+              <option value="form">罫線付き帳票</option>
+            </select>
+          </label>
+          <button id="run" class="primary" disabled>
+            <svg aria-hidden="true"><use href="#scan" /></svg>再認識
+          </button>
+        </div>
       </div>
       <noscript>JavaScriptとWebAssemblyが使えるブラウザで開いてください。</noscript>
       <div class="panels">
@@ -189,10 +200,17 @@
             </div>
           </div>
           <div class="statusbar">
-            <span id="state" role="status">原稿を準備中</span><span id="counts"></span
-            ><button id="cancel" hidden>中止</button>
+            <span id="state" role="status">原稿を準備中</span>
+            <span id="engine" hidden></span>
+            <span id="counts"></span>
+            <button id="cancel" hidden>中止</button>
           </div>
-          <progress id="progress" max="1" value="0" hidden></progress>
+          <progress id="progress" max="1" value="0" aria-label="読み取りの進み具合" hidden></progress>
+          <p id="reviewNote" hidden>薄い筆跡を補いました。原稿と照らして確認してください。</p>
+          <div class="suggestions" id="suggestionBar" hidden>
+            <span id="suggestionCount"></span>
+            <button id="nextSuggestion">候補を確認</button>
+          </div>
           <div id="formResult" hidden>
             <div class="reviewbar">
               <p>欄を選ぶと原稿を拡大表示します。直接編集できます。</p>
@@ -227,27 +245,24 @@
             <button id="resume" hidden aria-haspopup="dialog" aria-controls="notebook">
               書き足す
             </button>
-            <a class="vertical-link" href="hand.html">手書き写真は Recheck 9 で読む →</a>
+            <span id="resultHint">読み方を選び直して再認識できます。</span>
           </div>
         </section>
       </div>
       <details id="memoHint" hidden>
         <summary>1文字ずつの実筆を並べた合成メモです。正解を見る</summary>
-        <p>かいものメモ<br />トマトとレタス<br />ハムとチキン<br />みかんとレモン</p>
+        <p id="memoText">かいものメモ
+トマトとレタス
+ハムとチキン
+みかんとレモン</p>
+        <p id="sampleFeedback" role="status" hidden></p>
         <a href="index.html#handwriting">1文字ずつ試す</a> ·
         <a href="web/handwriting/LICENSE.txt" target="_blank" rel="noopener">Omniglot · MIT</a>
       </details>
       <div class="settings">
         <div class="settings-title">
-          <svg><use href="#scan" /></svg>読み取り設定
+          <svg aria-hidden="true"><use href="#scan" /></svg>A4横書きの調整
         </div>
-        <label
-          >原稿<select id="format">
-            <option value="auto" selected>自動判定</option>
-            <option value="text">横書き</option>
-            <option value="form">罫線付き帳票</option>
-          </select></label
-        >
         <label
           >筆跡<select id="threshold">
             <option value="14">薄い</option>
@@ -264,49 +279,51 @@
         >
         <label><input id="deskew" type="checkbox" checked />傾き補正</label>
         <label><input id="rough" type="checkbox" />走り書き補正</label>
-        <button id="run" class="primary">再認識</button>
+        <button id="applySettings" disabled>設定を反映</button>
       </div>
-      <div class="notes">
-        <h2>読み取りのヒント</h2>
-        <p>
-          自動判定が違うときは「原稿」を切り替えて再認識してください。「傾き補正」は紙全体の傾きを直します。横書きのメモには「走り書き補正」で、字ごとの傾きや文字をつなぐ細い線を補正できます。処理には少し時間がかかります。帳票には適用しません。
-        </p>
-        <p>
-          帳票では英数字の補助モデルを含めて1.90 MBを使います。氏名・金額・番号は元の画像と照合してください。
-        </p>
-        <p>
-          「白黒反転」で文字色を入れ替えて試せます。<a
-            href="https://github.com/tsuyoshi-otake/kana-power-context/blob/main/proof/Contrast.lean"
-            target="_blank"
-            rel="noopener noreferrer"
-            >前処理の不変性をLeanで証明 ↗</a
-          >
-        </p>
-      </div>
+      <p id="modeHint">原稿の種類を自動判定します。読み方が違うときは「読み方」を切り替えて再認識してください。</p>
+      <section class="notes" aria-labelledby="tips">
+        <h2 id="tips">読み方を選ぶヒント</h2>
+        <div class="reading-tips">
+          <div>
+            <h3>手書き原稿</h3>
+            <p>手紙やノートは、Recheck 9 が縦書きと横書きを判別し、行と文字の両方から本文を読み取ります。<a href="hand.html">1行だけ読む ↗</a></p>
+          </div>
+          <div>
+            <h3>A4横書き・印刷</h3>
+            <p>印刷文書や字間のある横書きの原稿に。字がつながった箇所は「走り書き補正」で再認識できます。<a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/main/proof/Contrast.lean">前処理の証明 ↗</a></p>
+          </div>
+          <div>
+            <h3>罫線付き帳票</h3>
+            <p>見積書や申請書の表を項目ごとに読み取ります。表全体が写るように撮影し、氏名や金額、番号は原稿と照合してください。</p>
+          </div>
+        </div>
+      </section>
       <section class="evidence" id="a4-score">
-        <h2>合成原稿での文字誤り率</h2>
-        <p>文字の読み違い・抜け・余分な文字の合計を正解文字数で割った値です。小さいほど正確です。</p>
+        <h2>読み方別の文字誤り率</h2>
+        <p>読み違い・抜け・余分な文字の合計を正解文字数で割った値です。小さいほど正確です。</p>
         <dl>
-          <div><dt>手書き風 · 補正なし</dt><dd>1.55%</dd></div>
-          <div><dt>手書き風 · 文脈補正あり</dt><dd>0.11%</dd></div>
-          <div><dt>印刷 · 18枚</dt><dd>0.00%</dd></div>
+          <div><dt>手書き原稿 · 実筆の横書き16枚</dt><dd>10.44%</dd></div>
+          <div><dt>A4横書き · 合成手書き風・文脈補正あり</dt><dd>0.11%</dd></div>
+          <div><dt>A4横書き · 同一書体の印刷18枚</dt><dd>0.00%</dd></div>
         </dl>
-        <p>手書き風は同じ302字を3条件で、印刷は端末に同じフォントがある条件で計2,395字を評価しました。実際の写真や帳票の精度は未測定です。<a href="https://github.com/tsuyoshi-otake/kana-power-context#a4全文ocrと帳票">評価条件と出力例 ↗</a></p>
+        <p>統合版の自動判定で、横書きの実筆2,767字を原寸で読み取った結果はRecheck 9単体と一致しました。同じ書体を使える環境での印刷2,395字は誤り0字でした。手書き風の原稿はA4単体で同じ302字を3条件で測定しました。撮影した帳票の精度は未測定です。</p>
+        <p>A4横書きの日本語モデル <strong>1.89 MB</strong>、再判定を含めると約2.00 MB、帳票は英数字を含めて1.90 MBです。<a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/v1.2.0/benchmarks/unified">評価条件と出力例 ↗</a></p>
       </section>
       <section class="sdk-banner">
         <div>
           <h2>全文OCRをアプリで使う</h2>
-          <p>フル版SDKで横書きの行と座標、表のセルやCSVを取得できます。ZIPは3.02 MBです。</p>
+          <p>統合SDKはデモを含めて展開後8.99 MB。画像から本文と文字位置を取得し、帳票はセルごとのデータとCSVを取り出せます。</p>
         </div>
-        <a href="developer.html#form">帳票のコードを試す <span>→</span></a>
+        <a href="developer.html#auto">開発ガイドを見る <span>→</span></a>
       </section>
     </main>
     <footer class="site-end">
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
-        >v1.1.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.2.0"
+        >v1.2.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >商用利用と再配布 ↗</a

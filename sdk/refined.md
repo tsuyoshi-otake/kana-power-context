@@ -1,4 +1,4 @@
-# Kana Power Context　1文字認識SDK（評価版）
+# Kana Power Context　1文字認識SDK
 
 手書きと印字の漢字・かなを端末内で判定し、上位5候補を返します。画像モデルは3点合計879,857バイトです。WebAssembly SIMDと、EUC-JPまたはShift_JISのデコードに対応したブラウザを使ってください。
 

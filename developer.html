@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="日本語OCRをWebアプリに組み込むための実行例。手書きと印字の1文字専用SDKは展開後935,334バイト。縦書き・横書きの手書き原稿版はRecheck 9を搭載。帳票にはフル版を使えます。"
+      content="日本語OCRをWebアプリに組み込むための実行例。手書きと印字の1文字専用SDKと、手書き原稿・横書き文書・帳票を自動判定する統合SDK。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -14,9 +14,9 @@
     />
     <title>開発ガイド · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="sdk/guide.css?v=9" />
+    <link rel="stylesheet" href="sdk/guide.css?v=10" />
     <link rel="stylesheet" href="web/site.css?v=3" />
-    <script type="module" src="sdk/guide.js?v=111"></script>
+    <script type="module" src="sdk/guide.js?v=120"></script>
   </head>
   <body>
     <a class="skip-link" href="#demo">本文へ移動</a>
@@ -27,14 +27,13 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
-          aria-label="v1.1.0 リリースノート"
-          >v1.1.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.2.0"
+          aria-label="v1.2.0 リリースノート"
+          >v1.2.0</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
-          <a href="hand.html">手書き原稿</a>
-          <a href="a4.html">A4全文OCR</a>
+          <a href="a4.html">全文OCR</a>
           <a aria-current="page" href="developer.html">開発ガイド</a>
         </div>
         <a
@@ -60,10 +59,10 @@
           <p class="eyebrow">JavaScript · TypeScript · WebAssembly</p>
           <h1>日本語OCRを組み込む</h1>
           <p>
-            読み取りたいものを選ぶと、実行結果とコード例が切り替わります。<br />端末内で認識するため、APIキーや推論サーバーは不要です。
+            1文字専用と全文OCRの2つのSDKを、見本や手元の画像で試せます。<br />端末内で認識するため、APIキーや推論サーバーは不要です。
           </p>
           <p class="score">
-            1文字版のモデルは<strong>0.88 MB</strong>。正解率は印字かな（NotoのPNG）で<strong>99.83%</strong>、手書きかなで<strong>97.25%</strong>。<a href="#single-sdk">評価条件</a>
+            1文字版のモデルは<strong>0.88 MB</strong>。正解率は印字かな（同一書体のPNG）で<strong>99.83%</strong>、手書きかなで<strong>97.25%</strong>。<a href="#single-sdk">評価条件</a>
           </p>
         </div>
         <div class="get" id="download-sdk">
@@ -72,17 +71,15 @@
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
             >1文字専用SDK · ZIP 0.91 MB
           </a>
-          <button id="downloadHand"><svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>手書き原稿版 · ZIP 8.70 MB</button>
           <button id="download"><svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>フル版SDK · ZIP 3.02 MB</button>
+              <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>統合SDKを作成 · 約8.91 MB</button>
           <p id="zipState" role="status">モデル・Wasm・型定義・実行例を同梱</p>
         </div>
       </section>
       <noscript
         >動作確認にはJavaScriptが必要です。<a
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
-          >v1.1.0のSDKを入手</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.2.0"
+          >v1.2.0のSDKを入手</a
         ></noscript
       >
       <section class="card" aria-labelledby="tryTitle">
@@ -187,35 +184,25 @@
         <div class="package-list">
           <div id="single-sdk">
             <h3>1文字専用・印字対応版 <code>kana-single-print.zip</code></h3>
-            <p>手書きと印字の漢字・かなを1文字ずつ認識し、上位5候補を返します。通常設定では端末のフォントで候補の字形を照合します。文脈補正・手書き原稿・A4・帳票ではこの照合を使いません。</p>
-            <p>モデル 879,857 B ／ ZIP 909,186 B<br />展開後 935,334 B</p>
+            <p>手書きと印字の漢字・かなを1文字ずつ認識し、上位5候補を返します。通常設定では端末のフォントで候補の字形を照合します。文書の検出や表の読み取りには統合版を選んでください。</p>
+            <p>モデル 879,857 B ／ ZIP 909,157 B<br />展開後 935,304 B</p>
             <p>印字かなは端末に同じ書体がある条件で、Noto CJK JP（明朝・ゴシックの標準と太字）のPNGを使い、<strong>584枚中583枚</strong>、手書きかなはOmniglotの5分割評価で<strong>1,820枚中1,770枚</strong>を正しく読み取りました。フォントや撮影条件によって結果は変わります。</p>
-            <a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/main/sdk/refined.md">API仕様 ↗</a> ·
+            <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v1.2.0/kana-single-print.zip">1文字版を保存 ↓</a> ·
+            <a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/v1.2.0/sdk/refined.md">API仕様 ↗</a> ·
             <a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/print#readme">評価の詳細 ↗</a>
           </div>
-          <div id="hand-sdk">
-            <h3>手書き原稿版 <code>kana-power-hand.zip</code></h3>
-            <p>縦書き・横書きを自動判定します。各文字の矩形は <code>lines[i].characters[j].box</code> から取得できます。</p>
-            <p>ZIP 約8.70 MB ／ 展開後 8,903,757 B（37ファイル）</p>
-            <p>Recheck 9の自動判定は、横書きの実筆16枚（2,767字）で文字誤り率 <strong>10.44%</strong>。<a href="hand.html#hand-score">評価条件</a></p>
-            <a href="hand.html#vertical">縦書きの見本</a> ·
-            <a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk/hand#readme">API仕様 ↗</a>
-          </div>
-          <div>
-            <h3>フル版 <code>kana-ocr.zip</code></h3>
-            <p>
-              1文字と前後の文脈、横書き文、罫線付き帳票に対応。原稿の種類に合わせてモデルを読み込みます。
-            </p>
-            <p>ZIP 約3.02 MB ／ 展開後 3,195,756 B（49ファイル）</p>
-            <a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk#readme"
-              >フル版のAPI仕様 ↗</a
-            >
+          <div id="unified-sdk">
+            <h3>統合版・全文OCR <code>kana-unified.zip</code></h3>
+            <p>手書き原稿、横書きの印刷文書、罫線付きの表を自動判定。読み方を指定したり、切り抜いた1文字に前後の文脈を与えたりできます。</p>
+            <p>モデル・デモ・型定義を含め展開後 <strong>8,994,479 B</strong>。共通の画像モデルを使用し、軽量版と認識結果が異なる場合があります。</p>
+            <p>横書き実筆16枚（2,767字）を原寸で自動認識した文字誤り率は、Recheck 9 単体と同じ <strong>10.44%</strong> です。統合版の自動判定で同一書体の印刷18枚（2,395字）を読み取った結果は誤り0字でした。</p>
+            <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/download/v1.2.0/kana-unified.zip">統合版を保存 ↓</a> ·
+            <a href="a4.html">統合デモ ↗</a> · <a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/v1.2.0/unified/README.md">API仕様 ↗</a>
           </div>
         </div>
         <p>
-          <a href="downloads/kana-single-print.zip" download>1文字専用・印字対応版</a>はこのページから直接ダウンロードできます。
-          <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0">GitHub Releases の v1.1.0 ↗</a>には従来の1文字版（展開後 959,367 B）を収録しています。
-          手書き原稿版とフル版は端末内でZIPを作成するため、圧縮後のサイズは環境によって変わります。
+          <a href="downloads/kana-single-print.zip" download>1文字専用・印字対応版</a>は直接配布しています。<a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.2.0">GitHub Releases ↗</a>には両方のZIPと照合用のSHA-256を掲載しています。「統合SDKを作成」を押すと端末内でZIPを生成します。圧縮方式によって配布版と容量やSHA-256が異なる場合があります。
+          <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0">旧版の配布先（v1.1.0）↗</a>には1文字版（959,367 B）、原稿版（8,903,757 B）、フル版（3,195,756 B）を収録しています。
         </p>
       </section>
       <div class="more">
@@ -223,12 +210,9 @@
           <h2>実装のヒント</h2>
           <p>
             HTTPSまたはlocalhostで配信します。推論にはWeb WorkerとWebAssembly
-            SIMDを使います。1文字専用・印字対応版はEUC-JPかShift_JISのデコードに対応したブラウザが必要です。
+            SIMDを使います。1文字版はEUC-JPかShift_JISのデコード、統合版はgzipの展開とWorkerでのblob:モジュールの読み込みが必要です。
           </p>
-          <a href="example.html">フル版の最小サンプル ↗</a>　<a
-            href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk#readme"
-            >座標・エラー処理 ↗</a
-          >
+          <a href="a4.html#form">帳票の実行例 ↗</a>　<a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/v1.2.0/unified/README.md">座標・実行環境 ↗</a>
         </section>
         <section>
           <h2>商用利用と再配布</h2>
@@ -246,8 +230,8 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
-        >v1.1.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.2.0"
+        >v1.2.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >商用利用と再配布 ↗</a

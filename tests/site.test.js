@@ -44,7 +44,7 @@ test('the print SDK download matches the demo files, their digests and advertise
   const zip = await readFile(url);
   const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
   assert.equal((await source(url + '.sha256')).trim(), sha256(zip) + '  ' + name);
-  assert.equal(zip.length, 909186);
+  assert.equal(zip.length, 909157);
 
   const root = 'sdk/print';
   const manifest = JSON.parse(await source(root + '/web/single.json'));
@@ -74,7 +74,7 @@ test('the print SDK download matches the demo files, their digests and advertise
     offset = start + payload.length;
   }
   assert.equal(paths.size, 0);
-  assert.equal(extracted, 935334);
+  assert.equal(extracted, 935304);
   for (const page of ['index.html', 'developer.html', 'README.md']) {
     const content = await source(page);
     assert.ok(content.includes(url), page);
@@ -99,8 +99,10 @@ test('the four main pages expose the installed release, the same links and one c
     const nav = html.split('<nav ')[1].split('</nav>')[0];
     assert.ok(nav.includes('/releases/tag/v' + version));
     assert.equal(nav.match(/aria-current="page"/g).length, 1);
-    assert.ok(nav.includes('aria-current="page" href="' + path + '"'));
-    for (const label of ['1文字認識', '手書き原稿', 'A4全文OCR', '開発ガイド', 'GitHub'])
+    const active = path === 'hand.html' ? 'a4.html' : path;
+    assert.ok(nav.includes('aria-current="page" href="' + active + '"'));
+    assert.equal(nav.includes('href="hand.html"'), false);
+    for (const label of ['1文字認識', '全文OCR', '開発ガイド', 'GitHub'])
       assert.ok(nav.includes(label));
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
     assert.equal(ids.length, new Set(ids).size, path);
@@ -127,8 +129,11 @@ test('demo and SDK guides link to current README sections and releases', async (
       /github\.com\/tsuyoshi-otake\/kana-power-context#([^")\s]+)/g,
     ))
       assert.ok(headings.has(section), path + ' → #' + section);
-    for (const [, tag] of page.matchAll(/\/releases\/(?:tag|download)\/v([\d.]+)/g))
-      assert.equal(tag, version, path);
+    for (const [link, tag] of page.matchAll(/\/releases\/(?:tag|download)\/v([\d.]+)/g)) {
+      if (path === 'developer.html' && link === '/releases/tag/v1.1.0') {
+        assert.ok(page.includes(link + '">旧版の配布先'));
+      } else assert.equal(tag, version, path);
+    }
   }
   for (const path of ['README.md', 'docs/recognition.md']) {
     const markdown = await source(path);

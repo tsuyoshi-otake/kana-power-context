@@ -6,6 +6,7 @@ export function editor(view, notify) {
   const area = $('output');
   let rows = [],
     cells = [],
+    suggestions = [],
     selected,
     unedited = '',
     dirty = false;
@@ -31,12 +32,19 @@ export function editor(view, notify) {
     const lines = values();
     selected = lines && box ? box : null;
     view.select(selected);
+    $('suggestionBar').hidden = !lines || !suggestions.length;
+    const index = suggestions.indexOf(selected);
+    $('nextSuggestion').textContent = index < 0 || suggestions.length === 1
+      ? '候補を確認'
+      : '次を確認 ' + (index + 1) + ' / ' + suggestions.length;
     const items = [];
     const before = selected ? lines[box.row][box.col] : '';
     if (selected) items.push(...new Set([...box.choices, box.plain]));
     $('position').textContent = selected ? box.row + 1 + '行目・' + (box.col + 1) + '文字目' : '';
     $('hint').textContent = selected
-      ? '候補を選ぶと文字が入れ替わります。本文も直接編集できます。'
+      ? index >= 0
+        ? '1文字ずつ再判定した候補は「' + box.suggestion + '」です。選ぶと本文に反映します。'
+        : '候補を選ぶと文字が入れ替わります。本文も直接編集できます。'
       : rows.length && !lines
         ? '文字数が変わったため、本文を直接編集してください。'
         : '原稿の文字を選ぶと、候補を確認できます。';
@@ -44,6 +52,7 @@ export function editor(view, notify) {
       const b = document.createElement('button'),
         key = document.createElement('small');
       b.disabled = !items[i];
+      if (index >= 0 && items[i] && items[i] === selected.suggestion) b.classList.add('suggested');
       key.textContent = i + 1;
       b.append(key, items[i] ?? '–');
       b.setAttribute('aria-label', '第' + (i + 1) + '候補 ' + (items[i] ?? ''));
@@ -74,37 +83,44 @@ export function editor(view, notify) {
     const ratio = box.row / Math.max(rows.length - 1, 1);
     area.scrollTop = (area.scrollHeight - area.clientHeight) * ratio;
   }
+  $('nextSuggestion').onclick = () => {
+    if (!suggestions.length) return;
+    pick(suggestions[(suggestions.indexOf(selected) + 1) % suggestions.length]);
+  };
   function atCaret() {
     if (!rows.length) return;
     const before = area.value.slice(0, area.selectionStart).split('\n');
     const line = rows[before.length - 1];
     if (line) choose(line[Math.min(Array.from(before.at(-1)).length, line.length - 1)]);
   }
-  area.onclick = area.onkeyup = atCaret;
+  area.onclick = area.onkeyup = area.onselect = atCaret;
   area.oninput = () => {
     update();
     choose(null);
   };
-  function render(lines) {
-    const field = $('context').checked ? 'choices' : 'plain';
+  function render(lines, useContext) {
     return lines
-      .map((row) => row.map((c) => (field === 'plain' ? c.plain : c.choices[0])).join(''))
+      .map((row) => row.map((c) => (useContext ? c.choices[0] : c.plain)).join(''))
       .join('\n');
   }
-  function set(lines) {
+  function set(lines, toggle = true) {
     form.display([]);
     rows = lines;
     cells = lines.flat();
+    const useContext = !toggle || $('context').checked;
+    suggestions = useContext ? cells.filter((c) => c.suggestion) : [];
+    $('suggestionCount').textContent = suggestions.length + '字に別の読み候補があります';
     lines.forEach((row, i) =>
       row.forEach((c, j) => {
         c.row = i;
         c.col = j;
       }),
     );
-    area.value = unedited = render(lines);
+    $('context').parentElement.hidden = !toggle;
+    area.value = unedited = render(lines, useContext);
     area.readOnly = !lines.length;
     area.scrollTop = 0;
-    $('context').disabled = !lines.length;
+    $('context').disabled = !lines.length || !toggle;
     view.setBoxes(cells);
     update();
     choose(cells[0]);
@@ -147,8 +163,5 @@ export function editor(view, notify) {
       dirty = false;
     },
     pick,
-    preview: (lines) => {
-      area.value = render(lines);
-    },
   };
 }

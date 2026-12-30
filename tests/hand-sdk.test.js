@@ -50,10 +50,10 @@ test('the shipped reader and inference files match the measured Recheck 9 build'
 });
 
 test('published size and CER match the release and the 16-page test', async () => {
-  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  // The standalone hand archive is retained in v1.1.0 for existing applications.
   const { metrics } = JSON.parse(await readFile('results/recheck9/letters16/summary.json', 'utf8'));
   const cer = (100 * metrics.recheck.edits / metrics.recheck.length).toFixed(2) + '%';
-  for (const page of ['hand.html', 'developer.html', 'README.md', 'releases/v' + version + '.md']) {
+  for (const page of ['hand.html', 'developer.html', 'README.md', 'releases/v1.1.0.md']) {
     const text = await readFile(page, 'utf8');
     assert.ok(text.includes(total.toLocaleString('en-US')), page + ' byte count');
     assert.ok(text.includes(cer), page + ' CER');
@@ -65,20 +65,29 @@ test('published size and CER match the release and the 16-page test', async () =
   }
 });
 
-test('the ZIP is self-contained and the Pages worker resolves the same assets', async () => {
-  const read = async (path) => {
-    const bytes = entries.get(path);
-    assert.ok(bytes, path);
-    return bytes;
-  };
-  const blank = new Uint8ClampedArray(128 * 64 * 4).fill(255);
-  const expected = { kind: 'text', vertical: false, text: '', lines: [] };
-  const reader = await openDownload(read);
+// Each reader expands its own inference buffers. Release the reference
+// after each case, especially on memory-constrained runners.
+async function readMember(path) {
+  const bytes = entries.get(path);
+  assert.ok(bytes, path);
+  return bytes;
+}
+const blank = new Uint8ClampedArray(128 * 64 * 4).fill(255);
+const expected = { kind: 'text', vertical: false, text: '', lines: [] };
+
+test('the Recheck 9 ZIP is self-contained for pages and vertical lines', async () => {
+  const reader = await openDownload(readMember);
   assert.deepEqual(reader(blank, 128, 64), expected);
   assert.deepEqual(reader.line(blank, 64, 128, true), { ...expected, vertical: true });
+});
+
+test('the Pages worker resolves the same handwriting assets', async () => {
   const site = await openSite(readFile);
   assert.deepEqual(site(blank, 128, 64), expected);
-  const direct = await openDownload(read, { mode: 'direct' });
+});
+
+test('the standalone hand SDK supports direct line inference', async () => {
+  const direct = await openDownload(readMember, { mode: 'direct' });
   assert.deepEqual(direct.line(blank, 128, 64), expected);
 });
 

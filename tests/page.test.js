@@ -140,7 +140,7 @@ test('Single-character recognition is the default and the A4 CER matches the sav
   );
   assert.match(page, /src="ocr\/app\.js(?:\?v=\d+)?"/);
   assert.match(page, /href="\.\/">1文字認識/);
-  assert.match(one, /href="a4\.html">A4全文OCR/);
+  assert.match(one, /href="a4\.html">全文OCR/);
   assert.match(one, /src="web\/app\.js/);
   assert.ok((await readFile('web/legacy.js', 'utf8')).includes('a4.html#write'));
   const data = JSON.parse(raw);

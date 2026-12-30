@@ -35,20 +35,22 @@ jobs:
           test -s "releases/$tag.md"
           echo "TAG=$tag" >> "$GITHUB_ENV"
           sha256sum -c --quiet SHA256SUMS
-      - name: Test and assemble the browser SDK
+      - name: Test and assemble the single-character and unified SDKs
         run: |
           set -euo pipefail
           npm test
-          npm run build:sdk
+          npm run build:unified
+          (cd downloads && sha256sum -c kana-single-print.zip.sha256)
+          cp downloads/kana-single-print.zip run/
           cd run
-          for zip in kana-ocr.zip kana-single.zip kana-power-hand.zip; do
+          for zip in kana-single-print.zip kana-unified.zip; do
             unzip -tq "$zip"
             sha256sum "$zip" > "$zip.sha256"
             sha256sum -c "$zip.sha256"
           done
-          test "$(stat -c%s kana-single.zip)" -lt 1000000
-          test "$(stat -c%s kana-power-hand.zip)" -le 9000000
-      - name: Publish SDK, checksum and release notes
+          test "$(stat -c%s kana-single-print.zip)" -lt 1000000
+          test "$(stat -c%s kana-unified.zip)" -le 9000000
+      - name: Publish both SDKs, checksums and release notes
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -57,7 +59,7 @@ jobs:
             echo "::error::Tag $TAG already exists. Choose a new version."
             exit 1
           fi
-          gh release create "$TAG" run/kana-ocr.zip run/kana-ocr.zip.sha256 run/kana-single.zip run/kana-single.zip.sha256 \
-            run/kana-power-hand.zip run/kana-power-hand.zip.sha256 \
+          gh release create "$TAG" run/kana-single-print.zip run/kana-single-print.zip.sha256 \
+            run/kana-unified.zip run/kana-unified.zip.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
             --title "Kana Power Context $TAG" --notes-file "releases/$TAG.md"

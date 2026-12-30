@@ -278,7 +278,7 @@ async function exerciseMemo(browser) {
   );
   assert.equal(await el('memoHint').getAttribute('open'), null);
   await el('memoHint').locator('summary').click();
-  assert.ok(await el('memoHint').locator('p').isVisible());
+  assert.ok(await el('memoText').isVisible());
   await el('sample').click();
   assert.ok(await el('memoHint').isHidden());
   await el('memoSample').click();
