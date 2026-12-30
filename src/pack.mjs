@@ -42,15 +42,15 @@ function encoder() {
   };
 }
 
-function scaled(values) {
+function scaled(values, levels) {
   const peak = Math.max(...values);
-  return Uint8Array.from(values, (x) => (x ? Math.max(1, Math.round((255 * x) / peak)) : 0));
+  return Uint8Array.from(values, (x) => (x ? Math.max(1, Math.round((levels * x) / peak)) : 0));
 }
 
 // Estimate how often two codes occur together relative to independent
 // sampling. Only 32 spatial bins and 256 residual bins are needed, even
 // though there are 65,536 ordered pairs. Fit the marginal at the same time.
-function fit(pairs, bins, size) {
+function fit(pairs, bins, size, levels) {
   const left = new Float64Array(256),
     right = new Float64Array(256);
   const observed = new Float64Array(size);
@@ -77,7 +77,7 @@ function fit(pairs, bins, size) {
     for (let k = 0; k < size; k++) ratio[k] *= (observed[k] + 3) / (predicted[k] + 3);
     for (let j = 0; j < 256; j++) base[j] *= (right[j] + 3) / (counts[j] + 3);
   }
-  return [scaled(base), scaled(ratio)];
+  return [scaled(base, levels), scaled(ratio, levels)];
 }
 
 // In single-v2 the first 635 groups repeat a palette every 64 features.
@@ -109,28 +109,81 @@ function indexReadout(readout, extra) {
   return codes;
 }
 
-function neural(model, extra, ans, single) {
+function neural(model, extra, ans, single, compactTables) {
   const indexed = single && model.readout && indexReadout(model.readout, extra);
   if (indexed) model = { ...model, readout: indexed };
+  // Quantize only the probability tables. Small models benefit from
+  // lower precision because their headers take a larger share of the file.
+  const compactFloats = compactTables === 'floats';
+  if (compactFloats) assert(!Object.keys(model).some((k) => k.startsWith('$')));
+  const levels = !compactTables ? 255 : indexed ? 40 : model['10q'] ? 14 : 8;
+  const literalLevels = compactFloats ? (indexed ? 32 : 8) : levels;
+  const pairLevels = compactFloats ? (indexed ? 35 : model['10q'] ? 16 : 11) : levels;
   const tables = [],
     arrays = [],
     tasks = [],
     lookup = new Map(),
-    stats = [];
-  function group(name, kind = 'literal') {
+    stats = [],
+    precision = [];
+  function group(name, kind = 'literal', resolution = literalLevels) {
     if (!lookup.has(name)) {
       lookup.set(name, tables.length);
       tables.push(kind);
+      precision.push(resolution);
       stats.push(new Uint32Array(kind === 'literal' ? 256 : 65536));
     }
     return lookup.get(name);
   }
+  // Only the optional SDK uses this layout. The eleven low float bits
+  // must be zero. The next ten are stored verbatim. A byte carries the
+  // sign, five rebased exponent bits and the two high mantissa bits.
+  // The decoder restores each eligible array by its '$' key prefix.
+  const bits = [];
+  let tail = 0,
+    count = 0;
+  function literal(key, a, name) {
+    const first = group(name, 'literal', name === 'uniform' ? 0 : 255);
+    for (const b of a) stats[first][b]++;
+    arrays.push([key, a.length, [[first]]]);
+    tasks.push({ a, start: 0, end: a.length, first });
+  }
   for (const [key, a] of Object.entries(model).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     if (a instanceof Float32Array) {
-      arrays.push([key, a.length]);
+      const words = new Uint32Array(a.buffer, a.byteOffset, a.length);
+      if (
+        compactFloats &&
+        words.length &&
+        words.every((w) => !(w & 2047) && ((w >>> 23) & 255) >= 112 && ((w >>> 23) & 255) < 144)
+      ) {
+        const symbols = Uint8Array.from(
+          words,
+          (w) => ((w >>> 24) & 128) | (((w >>> 21) & 1023) - 448),
+        );
+        const kind = /b$|\.bias$/.test(key)
+          ? 'bias'
+          : /^b\d+_0/.test(key)
+            ? 'scale-dc'
+            : /^b\d+_/.test(key)
+              ? 'scale-ac'
+              : 'scale';
+        literal('$' + key, symbols, kind);
+        for (const word of words) {
+          tail |= ((word >>> 11) & 1023) << count;
+          count += 10;
+          while (count >= 8) {
+            bits.push(tail & 255);
+            tail >>>= 8;
+            count -= 8;
+          }
+        }
+      } else arrays.push([key, a.length]);
       continue;
     }
     assert.ok(a instanceof Uint8Array);
+    if (compactFloats && key === 'response') {
+      literal(key, a, 'response');
+      continue;
+    }
     const gains = model[key.replace(/(\.seed|q)$/, (m) => (m === 'q' ? 'g' : '.gain'))];
     const ascii = ['readout', 'seed', 'q', 'offset'].includes(key);
     // Separate literal distributions for the small Kanji palette and
@@ -139,6 +192,9 @@ function neural(model, extra, ans, single) {
     const banks = split ? 655 : ascii ? 1 : gains.length,
       stride = a.length / banks;
     const conv = key.startsWith('features.') || (/^[123456]q$/.test(key) && model.seed);
+    // DCT AC bands favour different seeds than DC and dense weights.
+    // Pool the sparse convolution centres with the latter for single-v2.
+    const band = compactTables && /^b\d+_[1-9]q$/.test(key) ? '-ac' : '';
     const parts = [];
     arrays.push([key, a.length, parts]);
     for (let part = 0; part < banks; part++) {
@@ -147,8 +203,8 @@ function neural(model, extra, ans, single) {
         (split && part >= 635) || key === 'offset'
           ? group('tail')
           : i > 0
-            ? group('detail', 'residual')
-            : group(ascii ? 'ascii' : conv ? 'center' : 'dense');
+            ? group('detail' + band, 'residual')
+            : group(ascii ? 'ascii' : conv && !compactTables ? 'center' : 'dense' + band);
       const second = conv && (!i || (i === 1 && !model.seed)) ? group('near', 'spatial') : null;
       const start = part * stride,
         end = start + stride;
@@ -166,15 +222,17 @@ function neural(model, extra, ans, single) {
       tasks.push({ a, start, end, first, second, i });
     }
   }
+  if (count) bits.push(tail);
+  if (bits.length) literal('$', Uint8Array.from(bits), 'uniform');
   const geo = similarity(table);
   const distributions = stats.map((counts, i) => {
     const kind = tables[i];
     if (kind === 'literal') {
-      const w = scaled(counts);
+      const w = precision[i] ? scaled(counts, precision[i]) : new Uint8Array(256).fill(1);
       extra.push(w);
       return cdf(w);
     }
-    const [base, weights] = fit(counts, geo[kind], kind === 'spatial' ? 32 : 256);
+    const [base, weights] = fit(counts, geo[kind], kind === 'spatial' ? 32 : 256, pairLevels);
     extra.push(base, weights);
     return conditional(base, weights, geo[kind]);
   });
@@ -211,14 +269,19 @@ function neural(model, extra, ans, single) {
     : { arrays, tables };
 }
 
-export function pack(model, single = false) {
+export function pack(model, single = false, compactTables = false) {
   const extra = [],
     ans = encoder();
-  const meta = model.block ? language(model, extra, ans) : neural(model, extra, ans, single);
+  const meta = model.block
+    ? language(model, extra, ans)
+    : neural(model, extra, ans, single, single && compactTables);
   const schema = Buffer.from(JSON.stringify(meta)),
     n = Buffer.alloc(4);
   n.writeUInt32LE(schema.length);
-  const header = deflateRawSync(Buffer.concat([n, schema, ...extra]), { level: 9 });
+  const header = deflateRawSync(
+    Buffer.concat([n, schema, ...extra]),
+    single && compactTables === 'floats' ? { level: 9, memLevel: 3 } : { level: 9 },
+  );
   const prefix = Buffer.from('KPC1....');
   prefix.writeUInt32LE(header.length, 4);
   return Buffer.concat([prefix, header, ans.finish()]);

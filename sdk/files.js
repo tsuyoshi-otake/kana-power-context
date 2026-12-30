@@ -51,7 +51,7 @@ export function destination(path) {
   return 'kana-ocr/' + (path === 'sdk/README.md' ? 'README.md' : path);
 }
 
-function singlePath(path) {
+export function singlePath(path) {
   const names = {
     'sdk/single.js': 'kana.js',
     'sdk/single.d.ts': 'kana.d.ts',
@@ -61,7 +61,11 @@ function singlePath(path) {
   return 'kana-single/' + (names[path] ?? path);
 }
 
-export async function assemble(read, single = false) {
+export function assemble(read, single = false) {
+  return verifiedEntries(read, single ? singleFiles : files, single ? singlePath : destination);
+}
+
+export async function verifiedEntries(read, sources, outputPath) {
   const sums = new TextDecoder().decode(await read('SHA256SUMS'));
   const expected = new Map(
     sums
@@ -70,12 +74,12 @@ export async function assemble(read, single = false) {
       .map((line) => [line.slice(66), line.slice(0, 64)]),
   );
   return Promise.all(
-    (single ? singleFiles : files).map(async (path) => {
+    sources.map(async (path) => {
       const bytes = await read(path);
       const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
       if (Array.from(hash, (b) => b.toString(16).padStart(2, '0')).join('') !== expected.get(path))
         throw new Error(path + ' の内容が一覧と一致しません。更新後にもう一度お試しください。');
-      return [single ? singlePath(path) : destination(path), bytes];
+      return [outputPath(path), bytes];
     }),
   );
 }
