@@ -1,13 +1,11 @@
 import { handwritingMemo } from '../ocr/ink-memo.js?v=2';
-import { runHand, handCode } from './guide-hand.js?v=110';
-import { recognize } from '../kana.js?v=5';
+import { recognize } from '../unified/kana.js';
 import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
 import { drawSample } from '../web/samples.js?v=2';
 import { picture } from '../ocr/picture.js';
 import { archive } from './archive.js?v=2';
-import { assemble } from './files.js?v=110';
-import { assembleHand } from './hand-files.js?v=110';
+import { assembleUnified } from './unified-files.js';
 
 const $ = (id) => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];
@@ -25,7 +23,7 @@ const hints = {
   hand: 'Recheck 9で縦書き・横書きを自動判定します。見本は1文字ずつの手書きを並べた合成メモです。JSONで文字枠の位置も確認できます。',
   text: '横書きの行を上から順に読み、各文字の位置と候補を返します。',
   form: '罫線で囲まれた表のセルを読み、タブ区切りの本文とCSVを返します。',
-  auto: '横書きの文章か罫線付き帳票かを自動判定します。1文字は専用モードで試してください。',
+  auto: '手書き原稿・横書き文書・罫線付き帳票を自動判定します。1文字は専用モードで試してください。',
 };
 function choose(ids, id) {
   for (const key of ids) $(key).setAttribute('aria-pressed', String(id === key));
@@ -91,7 +89,7 @@ async function run() {
       ? '手書き向けの処理を使います。この設定では印字の照合を行いません。'
       : hints[mode];
   try {
-    const image = source ? await picture(source, singleImage() || mode === 'hand') : await sample();
+    const image = source ? await picture(source, singleImage()) : await sample();
     if (signal.aborted) return;
     image.setAttribute('aria-label', source ? '選択した画像' : '認識する見本');
     $('image').replaceChildren(image);
@@ -99,9 +97,7 @@ async function run() {
       if (!signal.aborted) $('state').textContent = '認識中 ' + done + ' / ' + total;
     };
     let data;
-    if (mode === 'hand') {
-      data = await runHand(image, signal, onProgress);
-    } else if (mode === 'single') {
+    if (mode === 'single') {
       const { recognize: readSingle } = await import('./print/kana.js');
       signal.throwIfAborted();
       data = await readSingle(image, { ...options(), signal });
@@ -117,7 +113,8 @@ async function run() {
         : data.kind === 'single'
           ? data.candidates.length + '候補'
           : data.blocks.filter((b) => b.kind === 'table').length + '表';
-    $('state').textContent = '認識完了 · ' + info;
+    const engine = { hand: '手書き', text: 'A4横書き', form: '帳票' }[data.engine];
+    $('state').textContent = '認識完了 · ' + (engine ? engine + ' · ' : '') + info;
   } catch (error) {
     if (signal.aborted) return;
     $('state').textContent = error.message;
@@ -136,7 +133,7 @@ function options() {
     if ($('script').value !== 'all') opts.script = $('script').value;
     if ($('paper').checked) opts.paper = true;
   }
-  if (mode !== 'form' && $('rough').checked) opts.rough = true;
+  if (!['hand', 'form'].includes(mode) && $('rough').checked) opts.rough = true;
   return opts;
 }
 for (const key of ['rough', 'paper', 'script']) {
@@ -174,25 +171,15 @@ for (const key of ['text', 'json', 'csv'])
   };
 
 function renderCode() {
-  const hand = mode === 'hand';
-  const folder = hand ? 'kana-power-hand' : mode === 'single' ? 'kana-single' : 'kana-ocr';
-  $('inputType').textContent = hand
-    ? 'JavaScript例はCanvasの画素を読みます。HTML例は画像ファイルを読み込み、Workerで処理します。'
-    : '画像ファイルか描画済みのCanvasを渡します。';
-  for (const id of ['downloadSingle', 'downloadHand', 'download']) {
-    $(id).classList.toggle(
-      'primary',
-      id === (hand ? 'downloadHand' : mode === 'single' ? 'downloadSingle' : 'download'),
-    );
-  }
-  $('packageName').textContent = hand
-    ? '手書き原稿版SDK'
-    : mode === 'single'
-      ? '1文字専用・印字対応版'
-      : 'フル版SDK';
+  const single = mode === 'single';
+  const folder = single ? 'kana-single' : 'kana-unified';
+  $('inputType').textContent = '画像ファイルか描画済みのCanvasを渡します。';
+  $('downloadSingle').classList.toggle('primary', single);
+  $('download').classList.toggle('primary', !single);
+  $('packageName').textContent = single ? '1文字専用・印字対応版' : '統合版・全文OCR';
   $('directory').textContent = folder;
-  $('tryPath').textContent = '/' + folder + (hand ? '/index.html' : '/example.html');
-  $('roughLabel').hidden = hand || mode === 'form';
+  $('tryPath').textContent = '/' + folder + '/example.html';
+  $('roughLabel').hidden = mode === 'hand' || mode === 'form';
   $('paperLabel').hidden = $('scriptLabel').hidden = mode !== 'single';
   const entries = Object.entries(options()).map(
     ([name, value]) => name + ': ' + (typeof value === 'string' ? "'" + value + "'" : value),
@@ -203,14 +190,13 @@ function renderCode() {
     context: 'console.log(result.plain, result.candidates);',
     text: 'console.log(result.lines);',
     form: 'console.log(result.csv);',
-    auto: 'console.log(result.kind);',
+    auto: 'console.log(result.engine, result.kind);',
+    hand: 'console.log(result.vertical, result.lines);',
   }[mode];
   const js = "import { recognize } from './" + folder + "/kana.js';";
   const call = 'const result = await recognize(file' + args + ');';
   const html = $('html').getAttribute('aria-pressed') === 'true';
-  const snippet = hand
-    ? handCode(html)
-    : html
+  const snippet = html
       ? [
           '<!doctype html>',
           '<meta charset="utf-8">',
@@ -286,11 +272,10 @@ for (const [button, id] of [
     timer = setTimeout(() => ($('message').hidden = true), 2300);
   };
 }
-$('download').onclick = () => download('kana-ocr.zip', assemble);
-$('downloadHand').onclick = () => download('kana-power-hand.zip', assembleHand);
+$('download').onclick = () => download('kana-unified.zip', assembleUnified);
 async function download(name, build) {
   const status = $('zipState');
-  $('downloadHand').disabled = $('download').disabled = true;
+  $('download').disabled = true;
   status.className = '';
   status.textContent = 'ファイルを確認中…';
   try {
@@ -318,7 +303,7 @@ async function download(name, build) {
     status.textContent = e.message;
     status.className = 'error';
   } finally {
-    $('downloadHand').disabled = $('download').disabled = false;
+    $('download').disabled = false;
   }
 }
 for (const tab of modes) tab.setAttribute('aria-pressed', String(tab === initial));

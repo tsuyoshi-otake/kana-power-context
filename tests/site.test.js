@@ -99,8 +99,10 @@ test('the four main pages expose the installed release, the same links and one c
     const nav = html.split('<nav ')[1].split('</nav>')[0];
     assert.ok(nav.includes('/releases/tag/v' + version));
     assert.equal(nav.match(/aria-current="page"/g).length, 1);
-    assert.ok(nav.includes('aria-current="page" href="' + path + '"'));
-    for (const label of ['1文字認識', '手書き原稿', 'A4全文OCR', '開発ガイド', 'GitHub'])
+    const active = path === 'hand.html' ? 'a4.html' : path;
+    assert.ok(nav.includes('aria-current="page" href="' + active + '"'));
+    assert.equal(nav.includes('href="hand.html"'), false);
+    for (const label of ['1文字認識', '全文OCR', '開発ガイド', 'GitHub'])
       assert.ok(nav.includes(label));
     const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]);
     assert.equal(ids.length, new Set(ids).size, path);

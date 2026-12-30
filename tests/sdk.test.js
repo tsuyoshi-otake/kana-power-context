@@ -99,7 +99,8 @@ test('both demos link to the live guide and the guide uses the public recognitio
     assert.match(await readFile(name, 'utf8'), /developer\.html/);
   for (const name of ['example.html', 'sdk/guide.js']) {
     const source = await readFile(name, 'utf8');
-    assert.match(source, /import \{ recognize \} from ['"]\.{1,2}\/kana\.js(?:\?v=\d+)?['"]/);
+    const api = name === 'sdk/guide.js' ? '../unified/kana.js' : './kana.js';
+    assert.ok(source.includes("import { recognize } from '" + api + "'"), name);
     assert.match(source, /await recognize\(/);
   }
 });
