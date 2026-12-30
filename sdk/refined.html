@@ -15,7 +15,7 @@
   </head>
   <body>
     <h1>日本語の1文字を読み取る</h1>
-    <p>余白を残して切り抜いた1文字を選んでください。左から候補順に表示します。画像は端末内で処理します。</p>
+    <p>手書き・印字の1文字を余白付きで選んでください。通常設定では端末内のフォントと照合し、上位5候補を表示します。画像は端末内で処理します。</p>
     <input id="source" type="file" accept="image/*" aria-label="1文字の画像" />
     <label>字種
       <select id="script">
@@ -27,7 +27,7 @@
     </label>
     <label><input type="checkbox" id="invert" />黒地に白文字</label>
     <label><input type="checkbox" id="rough" />走り書き補正</label>
-    <label><input type="checkbox" id="paper" />原稿からの切り出し</label>
+    <label><input type="checkbox" id="paper" />手書き原稿からの切り出し</label>
     <output id="result" for="source script invert rough paper"></output>
     <script type="module">
       import { recognize } from './kana.js';

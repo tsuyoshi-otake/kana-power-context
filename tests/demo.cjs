@@ -117,6 +117,41 @@ async function exercise(browser, width) {
       clip: { x: 0, y: 0, width, height: Math.ceil(panels.y + panels.height + 56) },
     });
   }
+  await click('printMode');
+  await wait();
+  assert.equal(await el('printText').inputValue(), 'ニ');
+  assert.equal(await el('size').textContent(), '0.88 MB');
+  assert.ok(await el('penOptions').isHidden());
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  if (process.env.KANA_GALLERY && !mobile) {
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const panels = await page.locator('.panels').boundingBox();
+    await page.screenshot({
+      path: 'docs/ocr-print.png',
+      fullPage: true,
+      clip: { x: 0, y: 0, width, height: Math.ceil(panels.y + panels.height + 56) },
+    });
+  }
+  await page.getByRole('button', { name: '印字見本 ガ', exact: true }).click();
+  await wait('ガ');
+  await click(mobile ? 'quickAdd' : 'commit');
+  assert.equal(await current(), 'あの山。ガ');
+  assert.equal(await el('printText').inputValue(), 'エ');
+  await click('removeLast');
+  await el('printFace').selectOption('1');
+  await click('printBold');
+  await el('printText').fill('');
+  assert.ok(await el('commit').isDisabled());
+  await el('printText').fill('山');
+  await wait('山');
+  await el('left').fill('富士');
+  await wait('山');
+  assert.match(await el('printNote').textContent(), /文脈補正中/);
+  await click('resetContext');
+  await wait('山');
+  assert.equal(models.length, 6);
+  await click('drawMode');
   await click('newLine');
   assert.equal(await current(), 'あの山。\n');
   await click('copyAll');
@@ -206,7 +241,7 @@ async function exercise(browser, width) {
   assert.equal(await current(), '');
   await click('tryContext');
   await wait('山');
-  assert.equal(await el('size').textContent(), '1.43 MB');
+  assert.equal(await el('size').textContent(), '1.42 MB');
   assert.equal(await current(), '');
   await click('how');
   await page.locator('[data-byte="64"]').click();
@@ -218,6 +253,10 @@ async function exercise(browser, width) {
       ),
   );
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  await page.goto(base + '#print');
+  await page.reload();
+  await wait();
+  assert.equal(await el('printMode').getAttribute('aria-pressed'), 'true');
   assert.deepEqual(errors, []);
   await page.close();
   console.log('Single demo passed at ' + width + 'px');

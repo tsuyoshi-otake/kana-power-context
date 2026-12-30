@@ -1,9 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { access, readFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { createHash } from 'node:crypto';
+import { access, readdir, readFile } from 'node:fs/promises';
+import { basename, dirname, relative, resolve, sep } from 'node:path';
+import { inflateRawSync } from 'node:zlib';
 import { characters } from '../web/sentence.js';
-import { openSingle } from '../web/models.js';
+import { openSingle } from '../sdk/print/web/models.js';
 import { assemble } from '../sdk/files.js';
 
 const source = (path) => readFile(path, 'utf8');
@@ -22,18 +24,66 @@ test('the sentence editor treats composed kana and supplementary kanji as single
 
 test('the interactive example starts at the actual first byte of the single readout', async () => {
   const html = await source('index.html');
-  const models = await openSingle(readFile);
+  const models = await openSingle((path) => readFile('sdk/print/' + path));
   const first = (await models.load('power_ascii')).readout[0];
   assert.ok(
     html.includes('data-byte="' + first + '" aria-pressed="true">' + String.fromCharCode(first)),
   );
   assert.ok(html.includes('上位64候補'));
-  const png = await readFile('docs/ocr-single.png');
-  assert.equal(png.readUInt32BE(16), 1600);
-  assert.ok((await source('README.md')).includes('](docs/ocr-single.png)'));
+  const readme = await source('README.md');
+  for (const path of ['docs/ocr-single.png', 'docs/ocr-print.png']) {
+    const png = await readFile(path);
+    assert.equal(png.readUInt32BE(16), 1600);
+    assert.ok(readme.includes('](' + path + ')'));
+  }
 });
 
-test('the live guide and README quote the size of both extracted SDKs', async () => {
+test('the print SDK download matches the demo files, their digests and advertised sizes', async () => {
+  const name = 'kana-single-print.zip';
+  const url = 'downloads/' + name;
+  const zip = await readFile(url);
+  const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
+  assert.equal((await source(url + '.sha256')).trim(), sha256(zip) + '  ' + name);
+  assert.equal(zip.length, 909186);
+
+  const root = 'sdk/print';
+  const manifest = JSON.parse(await source(root + '/web/single.json'));
+  const entries = await readdir(root, { recursive: true, withFileTypes: true });
+  const paths = new Set(
+    entries
+      .filter((entry) => entry.isFile())
+      .map((entry) => relative(root, resolve(entry.parentPath, entry.name)).split(sep).join('/')),
+  );
+  assert.equal(zip.readUInt16LE(zip.length - 12), paths.size);
+  let offset = 0;
+  let extracted = 0;
+  while (zip.readUInt32LE(offset) === 0x04034b50) {
+    const method = zip.readUInt16LE(offset + 8);
+    const end = offset + 30 + zip.readUInt16LE(offset + 26);
+    const member = zip.toString('utf8', offset + 30, end);
+    assert.ok(member.startsWith('kana-single/'));
+    const path = member.slice('kana-single/'.length);
+    assert.ok(paths.delete(path), path);
+    const bytes = await readFile(root + '/' + path);
+    if (path.endsWith('.kpc')) assert.equal(sha256(bytes), manifest[basename(path, '.kpc')].sha256);
+    const start = end + zip.readUInt16LE(offset + 28);
+    const payload = zip.subarray(start, start + zip.readUInt32LE(offset + 18));
+    assert.ok(method === 8 || method === 0);
+    assert.deepEqual(method === 8 ? inflateRawSync(payload) : payload, bytes, path);
+    extracted += bytes.length;
+    offset = start + payload.length;
+  }
+  assert.equal(paths.size, 0);
+  assert.equal(extracted, 935334);
+  for (const page of ['index.html', 'developer.html', 'README.md']) {
+    const content = await source(page);
+    assert.ok(content.includes(url), page);
+    assert.ok(content.includes(extracted.toLocaleString('en-US')), page);
+    if (page !== 'index.html') assert.ok(content.includes(zip.length.toLocaleString('en-US')), page);
+  }
+});
+
+test('the live guide and README retain the sizes of both released SDKs', async () => {
   const pages = await Promise.all(['developer.html', 'README.md'].map(source));
   for (const single of [true, false]) {
     const files = await assemble(readFile, single);

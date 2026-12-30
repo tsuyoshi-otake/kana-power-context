@@ -1,0 +1,174 @@
+.toolbar .modes {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+  flex: 1;
+  gap: 2px;
+}
+.toolbar .modes button {
+  padding-inline: 6px;
+}
+#penOptions {
+  flex-wrap: wrap;
+}
+#printSettings,
+#printSettings label,
+.single-downloads {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#printSettings {
+  justify-content: space-between;
+  margin: -5px 0 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+}
+#printSettings label {
+  gap: 6px;
+}
+#printFace,
+#printText {
+  font: inherit;
+  background: #fff;
+  border: 1px solid #c5d5ce;
+  color: var(--green);
+  height: 34px;
+  border-radius: 7px;
+  padding: 0 6px;
+}
+#printText {
+  text-align: center;
+  font-size: 17px;
+  width: 48px;
+}
+#printBold {
+  margin: 0;
+  width: 16px;
+  height: 16px;
+  accent-color: var(--green);
+}
+#printBoard {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: white;
+}
+#printCanvas {
+  height: min(76%, 290px);
+  max-width: 100%;
+  object-fit: contain;
+}
+#printEmpty,
+#printNote {
+  position: absolute;
+}
+#printNote {
+  bottom: 12px;
+  font-size: 13px;
+  color: var(--green);
+  background: var(--tint);
+  padding: 5px 12px;
+  border-radius: 6px;
+}
+#printNote:empty {
+  display: none;
+}
+#printLetters {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+#printLetters button {
+  border: 1px solid var(--line);
+  padding: 6px 0;
+  font-size: 17px;
+}
+#printLetters button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--green);
+  color: var(--green);
+}
+.single-downloads {
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+.single-downloads a:first-child {
+  background: #fff;
+  color: var(--green);
+}
+.single-downloads a:first-child:hover {
+  background: var(--paper);
+}
+@media (min-width: 831px) {
+  .benchmarks {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 1130px) {
+  .toolbar .modes svg,
+  #clear span {
+    display: none;
+  }
+}
+@media (max-width: 940px) {
+  .toolbar .modes button {
+    padding-inline: 4px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 440px) {
+  .toolbar {
+    gap: 3px;
+  }
+  .toolbar .modes button {
+    padding-inline: 2px;
+    font-size: 12px;
+  }
+  .toolbar .tools button {
+    padding-inline: 4px;
+  }
+  #printSettings,
+  #printSettings label {
+    gap: 4px;
+    font-size: 12px;
+  }
+  #printFace {
+    padding: 0 2px;
+  }
+  #printText {
+    width: 38px;
+  }
+  #penOptions label {
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px) {
+  .toolbar .modes button {
+    font-size: 11px;
+  }
+  .toolbar .tools {
+    gap: 0;
+  }
+  #printSettings label:first-child {
+    font-size: 0;
+    gap: 0;
+  }
+  #printFace {
+    font-size: 12px;
+  }
+}
+/* site.css limits the workspace to 610px when the header wraps. */
+@media (min-width: 831px) and (max-width: 890px) {
+  .panels {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 390px) {
+  #printNote {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}

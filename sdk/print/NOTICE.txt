@@ -1,0 +1,81 @@
+Kana Power Context, 2026-12-30
+
+Kana Power Context provides its own code and trained weights under the
+Apache License, Version 2.0 (see LICENSE.txt). This includes the project's
+kana and context weights in models/, models/compact/ and models/packed/
+and the recognizers in ocr/latin-data.js and ocr/hand-latin-data.js.
+Commercial use is permitted. This notice does not relicense third-party
+datasets, fonts or evaluation text.
+
+The bundled models/power_ascii.npz is an independent modification of
+KanjiDNN_v4.onnx by gaiseras (Andreas Gaiser), licensed under Apache 2.0.
+See LICENSE.txt. Original revision b95bf7365a99d77a111cd068b9a3373e94ec7bfe
+at https://huggingface.co/gaiseras/kanjiDNN
+Modifications include substituting modular-power codes, gains and scales
+for weights and replacing the output projection with an ASCII readout.
+models/compact/power_ascii.npz further reduces the number of residual
+seed banks for convolutional and hidden weights and uses ZIP compression.
+The browser model models/packed/power_ascii.kpc additionally uses power-coded
+DCT coefficients for the final four convolutions, a refitted dense layer
+and channel calibration on rendered glyphs. The output seeds are unchanged.
+The browser language models use fewer residual banks and trigram blocks.
+The single-character variant in models/packed/single/ refits six
+convolutions in the DCT basis and the ASCII readout on rendered glyphs.
+It also recalibrates lower-bank kana networks and rounds the mantissas of
+floating point parameters. web/single.json stores the same labels as deltas.
+The single-character readout uses 64 feature-specific sets of 12 printable
+seeds for its first 635 groups. It calibrates class scores with three
+additional power codes per group and normalizes heavy strokes before scoring.
+KPC encoding itself is lossless within each version.
+The label list is unchanged. No endorsement is implied.
+KanjiDNN v4 training credits include KanjiVG by Ulrich Apel
+(https://kanjivg.tagaini.net/) and the ETL Character Database by the
+Electrotechnical Laboratory and the Japanese Technical Committee for
+Optical Character Recognition, 1973-1984.
+
+Visual datasets not included in the SDK:
+Brenden Lake et al., Omniglot, https://github.com/brendenlake/omniglot
+Matheus Inoue, https://github.com/inoueMashuu/hiragana-dataset
+JustANormalTinkerer, https://huggingface.co/datasets/JustANormalTinkerer/real-handwritten-kana
+No explicit license was found on the distribution page for this dataset.
+Orzelius, https://github.com/Orzelius/7500-unique-kana-images
+Hiroyuki Komatsu, https://github.com/hiroyuki-komatsu/tomoe_data
+Yomogi, https://github.com/satsuyako/YomogiFont
+Noto CJK, https://github.com/notofonts/noto-cjk
+Klee One, BIZ UD Gothic, Zen Kurenaido, Hina Mincho, Zen Maru Gothic,
+Zen Kaku Gothic New, Shippori Mincho and BIZ UD Mincho,
+https://github.com/google/fonts/tree/main/ofl
+
+Language model and position manifests:
+Japanese text by Tatoeba contributors, https://tatoeba.org/en/downloads
+CC BY 2.0 FR, https://creativecommons.org/licenses/by/2.0/fr/
+See data/TATOEBA-AUTHORS.txt for contributor credits and the per-example
+CSV files for sentence IDs. Modifications include deduplication, conversion to
+character codes and short test windows, modeling character co-occurrences
+and fitting language predictors. The original sentence dump is not bundled.
+Recheck 9 uses Google Mozc dictionary_oss surface forms and quantized
+costs (lexicon.bin, packed as lexicon.bin.gz for distribution). See its
+README (sdk/hand/README.md in source), data/MOZC-LICENSE.txt and
+data/MOZC-DICTIONARY-NOTICE.txt.
+The modular codebook idea is based on the MNIST example by Miles Cranmer.
+https://x.com/MilesCranmer/status/2137236204248764563
+
+The invariance analysis of the A4 preprocessing was inspired by
+Philip Mocz's Noether example for a centered MNIST classifier.
+https://github.com/pmocz/noether/blob/main/examples/mnist/tiny_mnist.py
+The local contrast mask and its Lean proof are specific to this project.
+
+The optional form recognizer in ocr/latin-data.js is a separate 37-class
+network trained on 88,800 synthetic glyphs drawn with procedural pen
+strokes and locally installed fonts. The encoded parameters use the
+same 64-bit modular-power decoding scheme. No font files or images of
+filled forms are distributed. Printed Japanese matching uses local
+browser fonts at runtime. The form demo draws a fictitious quotation.
+
+The README examples use an original quotation form and an original letter
+rendered with strokes from Hiroyuki Komatsu's Tomoe data (see above).
+The print controls use Noto Sans CJK JP. No font or Tomoe dictionary is
+bundled. Gallery layout inspired by YomiToku by Kotaro Kinoshita,
+https://github.com/kotaro-kinoshita/yomitoku
+YomiToku is used only as an external benchmark. Its code, models and
+example images are not redistributed in this project.

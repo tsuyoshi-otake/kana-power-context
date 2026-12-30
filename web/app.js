@@ -1,4 +1,5 @@
 import { normalize, photoMask } from './image.js?v=2';
+import { printSample } from './print-sample.js';
 import { handwriting } from './handwriting.js';
 import { createSentence } from './sentence.js?v=1';
 import { drawSample, samples } from './samples.js?v=2';
@@ -37,10 +38,18 @@ const gallery = handwriting(
   notify,
 );
 
+const printGallery = printSample($, () => {
+  if (inputMode === 'print') update();
+});
 function status(text, kind = 'ready') {
   $('status').className = 'status ' + kind;
   $('statusText').textContent = text;
   $('retry').hidden = kind !== 'bad';
+}
+function scriptName(ch) {
+  if (/[ぁ-ゞ]/.test(ch)) return 'ひらがな';
+  if (/[ァ-ヾ]/.test(ch)) return 'カタカナ';
+  return '漢字';
 }
 function choose(i) {
   picked = choices[i] || '';
@@ -54,11 +63,7 @@ function choose(i) {
   $('unicode').textContent = picked
     ? 'U+' + picked.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')
     : '';
-  $('script').textContent = /[ぁ-ゞ]/.test(picked)
-    ? 'ひらがな'
-    : /[ァ-ヾ]/.test(picked)
-      ? 'カタカナ'
-      : '漢字';
+  $('script').textContent = scriptName(picked);
   for (const [j, b] of [...$('choices').children].entries())
     b.setAttribute('aria-pressed', String(j === i && !!picked));
 }
@@ -97,6 +102,7 @@ function schedule(wait = 0) {
     right = $('right').value;
   $('resetContext').hidden = !(left || right);
   $('tryContext').hidden = !!(inputMode !== 'draw' || !sample || left || right);
+  $('printNote').textContent = '';
   if (!pixels) {
     results();
     return;
@@ -104,7 +110,11 @@ function schedule(wait = 0) {
   if (!ready) return;
   debounce = setTimeout(() => {
     $('method').textContent = '認識中…';
-    worker.postMessage({ id, imageId, pixels, left, right, rough: $('roughMode').checked });
+    worker.postMessage({
+      id, imageId, pixels, left, right,
+      rough: inputMode !== 'print' && $('roughMode').checked,
+      paper: !$('paperLabel').hidden && $('paperMode').checked,
+    });
   }, wait);
 }
 function init() {
@@ -120,7 +130,7 @@ function init() {
     notify('モデルを読み込めません。最新版のブラウザで再試行してください。');
   };
   try {
-    const url = new URL('./worker.js?v=8', import.meta.url);
+    const url = new URL('./demo-worker.js?v=1', import.meta.url);
     worker = new Worker(url, { type: 'module' });
   } catch {
     fail();
@@ -144,25 +154,36 @@ function init() {
       notify('認識に失敗しました。もう一度お試しください。');
       return;
     }
-    const context = !!($('left').value || $('right').value) && !d.warning;
+    const context = d.context;
     const clean = (list) => list.filter((x) => x !== 'REJECT');
     results(clean(d.ranked));
     $('method').textContent = context
       ? '文脈で補正'
-      : $('roughMode').checked
-        ? '走り書き補正'
-        : '画像のみ';
+      : d.corrected
+        ? '印字補正'
+        : inputMode !== 'print' && $('roughMode').checked
+          ? '走り書き補正'
+          : !$('paperLabel').hidden && $('paperMode').checked
+            ? '原稿補正'
+            : '画像のみ';
     const mode = context ? 'given' : 'image';
     $('size').textContent = document.querySelector(
       '[data-mode="' + mode + '"] dd span',
     ).textContent;
     $('timing').textContent = d.ms + ' ms';
     const before = clean(d.plain)[0];
+    if (inputMode === 'print') {
+      $('printNote').textContent = context
+        ? '文脈補正中は印字照合を使いません'
+        : d.corrected && before
+          ? '照合前「' + before + '」' + scriptName(before) + ' → 「' + choices[0] + '」' + scriptName(choices[0])
+          : '書体や太さを変えて試せます';
+    }
     $('contextHint').textContent = d.warning
       ? '文脈モデルを読み込めないため、画像のみの結果です。'
       : !context
         ? hint
-        : '画像のみの第1候補は「' +
+        : '文脈補正前の第1候補は「' +
           before +
           '」。' +
           (before === choices[0]
@@ -204,7 +225,9 @@ $('resetContext').onclick = () => {
 
 function update() {
   imageId++;
-  if (inputMode === 'ink') {
+  if (inputMode === 'print') {
+    pixels = printGallery.draw();
+  } else if (inputMode === 'ink') {
     pixels = gallery.pixels();
   } else if (inputMode === 'photo') {
     if (!photo) {
@@ -345,7 +368,9 @@ $('quickAdd').onclick = $('commit').onclick = () => {
   if ($('commit').disabled || !picked || active !== null || rectStart) return;
   sentence.append(picked);
   $('left').value = $('right').value = '';
-  if (inputMode === 'ink') {
+  if (inputMode === 'print') {
+    printGallery.next();
+  } else if (inputMode === 'ink') {
     gallery.next();
   } else if (inputMode === 'photo') {
     // Keep the page in view for selecting the next character from the same photo.
@@ -363,7 +388,7 @@ function clearInput() {
     crop = null;
     $('photoCanvas').width = 1;
     rectStart = null;
-    $('photoTip').textContent = '白い紙に濃い文字で書いた写真がおすすめです。';
+    $('photoTip').textContent = '白地に濃い文字の画像がおすすめです。印字は自動で照合します。';
   } else {
     sample = '';
     strokes = [];
@@ -387,10 +412,16 @@ function contextExample() {
   showSample('山');
 }
 $('roughMode').checked = sample === 'rough';
+$('paperMode').onchange = () => {
+  if ($('paperMode').checked) $('roughMode').checked = false;
+  schedule();
+};
 $('roughMode').onchange = () => {
+  if ($('roughMode').checked) $('paperMode').checked = false;
   if (active === null) schedule();
 };
 $('roughExample').onclick = () => {
+  $('paperMode').checked = false;
   $('roughMode').checked = true;
   showSample('rough');
 };
@@ -409,12 +440,16 @@ for (const name of Object.keys(samples)) {
 
 function mode(name) {
   inputMode = name;
-  for (const key of ['draw', 'photo', 'ink'])
+  for (const key of ['draw', 'photo', 'ink', 'print'])
     $(key + 'Mode').setAttribute('aria-pressed', String(key === name));
   $('drawing').hidden = $('drawTools').hidden = name !== 'draw';
   $('photo').hidden = $('photoTip').hidden = name !== 'photo';
   $('inkBoard').hidden = $('inkTools').hidden = name !== 'ink';
-  $('inputTools').hidden = name === 'ink';
+  $('inputTools').hidden = name === 'ink' || name === 'print';
+  $('penOptions').hidden = name === 'print';
+  $('roughTip').hidden = name !== 'draw';
+  $('paperLabel').hidden = name !== 'ink' && name !== 'photo';
+  $('printBoard').hidden = $('printTools').hidden = $('printSettings').hidden = name !== 'print';
   if (name === 'ink') gallery.open();
   controls();
   render();
@@ -424,6 +459,7 @@ function mode(name) {
 $('drawMode').onclick = () => mode('draw');
 $('inkMode').onclick = () => mode('ink');
 $('photoMode').onclick = () => mode('photo');
+$('printMode').onclick = () => mode('print');
 const canvas = $('photoCanvas');
 function showCrop(box = crop) {
   const frame = $('selection');
@@ -599,7 +635,9 @@ $('how').onclick = () => {
 if (location.hash === '#mechanism') $('mechanism').open = true;
 seed(53);
 results();
-if (location.hash === '#context') {
+if (location.hash === '#print') {
+  mode('print');
+} else if (location.hash === '#context') {
   contextExample();
 } else {
   mode(

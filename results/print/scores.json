@@ -1,0 +1,981 @@
+{
+  "printed": {
+    "all": {
+      "n": 584,
+      "old": {
+        "top1": 553,
+        "top5": 580
+      },
+      "new": {
+        "top1": 584,
+        "top5": 584
+      },
+      "fixed": 31,
+      "lost": 0,
+      "changed": 31,
+      "changed_top5": 31
+    },
+    "Sans Regular": {
+      "n": 146,
+      "old": {
+        "top1": 141,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 5,
+      "lost": 0,
+      "changed": 5,
+      "changed_top5": 5
+    },
+    "Sans Bold": {
+      "n": 146,
+      "old": {
+        "top1": 134,
+        "top5": 142
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 12,
+      "lost": 0,
+      "changed": 12,
+      "changed_top5": 12
+    },
+    "Serif Regular": {
+      "n": 146,
+      "old": {
+        "top1": 142,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 4,
+      "lost": 0,
+      "changed": 4,
+      "changed_top5": 4
+    },
+    "Serif Bold": {
+      "n": 146,
+      "old": {
+        "top1": 136,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 10,
+      "lost": 0,
+      "changed": 10,
+      "changed_top5": 10
+    },
+    "hiragana": {
+      "n": 288,
+      "old": {
+        "top1": 275,
+        "top5": 287
+      },
+      "new": {
+        "top1": 288,
+        "top5": 288
+      },
+      "fixed": 13,
+      "lost": 0,
+      "changed": 13,
+      "changed_top5": 13
+    },
+    "katakana": {
+      "n": 296,
+      "old": {
+        "top1": 278,
+        "top5": 293
+      },
+      "new": {
+        "top1": 296,
+        "top5": 296
+      },
+      "fixed": 18,
+      "lost": 0,
+      "changed": 18,
+      "changed_top5": 18
+    }
+  },
+  "near": {
+    "all": {
+      "n": 320,
+      "old": {
+        "top1": 181,
+        "top5": 289
+      },
+      "new": {
+        "top1": 309,
+        "top5": 312
+      },
+      "fixed": 128,
+      "lost": 0,
+      "changed": 128,
+      "changed_top5": 128
+    },
+    "Sans Regular": {
+      "n": 80,
+      "old": {
+        "top1": 49,
+        "top5": 76
+      },
+      "new": {
+        "top1": 79,
+        "top5": 79
+      },
+      "fixed": 30,
+      "lost": 0,
+      "changed": 30,
+      "changed_top5": 30
+    },
+    "Sans Bold": {
+      "n": 80,
+      "old": {
+        "top1": 49,
+        "top5": 65
+      },
+      "new": {
+        "top1": 80,
+        "top5": 80
+      },
+      "fixed": 31,
+      "lost": 0,
+      "changed": 31,
+      "changed_top5": 31
+    },
+    "Serif Regular": {
+      "n": 80,
+      "old": {
+        "top1": 51,
+        "top5": 79
+      },
+      "new": {
+        "top1": 78,
+        "top5": 80
+      },
+      "fixed": 27,
+      "lost": 0,
+      "changed": 27,
+      "changed_top5": 27
+    },
+    "Serif Bold": {
+      "n": 80,
+      "old": {
+        "top1": 32,
+        "top5": 69
+      },
+      "new": {
+        "top1": 72,
+        "top5": 73
+      },
+      "fixed": 40,
+      "lost": 0,
+      "changed": 40,
+      "changed_top5": 40
+    },
+    "small": {
+      "n": 96,
+      "old": {
+        "top1": 8,
+        "top5": 72
+      },
+      "new": {
+        "top1": 94,
+        "top5": 95
+      },
+      "fixed": 86,
+      "lost": 0,
+      "changed": 86,
+      "changed_top5": 86
+    },
+    "similar": {
+      "n": 80,
+      "old": {
+        "top1": 48,
+        "top5": 80
+      },
+      "new": {
+        "top1": 79,
+        "top5": 80
+      },
+      "fixed": 31,
+      "lost": 0,
+      "changed": 31,
+      "changed_top5": 31
+    },
+    "common": {
+      "n": 144,
+      "old": {
+        "top1": 125,
+        "top5": 137
+      },
+      "new": {
+        "top1": 136,
+        "top5": 137
+      },
+      "fixed": 11,
+      "lost": 0,
+      "changed": 11,
+      "changed_top5": 11
+    }
+  },
+  "mplus": {
+    "all": {
+      "n": 146,
+      "old": {
+        "top1": 133,
+        "top5": 144
+      },
+      "new": {
+        "top1": 133,
+        "top5": 144
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "hiragana": {
+      "n": 72,
+      "old": {
+        "top1": 68,
+        "top5": 72
+      },
+      "new": {
+        "top1": 68,
+        "top5": 72
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "katakana": {
+      "n": 74,
+      "old": {
+        "top1": 65,
+        "top5": 72
+      },
+      "new": {
+        "top1": 65,
+        "top5": 72
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "shippori": {
+    "all": {
+      "n": 146,
+      "old": {
+        "top1": 138,
+        "top5": 145
+      },
+      "new": {
+        "top1": 138,
+        "top5": 145
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "hiragana": {
+      "n": 72,
+      "old": {
+        "top1": 67,
+        "top5": 72
+      },
+      "new": {
+        "top1": 67,
+        "top5": 72
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "katakana": {
+      "n": 74,
+      "old": {
+        "top1": 71,
+        "top5": 73
+      },
+      "new": {
+        "top1": 71,
+        "top5": 73
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "size48": {
+    "all": {
+      "n": 584,
+      "old": {
+        "top1": 546,
+        "top5": 575
+      },
+      "new": {
+        "top1": 581,
+        "top5": 583
+      },
+      "fixed": 35,
+      "lost": 0,
+      "changed": 35,
+      "changed_top5": 35
+    },
+    "Sans Regular": {
+      "n": 146,
+      "old": {
+        "top1": 141,
+        "top5": 146
+      },
+      "new": {
+        "top1": 145,
+        "top5": 146
+      },
+      "fixed": 4,
+      "lost": 0,
+      "changed": 4,
+      "changed_top5": 4
+    },
+    "Sans Bold": {
+      "n": 146,
+      "old": {
+        "top1": 127,
+        "top5": 138
+      },
+      "new": {
+        "top1": 145,
+        "top5": 146
+      },
+      "fixed": 18,
+      "lost": 0,
+      "changed": 18,
+      "changed_top5": 18
+    },
+    "Serif Regular": {
+      "n": 146,
+      "old": {
+        "top1": 142,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 4,
+      "lost": 0,
+      "changed": 4,
+      "changed_top5": 4
+    },
+    "Serif Bold": {
+      "n": 146,
+      "old": {
+        "top1": 136,
+        "top5": 145
+      },
+      "new": {
+        "top1": 145,
+        "top5": 145
+      },
+      "fixed": 9,
+      "lost": 0,
+      "changed": 9,
+      "changed_top5": 9
+    },
+    "hiragana": {
+      "n": 288,
+      "old": {
+        "top1": 270,
+        "top5": 285
+      },
+      "new": {
+        "top1": 288,
+        "top5": 288
+      },
+      "fixed": 18,
+      "lost": 0,
+      "changed": 18,
+      "changed_top5": 18
+    },
+    "katakana": {
+      "n": 296,
+      "old": {
+        "top1": 276,
+        "top5": 290
+      },
+      "new": {
+        "top1": 293,
+        "top5": 295
+      },
+      "fixed": 17,
+      "lost": 0,
+      "changed": 17,
+      "changed_top5": 17
+    }
+  },
+  "size67": {
+    "all": {
+      "n": 584,
+      "old": {
+        "top1": 551,
+        "top5": 576
+      },
+      "new": {
+        "top1": 582,
+        "top5": 584
+      },
+      "fixed": 31,
+      "lost": 0,
+      "changed": 31,
+      "changed_top5": 31
+    },
+    "Sans Regular": {
+      "n": 146,
+      "old": {
+        "top1": 142,
+        "top5": 146
+      },
+      "new": {
+        "top1": 145,
+        "top5": 146
+      },
+      "fixed": 3,
+      "lost": 0,
+      "changed": 3,
+      "changed_top5": 3
+    },
+    "Sans Bold": {
+      "n": 146,
+      "old": {
+        "top1": 131,
+        "top5": 139
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 15,
+      "lost": 0,
+      "changed": 15,
+      "changed_top5": 15
+    },
+    "Serif Regular": {
+      "n": 146,
+      "old": {
+        "top1": 142,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 4,
+      "lost": 0,
+      "changed": 4,
+      "changed_top5": 4
+    },
+    "Serif Bold": {
+      "n": 146,
+      "old": {
+        "top1": 136,
+        "top5": 145
+      },
+      "new": {
+        "top1": 145,
+        "top5": 146
+      },
+      "fixed": 9,
+      "lost": 0,
+      "changed": 9,
+      "changed_top5": 9
+    },
+    "hiragana": {
+      "n": 288,
+      "old": {
+        "top1": 274,
+        "top5": 286
+      },
+      "new": {
+        "top1": 287,
+        "top5": 288
+      },
+      "fixed": 13,
+      "lost": 0,
+      "changed": 13,
+      "changed_top5": 13
+    },
+    "katakana": {
+      "n": 296,
+      "old": {
+        "top1": 277,
+        "top5": 290
+      },
+      "new": {
+        "top1": 295,
+        "top5": 296
+      },
+      "fixed": 18,
+      "lost": 0,
+      "changed": 18,
+      "changed_top5": 18
+    }
+  },
+  "size112": {
+    "all": {
+      "n": 584,
+      "old": {
+        "top1": 557,
+        "top5": 581
+      },
+      "new": {
+        "top1": 584,
+        "top5": 584
+      },
+      "fixed": 27,
+      "lost": 0,
+      "changed": 27,
+      "changed_top5": 27
+    },
+    "Sans Regular": {
+      "n": 146,
+      "old": {
+        "top1": 141,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 5,
+      "lost": 0,
+      "changed": 5,
+      "changed_top5": 5
+    },
+    "Sans Bold": {
+      "n": 146,
+      "old": {
+        "top1": 136,
+        "top5": 143
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 10,
+      "lost": 0,
+      "changed": 10,
+      "changed_top5": 10
+    },
+    "Serif Regular": {
+      "n": 146,
+      "old": {
+        "top1": 142,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 4,
+      "lost": 0,
+      "changed": 4,
+      "changed_top5": 4
+    },
+    "Serif Bold": {
+      "n": 146,
+      "old": {
+        "top1": 138,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 8,
+      "lost": 0,
+      "changed": 8,
+      "changed_top5": 8
+    },
+    "hiragana": {
+      "n": 288,
+      "old": {
+        "top1": 275,
+        "top5": 287
+      },
+      "new": {
+        "top1": 288,
+        "top5": 288
+      },
+      "fixed": 13,
+      "lost": 0,
+      "changed": 13,
+      "changed_top5": 13
+    },
+    "katakana": {
+      "n": 296,
+      "old": {
+        "top1": 282,
+        "top5": 294
+      },
+      "new": {
+        "top1": 296,
+        "top5": 296
+      },
+      "fixed": 14,
+      "lost": 0,
+      "changed": 14,
+      "changed_top5": 14
+    }
+  },
+  "omni": {
+    "all": {
+      "n": 1820,
+      "old": {
+        "top1": 1770,
+        "top5": 1811
+      },
+      "new": {
+        "top1": 1770,
+        "top5": 1811
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "hiragana": {
+      "n": 920,
+      "old": {
+        "top1": 913,
+        "top5": 920
+      },
+      "new": {
+        "top1": 913,
+        "top5": 920
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "katakana": {
+      "n": 900,
+      "old": {
+        "top1": 857,
+        "top5": 891
+      },
+      "new": {
+        "top1": 857,
+        "top5": 891
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "outside": {
+    "all": {
+      "n": 1000,
+      "old": {
+        "top1": 959,
+        "top5": 998
+      },
+      "new": {
+        "top1": 959,
+        "top5": 998
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "fresh": {
+    "all": {
+      "n": 920,
+      "old": {
+        "top1": 905,
+        "top5": 920
+      },
+      "new": {
+        "top1": 905,
+        "top5": 920
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "extra": {
+    "all": {
+      "n": 3680,
+      "old": {
+        "top1": 3619,
+        "top5": 3680
+      },
+      "new": {
+        "top1": 3619,
+        "top5": 3680
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "tomoe": {
+    "all": {
+      "n": 3035,
+      "old": {
+        "top1": 3002,
+        "top5": 3033
+      },
+      "new": {
+        "top1": 3002,
+        "top5": 3033
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "kanji": {
+      "n": 2982,
+      "old": {
+        "top1": 2951,
+        "top5": 2980
+      },
+      "new": {
+        "top1": 2951,
+        "top5": 2980
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "dev": {
+    "all": {
+      "n": 1200,
+      "old": {
+        "top1": 1029,
+        "top5": 1140
+      },
+      "new": {
+        "top1": 1029,
+        "top5": 1140
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "test": {
+    "all": {
+      "n": 4459,
+      "old": {
+        "top1": 3858,
+        "top5": 4261
+      },
+      "new": {
+        "top1": 3858,
+        "top5": 4261
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "hiragana": {
+      "n": 2918,
+      "old": {
+        "top1": 2560,
+        "top5": 2819
+      },
+      "new": {
+        "top1": 2560,
+        "top5": 2819
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    },
+    "katakana": {
+      "n": 1541,
+      "old": {
+        "top1": 1298,
+        "top5": 1442
+      },
+      "new": {
+        "top1": 1298,
+        "top5": 1442
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "lef": {
+    "all": {
+      "n": 48,
+      "old": {
+        "top1": 45,
+        "top5": 48
+      },
+      "new": {
+        "top1": 45,
+        "top5": 48
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "kat144": {
+    "all": {
+      "n": 144,
+      "old": {
+        "top1": 103,
+        "top5": 140
+      },
+      "new": {
+        "top1": 103,
+        "top5": 140
+      },
+      "fixed": 0,
+      "lost": 0,
+      "changed": 0,
+      "changed_top5": 0
+    }
+  },
+  "png": {
+    "all": {
+      "n": 584,
+      "old": {
+        "top1": 556,
+        "top5": 582
+      },
+      "new": {
+        "top1": 583,
+        "top5": 584
+      },
+      "fixed": 27,
+      "lost": 0,
+      "changed": 27,
+      "changed_top5": 27
+    },
+    "Sans Regular": {
+      "n": 146,
+      "old": {
+        "top1": 140,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 6,
+      "lost": 0,
+      "changed": 6,
+      "changed_top5": 6
+    },
+    "Sans Bold": {
+      "n": 146,
+      "old": {
+        "top1": 137,
+        "top5": 144
+      },
+      "new": {
+        "top1": 145,
+        "top5": 146
+      },
+      "fixed": 8,
+      "lost": 0,
+      "changed": 8,
+      "changed_top5": 8
+    },
+    "Serif Regular": {
+      "n": 146,
+      "old": {
+        "top1": 142,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 4,
+      "lost": 0,
+      "changed": 4,
+      "changed_top5": 4
+    },
+    "Serif Bold": {
+      "n": 146,
+      "old": {
+        "top1": 137,
+        "top5": 146
+      },
+      "new": {
+        "top1": 146,
+        "top5": 146
+      },
+      "fixed": 9,
+      "lost": 0,
+      "changed": 9,
+      "changed_top5": 9
+    },
+    "hiragana": {
+      "n": 288,
+      "old": {
+        "top1": 274,
+        "top5": 288
+      },
+      "new": {
+        "top1": 287,
+        "top5": 288
+      },
+      "fixed": 13,
+      "lost": 0,
+      "changed": 13,
+      "changed_top5": 13
+    },
+    "katakana": {
+      "n": 296,
+      "old": {
+        "top1": 282,
+        "top5": 294
+      },
+      "new": {
+        "top1": 296,
+        "top5": 296
+      },
+      "fixed": 14,
+      "lost": 0,
+      "changed": 14,
+      "changed_top5": 14
+    }
+  }
+}

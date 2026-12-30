@@ -19,7 +19,7 @@ let mode = initial.dataset.mode,
   source,
   timer;
 const hints = {
-  single: '1文字だけを切り抜いた画像で試せます。JSONには上位の候補も含まれます。',
+  single: '手書きも印字も1文字ずつ試せます。JSONで上位5候補を確認できます。',
   context:
     '「富士」と「に登る」を前後に指定して1文字を補正します。JSONのplainが画像のみの第1候補です。',
   hand: 'Recheck 9で縦書き・横書きを自動判定します。見本は1文字ずつの手書きを並べた合成メモです。JSONで文字枠の位置も確認できます。',
@@ -38,11 +38,24 @@ function sample() {
   if (mode === 'form') return formSample();
   if (!singleImage()) return samplePage();
   const canvas = document.createElement('canvas');
+  if (mode === 'single' && !$('rough').checked && !$('paper').checked) {
+    canvas.width = canvas.height = 144;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'white';
+    ctx.fillRect(0, 0, 144, 144);
+    ctx.fillStyle = 'black';
+    ctx.font = 'bold 84px "Noto Sans CJK JP", "Yu Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText($('script').value === 'hiragana' ? 'が' : 'ガ', 72, 72);
+    return canvas;
+  }
   canvas.width = canvas.height = 320;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = 'white';
   ctx.fillRect(0, 0, 320, 320);
-  drawSample(ctx, '山');
+  const glyph = $('script').value === 'katakana' ? 'シ' : $('rough').checked ? 'rough' : 'あ';
+  drawSample(ctx, mode === 'single' ? glyph : '山');
   return canvas;
 }
 function display() {
@@ -73,7 +86,10 @@ async function run() {
   $('state').textContent = '認識中…';
   $('reset').hidden = !source;
   $('image').replaceChildren();
-  $('hint').textContent = hints[mode];
+  $('hint').textContent =
+    mode === 'single' && ($('rough').checked || $('paper').checked)
+      ? '手書き向けの処理を使います。この設定では印字の照合を行いません。'
+      : hints[mode];
   try {
     const image = source ? await picture(source, singleImage() || mode === 'hand') : await sample();
     if (signal.aborted) return;
@@ -82,10 +98,16 @@ async function run() {
     const onProgress = (done, total) => {
       if (!signal.aborted) $('state').textContent = '認識中 ' + done + ' / ' + total;
     };
-    const data =
-      mode === 'hand'
-        ? await runHand(image, signal, onProgress)
-        : await recognize(image, { ...options(), signal, onProgress });
+    let data;
+    if (mode === 'hand') {
+      data = await runHand(image, signal, onProgress);
+    } else if (mode === 'single') {
+      const { recognize: readSingle } = await import('./print/kana.js');
+      signal.throwIfAborted();
+      data = await readSingle(image, { ...options(), signal });
+    } else {
+      data = await recognize(image, { ...options(), signal, onProgress });
+    }
     if (signal.aborted) return;
     result = data;
     display();
@@ -110,13 +132,21 @@ function options() {
       : mode === 'auto'
         ? {}
         : { mode };
+  if (mode === 'single') {
+    if ($('script').value !== 'all') opts.script = $('script').value;
+    if ($('paper').checked) opts.paper = true;
+  }
   if (mode !== 'form' && $('rough').checked) opts.rough = true;
   return opts;
 }
-$('rough').onchange = () => {
-  renderCode();
-  run();
-};
+for (const key of ['rough', 'paper', 'script']) {
+  $(key).onchange = () => {
+    if (key === 'rough' && $('rough').checked) $('paper').checked = false;
+    if (key === 'paper' && $('paper').checked) $('rough').checked = false;
+    renderCode();
+    run();
+  };
+}
 
 for (const button of modes)
   button.onclick = () => {
@@ -158,11 +188,12 @@ function renderCode() {
   $('packageName').textContent = hand
     ? '手書き原稿版SDK'
     : mode === 'single'
-      ? '1文字専用SDK'
+      ? '1文字専用・印字対応版'
       : 'フル版SDK';
   $('directory').textContent = folder;
   $('tryPath').textContent = '/' + folder + (hand ? '/index.html' : '/example.html');
   $('roughLabel').hidden = hand || mode === 'form';
+  $('paperLabel').hidden = $('scriptLabel').hidden = mode !== 'single';
   const entries = Object.entries(options()).map(
     ([name, value]) => name + ': ' + (typeof value === 'string' ? "'" + value + "'" : value),
   );
@@ -256,11 +287,10 @@ for (const [button, id] of [
   };
 }
 $('download').onclick = () => download('kana-ocr.zip', assemble);
-$('downloadSingle').onclick = () => download('kana-single.zip', (read) => assemble(read, true));
 $('downloadHand').onclick = () => download('kana-power-hand.zip', assembleHand);
 async function download(name, build) {
   const status = $('zipState');
-  $('downloadHand').disabled = $('download').disabled = $('downloadSingle').disabled = true;
+  $('downloadHand').disabled = $('download').disabled = true;
   status.className = '';
   status.textContent = 'ファイルを確認中…';
   try {
@@ -288,7 +318,7 @@ async function download(name, build) {
     status.textContent = e.message;
     status.className = 'error';
   } finally {
-    $('downloadHand').disabled = $('download').disabled = $('downloadSingle').disabled = false;
+    $('downloadHand').disabled = $('download').disabled = false;
   }
 }
 for (const tab of modes) tab.setAttribute('aria-pressed', String(tab === initial));

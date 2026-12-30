@@ -51,17 +51,16 @@ for (const compact of [false, true, 'single'])
     },
   );
 
-test('the demo and README match the compact model files and held-out predictions', async () => {
+test('the three demo results and README match the deployed models and evaluated inputs', async () => {
   const [html, readme, csv] = await Promise.all(
     ['index.html', 'README.md', 'results/compact_cv.csv'].map((name) => readFile(name, 'utf8')),
   );
   const files = ['power_ascii', 'fold5', 'hi_5', 'language', 'cloze', 'long'];
   const bytes = await Promise.all(
-    files.map(
-      async (name, i) =>
-        (await readFile((i < 3 ? 'models/packed/single/' : 'models/packed/') + name + '.kpc'))
-          .length,
-    ),
+    files.map(async (name, i) => {
+      const folder = i < 3 ? 'sdk/print/models/packed/single/' : 'models/packed/';
+      return (await readFile(folder + name + '.kpc')).length;
+    }),
   );
   const [header, ...rows] = csv
     .trim()
@@ -72,6 +71,7 @@ test('the demo and README match the compact model files and held-out predictions
   const first = JSON.parse(await readFile('results/packed.json', 'utf8'));
   const previous = JSON.parse(await readFile('results/single.json', 'utf8'));
   const report = JSON.parse(await readFile('results/v4.json', 'utf8'));
+  const scores = JSON.parse(await readFile('results/print/scores.json', 'utf8'));
   assert.deepEqual(previous.baseline, first.slim);
   assert.deepEqual(report.baseline, previous.slim);
   assert.equal(report.images, rows.length);
@@ -92,40 +92,59 @@ test('the demo and README match the compact model files and held-out predictions
   }
   const truth = header.indexOf('truth');
   assert.ok(truth >= 0);
-  for (const [mode, count] of Object.entries({ image: 3, joint: 5, given: 6 })) {
+  for (const mode of ['image', 'joint', 'given']) {
     const col = header.indexOf(mode);
     assert.ok(col >= 0);
     const original = rows.filter((row) => row[truth] === row[col]).length;
     const field = mode === 'image' ? 'correct' : mode;
     if (mode !== 'joint') assert.equal(first.baseline[field], original);
-    const correct = mode === 'joint' ? original : report.slim[field];
-    const rate = ((100 * correct) / rows.length).toFixed(2) + '%';
-    // The 9-image experiment still uses the Python NPZ reader.
-    const used =
-      mode === 'joint'
-        ? await Promise.all(
-            files
-              .slice(0, count)
-              .map(async (name) => (await readFile('models/compact/' + name + '.npz')).length),
-          )
-        : bytes.slice(0, count);
-    const size = (used.reduce((sum, n) => sum + n, 0) / 1e6).toFixed(2) + ' MB';
     if (mode === 'joint') {
       // The nine-glyph NPZ experiment has no browser mode. Check its own report.
+      const used = await Promise.all(
+        files
+          .slice(0, 5)
+          .map(async (name) => (await readFile('models/compact/' + name + '.npz')).length),
+      );
+      const size = (used.reduce((sum, n) => sum + n, 0) / 1e6).toFixed(2) + ' MB';
+      const rate = ((100 * original) / rows.length).toFixed(2) + '%';
       const doc = await readFile('docs/python.md', 'utf8');
-      const score = correct.toLocaleString('en-US') + ' / 1,820';
+      const score = original.toLocaleString('en-US') + ' / 1,820';
       assert.ok(
         doc
           .split('\n')
           .some((row) => row.includes(size) && row.includes(score) && row.includes(rate)),
       );
       assert.ok(!html.includes('data-mode="joint"') && !readme.includes(rate));
-      continue;
     }
+  }
+
+  const image = bytes.slice(0, 3).reduce((a, b) => a + b);
+  const context = bytes.reduce((a, b) => a + b);
+  assert.equal(image, 879857);
+  assert.equal(context, 1421245);
+  assert.equal(scores.omni.all.n, rows.length);
+  const unchanged = ['omni', 'outside', 'fresh', 'extra', 'tomoe', 'dev', 'test', 'lef', 'kat144'];
+  for (const name of unchanged) assert.equal(scores[name].all.changed_top5, 0, name);
+  // Score the uploaded PNGs, not the separate, pre-normalized input set.
+  const cards = [
+    ['print', image, scores.png.all.new.top1, scores.png.all.n],
+    ['image', image, scores.omni.all.new.top1, scores.omni.all.n],
+    ['given', context, report.slim.given, report.images],
+  ];
+  const intro = readme.split('## 1文字認識の評価')[1].split('### 1文字版の使い方')[0];
+  const format = (n) => n.toLocaleString('en-US');
+  const examples = unchanged.reduce((sum, name) => sum + scores[name].all.n, 0);
+  assert.ok(intro.includes(format(examples)));
+  assert.equal(html.match(/data-mode="/g).length, cards.length);
+  for (const [mode, total, correct, n] of cards) {
+    const size = (total / 1e6).toFixed(2) + ' MB';
+    const rate = ((100 * correct) / n).toFixed(2) + '%';
+    const score = format(correct) + ' / ' + format(n);
     const block = html.split('data-mode="' + mode + '"')[1]?.split('</dd>')[0];
-    assert.ok(block?.includes(size) && block.includes(rate), mode + ' on Pages');
-    const score = correct.toLocaleString('en-US') + ' / 1,820';
-    const intro = readme.split('## 1文字認識の評価')[1].split('### 1文字版の使い方')[0];
+    assert.ok(
+      block?.includes(size) && block.includes(rate) && block.includes(score),
+      mode + ' on Pages',
+    );
     assert.ok(
       intro
         .split('\n')

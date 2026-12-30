@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="日本語OCRをWebアプリに組み込むための実行例。1文字専用SDKは展開後959,367バイト。縦書き・横書きの手書き原稿版はRecheck 9を搭載。帳票にはフル版を使えます。"
+      content="日本語OCRをWebアプリに組み込むための実行例。手書きと印字の1文字専用SDKは展開後935,334バイト。縦書き・横書きの手書き原稿版はRecheck 9を搭載。帳票にはフル版を使えます。"
     />
     <meta
       http-equiv="Content-Security-Policy"
@@ -14,9 +14,9 @@
     />
     <title>開発ガイド · Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
-    <link rel="stylesheet" href="sdk/guide.css?v=8" />
+    <link rel="stylesheet" href="sdk/guide.css?v=9" />
     <link rel="stylesheet" href="web/site.css?v=3" />
-    <script type="module" src="sdk/guide.js?v=110"></script>
+    <script type="module" src="sdk/guide.js?v=111"></script>
   </head>
   <body>
     <a class="skip-link" href="#demo">本文へ移動</a>
@@ -60,15 +60,18 @@
           <p class="eyebrow">JavaScript · TypeScript · WebAssembly</p>
           <h1>日本語OCRを組み込む</h1>
           <p>
-            読み取りたいものを選ぶと、見本の実行結果と組み込み用コードが切り替わります。<br />端末内で推論するため、APIキーや推論サーバーは不要です。
+            読み取りたいものを選ぶと、実行結果とコード例が切り替わります。<br />端末内で認識するため、APIキーや推論サーバーは不要です。
+          </p>
+          <p class="score">
+            1文字版のモデルは<strong>0.88 MB</strong>。正解率は印字かな（NotoのPNG）で<strong>99.83%</strong>、手書きかなで<strong>97.25%</strong>。<a href="#single-sdk">評価条件</a>
           </p>
         </div>
         <div class="get" id="download-sdk">
-          <button class="primary" id="downloadSingle">
+          <a class="primary" id="downloadSingle" href="downloads/kana-single-print.zip" download>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg
-            >1文字専用SDK · ZIP 0.92 MB
-          </button>
+            >1文字専用SDK · ZIP 0.91 MB
+          </a>
           <button id="downloadHand"><svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></svg>手書き原稿版 · ZIP 8.70 MB</button>
           <button id="download"><svg viewBox="0 0 24 24" aria-hidden="true">
@@ -79,7 +82,7 @@
       <noscript
         >動作確認にはJavaScriptが必要です。<a
           href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
-          >GitHubからSDKを入手</a
+          >v1.1.0のSDKを入手</a
         ></noscript
       >
       <section class="card" aria-labelledby="tryTitle">
@@ -119,7 +122,18 @@
           </div>
         </div>
         <div class="row footline">
-          <label id="roughLabel"><input id="rough" type="checkbox" />走り書き補正</label>
+          <div class="reader-options">
+            <label id="scriptLabel">字種
+              <select id="script">
+                <option value="all">自動</option>
+                <option value="kana">かな全体</option>
+                <option value="hiragana">ひらがな</option>
+                <option value="katakana">カタカナ</option>
+              </select>
+            </label>
+            <label id="paperLabel"><input id="paper" type="checkbox" />手書き原稿からの切り出し</label>
+            <label id="roughLabel"><input id="rough" type="checkbox" />走り書き補正</label>
+          </div>
           <p id="hint"></p>
           <p id="state" role="status"></p>
         </div>
@@ -171,15 +185,13 @@
       <section class="packages" aria-labelledby="packagesTitle">
         <h2 id="packagesTitle">SDKの選び方</h2>
         <div class="package-list">
-          <div>
-            <h3>1文字専用 <code>kana-single.zip</code></h3>
-            <p>
-              漢字・かなの画像1枚から最大5候補を返します。文字入力欄や読み方の分からない漢字の検索に。
-            </p>
-            <p>ZIP 約0.92 MB ／ 展開後 959,367 B（18ファイル）</p>
-            <a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/main/sdk/single.md"
-              >1文字専用の仕様 ↗</a
-            >
+          <div id="single-sdk">
+            <h3>1文字専用・印字対応版 <code>kana-single-print.zip</code></h3>
+            <p>手書きと印字の漢字・かなを1文字ずつ認識し、上位5候補を返します。通常設定では端末のフォントで候補の字形を照合します。文脈補正・手書き原稿・A4・帳票ではこの照合を使いません。</p>
+            <p>モデル 879,857 B ／ ZIP 909,186 B<br />展開後 935,334 B</p>
+            <p>印字かなは端末に同じ書体がある条件で、Noto CJK JP（明朝・ゴシックの標準と太字）のPNGを使い、<strong>584枚中583枚</strong>、手書きかなはOmniglotの5分割評価で<strong>1,820枚中1,770枚</strong>を正しく読み取りました。フォントや撮影条件によって結果は変わります。</p>
+            <a href="https://github.com/tsuyoshi-otake/kana-power-context/blob/main/sdk/refined.md">API仕様 ↗</a> ·
+            <a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/print#readme">評価の詳細 ↗</a>
           </div>
           <div id="hand-sdk">
             <h3>手書き原稿版 <code>kana-power-hand.zip</code></h3>
@@ -201,11 +213,9 @@
           </div>
         </div>
         <p>
-          上のボタンはファイルを検証して端末内でZIPを作るため、圧縮後のサイズは環境によって変わります。公開済みZIPとSHA-256は<a
-            href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
-            >GitHub Releases ↗</a
-          >
-          から入手できます。
+          <a href="downloads/kana-single-print.zip" download>1文字専用・印字対応版</a>はこのページから直接ダウンロードできます。
+          <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0">GitHub Releases の v1.1.0 ↗</a>には従来の1文字版（展開後 959,367 B）を収録しています。
+          手書き原稿版とフル版は端末内でZIPを作成するため、圧縮後のサイズは環境によって変わります。
         </p>
       </section>
       <div class="more">
@@ -213,7 +223,7 @@
           <h2>実装のヒント</h2>
           <p>
             HTTPSまたはlocalhostで配信します。推論にはWeb WorkerとWebAssembly
-            SIMDを使います。サーバー側の推論処理やAPIキーは不要です。
+            SIMDを使います。1文字専用・印字対応版はEUC-JPかShift_JISのデコードに対応したブラウザが必要です。
           </p>
           <a href="example.html">フル版の最小サンプル ↗</a>　<a
             href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/sdk#readme"

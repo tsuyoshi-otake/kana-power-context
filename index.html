@@ -6,17 +6,17 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="日本語の1文字を端末内で認識。64ビット整数のオーバーフローで重みを生成する0.89 MBの画像モデル。手書きかな1,820枚で正解率96.59%、前後の正解文字を指定すると99.45%。"
+      content="印字と手書きの日本語を1文字ずつ端末内で認識。画像モデル0.88 MB。端末に同じ書体がある印字かなのPNGで99.83%、手書きかなで97.25%。"
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>手書き文字認識 · Kana Power Context | 日本語6,540文字・0.89 MB</title>
-    <meta property="og:title" content="Kana Power Context · 0.89 MBの日本語手書き文字認識" />
+    <title>日本語の1文字認識 · Kana Power Context | 手書き・印字 0.88 MB</title>
+    <meta property="og:title" content="Kana Power Context · 0.88 MBの日本語1文字認識" />
     <meta
       property="og:description"
-      content="指で書くか写真を貼り付けて、日本語6,540文字を端末内で認識。手書きかな1,820枚で画像のみ96.59%。"
+      content="手書きや印字を端末内で認識。印字かなのPNGで583 / 584枚（端末に同じ書体あり）、手書きかなで1,770 / 1,820枚正解。"
     />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://tsuyoshi-otake.github.io/kana-power-context/" />
@@ -30,8 +30,9 @@
     <link rel="stylesheet" href="web/style.css?v=9" />
     <link rel="stylesheet" href="web/sentence.css?v=1" />
     <link rel="stylesheet" href="web/site.css?v=3" />
+    <link rel="stylesheet" href="web/print.css?v=1" />
     <script src="web/legacy.js"></script>
-    <script type="module" src="web/app.js?v=11"></script>
+    <script type="module" src="web/app.js?v=12"></script>
   </head>
   <body>
     <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -114,13 +115,13 @@
     <main class="wrap index-page" id="demo">
       <section class="page-lead" aria-labelledby="title">
         <div>
-          <h1 id="title">1文字ずつ、手書きで入力</h1>
-          <p>漢字・かななど6,540文字に対応。手紙やノートの写真は<a class="vertical-link" href="hand.html">手書き原稿</a>で読めます。</p>
+          <h1 id="title">手書きと印字の1文字認識</h1>
+          <p>漢字・かななど6,540文字に対応。指で書くか、画像から1文字を切り抜けます。</p>
         </div>
         <a class="figures" href="#performance" aria-label="1文字認識のサイズと正解率の評価条件">
-          <span>画像モデル<strong>0.89 <small>MB</small></strong></span>
-          <span>かな・画像のみ<strong>96.59<small>%</small></strong></span>
-          <span>前後の正解あり<strong>99.45<small>%</small></strong></span>
+          <span>画像モデル<strong>0.88 <small>MB</small></strong></span>
+          <span>印字かな・同一書体<strong>99.83<small>%</small></strong></span>
+          <span>手書きかな<strong>97.25<small>%</small></strong></span>
         </a>
       </section>
       <noscript>このデモにはJavaScriptとWebAssemblyが必要です。</noscript>
@@ -170,6 +171,7 @@
                   <svg><use href="#image" /></svg>写真・画像
                 </button>
                 <button id="inkMode" aria-pressed="false">実筆見本</button>
+                <button id="printMode" aria-pressed="false">印字見本</button>
               </div>
               <div class="tools" id="inputTools">
                 <button title="1画戻す" aria-label="1画戻す" id="undo">
@@ -180,12 +182,29 @@
                 </button>
               </div>
             </div>
-            <div class="roughOptions">
+            <div class="roughOptions" id="penOptions">
               <label><input id="roughMode" type="checkbox" />走り書き補正</label>
-              <span>傾きやゆがみを補います</span>
+              <span id="roughTip">傾きやゆがみを補います</span>
+              <label id="paperLabel" hidden><input id="paperMode" type="checkbox" />手書き原稿の切り出し</label>
               <button id="roughExample">「ね」で試す</button>
             </div>
+            <div id="printSettings" hidden>
+              <label>書体
+                <select id="printFace">
+                  <option value="0">ゴシック体</option>
+                  <option value="1">明朝体</option>
+                </select>
+              </label>
+              <label><input type="checkbox" id="printBold" checked />太字</label>
+              <label>試す文字<input id="printText" value="ニ" autocomplete="off" spellcheck="false" /></label>
+            </div>
             <div class="surface" id="surface">
+              <div id="printBoard" hidden>
+                <span class="badge">入力画像</span>
+                <canvas id="printCanvas" width="144" height="144" role="img"></canvas>
+                <span class="center" id="printEmpty" hidden>「試す文字」に1文字を入力してください</span>
+                <span id="printNote" aria-live="polite"></span>
+              </div>
               <div id="drawing">
                 <div class="grid" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
                 <span id="sampleBadge" class="badge">見本</span>
@@ -254,6 +273,9 @@
                 <div id="samples"></div>
               </div>
             </div>
+            <div id="printTools" class="lower" hidden>
+              <div id="printLetters" role="group" aria-label="印字見本を選ぶ"></div>
+            </div>
             <div id="inkTools" hidden>
               <div id="inkStrip" role="group" aria-label="崩れた手書きの見本"></div>
               <div class="inkCredits">
@@ -270,7 +292,7 @@
               <button id="resetCrop">全体に戻す</button>
               <button id="replace">画像変更</button>
             </div>
-            <p id="photoTip" hidden>白い紙に濃い文字で書いた写真がおすすめです。</p>
+            <p id="photoTip" hidden>白地に濃い文字の画像がおすすめです。印字は自動で照合します。</p>
           </section>
           <section class="panel output" aria-label="認識結果">
             <div class="heading">
@@ -378,20 +400,22 @@
             >評価条件を見る <svg aria-hidden="true"><use href="#ext" /></svg
           ></a>
         </div>
-        <p>手書きのひらがな・カタカナ91字種、計1,820枚で第1候補の正解率を測定しました。</p>
+        <p>通常設定の第1候補で採点しました。今回の印字補正は1文字用です。文脈補正・手書き全文OCR・A4・帳票の判定は従来と同じです。</p>
         <dl class="benchmarks">
+          <div data-mode="print">
+            <dt>印字かなのPNG <small>同じ書体あり</small></dt>
+            <dd><span>0.88 MB</span><strong>99.83%</strong><small>583 / 584枚</small></dd>
+          </div>
           <div data-mode="image">
-            <dt>画像のみ <small>初期設定</small></dt>
-            <dd><span>0.89 MB</span><strong>96.59%</strong><small>1,758 / 1,820枚</small></dd>
+            <dt>手書きかな <small>画像のみ</small></dt>
+            <dd><span>0.88 MB</span><strong>97.25%</strong><small>1,770 / 1,820枚</small></dd>
           </div>
           <div data-mode="given">
-            <dt>前後の正解文字を指定</dt>
-            <dd><span>1.43 MB</span><strong>99.45%</strong><small>1,810 / 1,820枚</small></dd>
+            <dt>手書きかな <small>正しい前後の文字あり</small></dt>
+            <dd><span>1.42 MB</span><strong>99.45%</strong><small>1,810 / 1,820枚</small></dd>
           </div>
         </dl>
-        <p>
-          Omniglotの単文字画像を5分割して評価しました。99.45%は例文から正しい前後の文字を与えた場合の値です。漢字や原稿全体の精度は含みません。
-        </p>
+        <p>印字はNoto CJK JPの明朝体とゴシック体を標準・太字で描いたPNGです。端末にない別の2書体では改善がなく、紙の撮影画像は未評価です。手書きはOmniglotの91字種を5分割して評価しました。</p>
       </section>
 
       <details id="mechanism">
@@ -414,7 +438,7 @@
             </div>
             <p id="seedInfo"></p>
             <p>
-              認識時は6,540文字と棄却用の1候補を採点します。文脈を指定すると、画像の上位64候補を言語モデルで再評価します。
+              認識時は6,540文字と棄却用の1候補を採点します。通常設定では候補を端末の書体で描き、入力とよく一致したときだけ順位を変えます。文脈を指定すると、画像の上位64候補を言語モデルで再評価します。
             </p>
             <a
               href="https://github.com/tsuyoshi-otake/kana-power-context#整数オーバーフローで重みを作る"
@@ -436,11 +460,12 @@
       <section class="sdk-banner">
         <div>
           <h2>Webアプリに組み込む</h2>
-          <p>1文字専用SDKはWasm、型定義、サンプルを含めて展開後959,367バイトです。</p>
+          <p>1文字専用SDKはWasm、型定義、サンプルを含めて展開後935,334バイトです。</p>
         </div>
-        <a href="developer.html"
-          ><svg aria-hidden="true"><use href="#code" /></svg>開発ガイドとSDK <span>→</span></a
-        >
+        <div class="single-downloads">
+          <a href="developer.html">開発ガイド <span>→</span></a>
+          <a href="downloads/kana-single-print.zip" download>1文字SDKを保存 <span>↓</span></a>
+        </div>
       </section>
     </main>
     <footer class="site-end">

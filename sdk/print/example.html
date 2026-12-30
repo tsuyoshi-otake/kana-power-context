@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>1文字認識（評価版） · Kana Power Context</title>
+    <style>
+      body { max-width:32rem; margin:10vh auto; padding:0 1rem; font:1rem/1.7 system-ui; color:#173633 }
+      h1 { font-size:1.6rem }
+      input { max-width:100% }
+      #source { display:block; margin-bottom:1rem }
+      label { display:inline-flex; align-items:center; padding:.45rem .6rem .45rem 0; cursor:pointer }
+      output { display:block; font-size:1.4rem; margin:1.25rem 0; color:#126858 }
+    </style>
+  </head>
+  <body>
+    <h1>日本語の1文字を読み取る</h1>
+    <p>手書き・印字の1文字を余白付きで選んでください。通常設定では端末内のフォントと照合し、上位5候補を表示します。画像は端末内で処理します。</p>
+    <input id="source" type="file" accept="image/*" aria-label="1文字の画像" />
+    <label>字種
+      <select id="script">
+        <option value="all">自動（漢字・かな）</option>
+        <option value="kana">かな全体</option>
+        <option value="hiragana">ひらがな</option>
+        <option value="katakana">カタカナ</option>
+      </select>
+    </label>
+    <label><input type="checkbox" id="invert" />黒地に白文字</label>
+    <label><input type="checkbox" id="rough" />走り書き補正</label>
+    <label><input type="checkbox" id="paper" />手書き原稿からの切り出し</label>
+    <output id="result" for="source script invert rough paper"></output>
+    <script type="module">
+      import { recognize } from './kana.js';
+      const source = document.querySelector('#source');
+      const result = document.querySelector('#result');
+      const paper = document.querySelector('#paper');
+      const rough = document.querySelector('#rough');
+      const invert = document.querySelector('#invert');
+      const script = document.querySelector('#script');
+      paper.onchange = script.onchange = source.onchange = invert.onchange = rough.onchange = async (e) => {
+        if (e.target === paper && paper.checked) rough.checked = false;
+        if (e.target === rough && rough.checked) paper.checked = false;
+        if (!source.files.length) return;
+        paper.disabled = source.disabled = script.disabled = invert.disabled = rough.disabled = true;
+        result.value = '読み取り中…';
+        try {
+          const { candidates } = await recognize(source.files[0], {
+            invert: invert.checked,
+            script: script.value,
+            rough: rough.checked,
+            paper: paper.checked,
+          });
+          result.value = candidates.join('　');
+        } catch (error) {
+          result.value = error.message;
+        } finally {
+          paper.disabled = source.disabled = script.disabled = invert.disabled = rough.disabled = false;
+        }
+      };
+    </script>
+  </body>
+</html>
