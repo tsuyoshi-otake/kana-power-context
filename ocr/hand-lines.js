@@ -208,9 +208,7 @@ function extract(page, row, vertical, limit, edge) {
   const pieces = row.glyphs.filter((c) => {
     const u = along(c, vertical),
       distance = Math.max(begin - u, u - end);
-    return (
-      distance < 0.66 * S || (distance < 1.18 * S && c.area >= (u > end ? 0.01 : 0.016) * S * S)
-    );
+    return distance < 0.66 * S || (distance < 1.18 * S && c.area >= (u > end ? 0.01 : 0.016) * S * S);
   });
   if (edge && binding(row, S, vertical, pieces)) return null;
   // A compact separated mark ahead of an item can warp the first
@@ -299,7 +297,7 @@ export function handLines(rgba, w, h) {
   return groupHandLines(handInk(rgba, w, h));
 }
 
-export function groupHandLines(page) {
+export function groupHandLines(page, force) {
   const { w, h, scale: S } = page;
   const all = page.items.filter(
     (c) =>
@@ -320,7 +318,7 @@ export function groupHandLines(page) {
   if (!main.length) return { vertical: false, lines: [] };
   const a = project(page, main, false),
     b = project(page, main, true);
-  const { vertical, rows, slope } = b.score > a.score ? b : a;
+  const { vertical, rows, slope } = (force ?? b.score > a.score) ? b : a;
   // Diffuse noise can have thousands of apparently valid components but
   // little preference for either reading direction.
   if (main.length > 500 && Math.max(a.score, b.score) < 1.1 * Math.min(a.score, b.score))
@@ -389,8 +387,7 @@ export function groupHandLines(page) {
   const lines = [];
   let limit = 4 * w * h;
   for (const row of selected) {
-    const edge =
-      selected.length >= 3 && (row === selected[0] || row === selected[selected.length - 1]);
+    const edge = selected.length >= 3 && (row === selected[0] || row === selected[selected.length - 1]);
     const line = extract(page, row, vertical, limit, edge);
     if (line) {
       lines.push(line);

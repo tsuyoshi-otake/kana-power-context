@@ -1,0 +1,67 @@
+[
+  {
+    "fold": 0,
+    "train_pages": 852,
+    "test_pages": 213,
+    "train_writers": 42,
+    "test_writers": 9,
+    "sha": "552cc16ca7bf3f468b80ebdd9de6ab964a6f3c93f90f9ddf02915ba6b5a8e0b6",
+    "samples": 70317,
+    "han": 31277,
+    "classes": 1000,
+    "han_classes": 798,
+    "bytes": 108024
+  },
+  {
+    "fold": 1,
+    "train_pages": 853,
+    "test_pages": 212,
+    "train_writers": 41,
+    "test_writers": 10,
+    "sha": "d34b101d69499b708a89e4fa43b36cb30836264fc875d696f6043bdd18aed5e1",
+    "samples": 70475,
+    "han": 31042,
+    "classes": 1000,
+    "han_classes": 795,
+    "bytes": 108024
+  },
+  {
+    "fold": 2,
+    "train_pages": 854,
+    "test_pages": 211,
+    "train_writers": 39,
+    "test_writers": 12,
+    "sha": "324934538ceaea0e434194f8950a7c503ffc547de89558af2db09968fe5ec1c1",
+    "samples": 71805,
+    "han": 31581,
+    "classes": 1000,
+    "han_classes": 800,
+    "bytes": 108024
+  },
+  {
+    "fold": 3,
+    "train_pages": 850,
+    "test_pages": 215,
+    "train_writers": 41,
+    "test_writers": 10,
+    "sha": "1ef8125a05c488f7ec6a33c6c7a4eca3b39733537327d5b26369c43358993d13",
+    "samples": 71911,
+    "han": 31701,
+    "classes": 1000,
+    "han_classes": 798,
+    "bytes": 108024
+  },
+  {
+    "fold": 4,
+    "train_pages": 851,
+    "test_pages": 214,
+    "train_writers": 41,
+    "test_writers": 10,
+    "sha": "be6938ab3227ef83e2d2463e5421481b74830c7d10163f64b6bd8628fae9983a",
+    "samples": 70364,
+    "han": 31195,
+    "classes": 1000,
+    "han_classes": 793,
+    "bytes": 108024
+  }
+]

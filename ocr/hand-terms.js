@@ -92,7 +92,7 @@ export function openTerms(bytes, labels) {
   const tree = () => ({ next: new Map() });
   const root = tree();
   let prev = '';
-  for (; at < bytes.length;) {
+  for (; at < bytes.length; ) {
     const head = bytes[at++],
       size = head & 15;
     if (head >> 4 > prev.length || size < 3 || at + size > bytes.length)
@@ -251,7 +251,7 @@ export function openTerms(bytes, labels) {
       }
     }
     const out = cells.slice();
-    for (let i = out.length; i > 0;) {
+    for (let i = out.length; i > 0; ) {
       const { from, word, skip } = best[i];
       if (word)
         for (let j = from, u = 0; j < i; j++)
@@ -261,6 +261,13 @@ export function openTerms(bytes, labels) {
     return out.filter(Boolean);
   }
   const decode = (cells, vertical) => (cells.length < 2 ? cells : loan(han(cells), vertical));
+  decode.loans = function (add) {
+    function visit(node) {
+      if (node.word) add(node.word, 2 + node.bonus);
+      for (const child of node.next.values()) visit(child);
+    }
+    visit(root);
+  };
   decode.pair = (a, b) => pair(ids.get(a), ids.get(b));
   return decode;
 }

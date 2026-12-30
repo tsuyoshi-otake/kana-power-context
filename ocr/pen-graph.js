@@ -3,14 +3,20 @@
 // covers the whole line, so a radical cannot be consumed by two neighbours.
 import { handLattice } from './hand-cells.js';
 
+import { unionCuts } from './hand-links.js';
+
 export function alternatives(line, reader) {
-  const list = handLattice(line).filter((e) => e.box);
+  const old = handLattice(line).filter(e => e.box);
+  const list = unionCuts(old, handLattice(line, true).filter(e => e.box));
   const optics = reader(
     line,
     list.map((e) => e.box),
     false,
   );
-  return list.map((e, i) => ({ ...e, vision: optics[i] }));
+  // Use the existing shortlist for original alternative cuts. Keep the
+  // extended list for newly proposed boxes, which have no cached context.
+  return list.map((e,i) => ({ ...e, vision: i < old.length
+    ? {...optics[i], scores: optics[i].scores.slice(0,10)} : optics[i] }));
 }
 
 export const head = (b) => b?.choices?.[0] ?? '';

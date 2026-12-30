@@ -1,7 +1,8 @@
 import { decode } from '../web/models.js?v=4';
 import { encoded } from './hand-position-data.js';
+import { positionHead } from './hand-review-data.js';
 let layers;
-function unpack() {
+export function unpack() {
   if (layers) return layers;
   const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
   let offset = 0;
@@ -25,12 +26,28 @@ function unpack() {
     return { ...layer, n, m, k, d };
   });
   if (offset !== bytes.length) throw Error('Invalid position model');
+  const patch = Uint8Array.from(atob(positionHead), (c) => c.charCodeAt(0));
+  if (patch.length !== 64) throw Error('Position head length');
+  const q = bytes.slice(-64 - 18 * 40 - 18 * 4, -64 - 18 * 4);
+  const g = new Float32Array(bytes.slice(-64 - 18 * 4, -64).buffer);
+  review = decode(
+    {
+      q,
+      g,
+      s: new Float32Array(patch.slice(0, 32).buffer),
+      b: new Float32Array(patch.slice(32).buffer),
+    },
+    '',
+  );
   return layers;
 }
+let review;
 // Each kernel concatenates temporal taps before applying the power-decoded linear layer.
-export function predictPositions(x) {
+export function predictPositions(x, second = false, tuned) {
   const size = x.length / 26;
-  for (const { n, m, k, d, w, bias, cols } of unpack()) {
+  for (const layer of tuned ?? unpack()) {
+    const { n, m, k, d, cols } = layer;
+    const { w, bias } = second && m === 8 ? review : layer;
     const next = new Float32Array(size * m);
     const patch = new Float32Array(cols);
     for (let t = 0; t < size; t++) {
@@ -55,7 +72,7 @@ export function predictPositions(x) {
 
 // Rectify the cross-line height without tying the prediction to any
 // candidate boxes. The last two channels measure occupied columns and axis.
-function pixels({ ink, w, h, vertical }, middle, step, n) {
+export function pixels({ ink, w, h, vertical }, middle, step, n) {
   const out = new Float32Array(n * 26);
   const wide = vertical ? h : w,
     high = vertical ? w : h;
@@ -82,13 +99,13 @@ function pixels({ ink, w, h, vertical }, middle, step, n) {
   return out;
 }
 
-export function positionMap(line, p) {
+export function positionMap(line, p, second = false, tuned) {
   const wide = line.vertical ? line.h : line.w;
   const step = Math.max(0.75, p.side / 16);
   const n = Math.ceil(wide / step);
   if (n < 5 || n > 2048) return null;
   // Bound per-line work on extreme crops. Geometric segmentation still runs.
-  const out = predictPositions(pixels(line, p.middle, step, n));
+  const out = predictPositions(pixels(line, p.middle, step, n), second, tuned);
   for (let i = 0; i < out.length; i++) out[i] = 1 / (1 + Math.exp(-out[i]));
   const at = (x, c) => {
     const u = Math.max(0, Math.min(n - 1, x / step - 0.5)),

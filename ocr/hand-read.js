@@ -172,5 +172,5 @@ export async function createHandReader(read) {
       choices: boxes[i].mark ? [cell.plain] : choices[i],
     }));
   }
-  return Object.assign(reader, { terms, pair: terms.pair, language });
+  return Object.assign(reader, { terms, pair: terms.pair, language, kanji: vision.kanji });
 }

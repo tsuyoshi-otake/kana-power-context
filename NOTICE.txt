@@ -1,4 +1,4 @@
-Japanese power-weight kana experiments, 2026-12-29
+Kana Power Context, 2026-12-30
 
 Kana Power Context provides its own code and trained weights under the
 Apache License, Version 2.0 (see LICENSE.txt). This includes the project's
@@ -53,7 +53,8 @@ See data/TATOEBA-AUTHORS.txt for contributor credits and the per-example
 CSV files for sentence IDs. Modifications include deduplication, conversion to
 character codes and short test windows, modeling character co-occurrences
 and fitting language predictors. The original sentence dump is not bundled.
-Only the handwriting page SDK uses a Mozc-derived dictionary. See its
+Recheck 9 uses Google Mozc dictionary_oss surface forms and quantized
+costs (lexicon.bin, packed as lexicon.bin.gz for distribution). See its
 README (sdk/hand/README.md in source), data/MOZC-LICENSE.txt and
 data/MOZC-DICTIONARY-NOTICE.txt.
 The modular codebook idea is based on the MNIST example by Miles Cranmer.

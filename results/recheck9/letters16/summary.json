@@ -1,0 +1,813 @@
+{
+  "sources": {
+    "bitt": "https://note.com/dij_bitten/n/n99bf6a7782a3",
+    "mono": "https://note.com/mono_or/n/nd7317ab331bd",
+    "persol": "https://staff.persol-xtech.co.jp/i-engineer/product/aiocr",
+    "rei": "https://note.com/keiseirei_mint/n/n9f203ed8c21a",
+    "tegaki": "https://www.tegaki-ya.com/sample/"
+  },
+  "assets": {
+    "tegaki14": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_01-739x1024.png",
+      "4b38b8417066696675dc146fdd8243e4594484e87442bf071195e077a0609638"
+    ],
+    "tegaki18": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_03.png",
+      "e675e8ed7054a9b929abf44a99e0fae9b558e67f36edcd5eee48f36fc75e7945"
+    ],
+    "tegaki20": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_04-717x1024.png",
+      "3ed66eac6381fcb48616623fadb510a45bfb1591f50f2d54d8869d197f2c7d06"
+    ],
+    "tegaki22": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_05-803x1024.png",
+      "e515e4c96da7888ec7f3e093f16d03d3808c0b126e92647a996d454fe0f6e09f"
+    ],
+    "tegaki24": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_06.jpg",
+      "92d5ac09c7848cfee37fd1b3fe7fc337ccd60bb943f42e5715f023f56d6ab96f"
+    ],
+    "tegaki26": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_07.png",
+      "83c3027633473a3001de16a027b62fb691c84ede1f7615cf09453bee6dbdf4cc"
+    ],
+    "tegaki28": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_08-813x1024.png",
+      "ab06e5d36b8575d26c7067ccb4c44992a4d47d23010a94ed9693adc21403eb8f"
+    ],
+    "tegaki30": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_09.png",
+      "5af84fed7b09381e40933f386fc7a332c3c92cdb5a15c892719b9d8860636d06"
+    ],
+    "tegaki38": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_13.png",
+      "44a53cd92a5cf04f648fc54afcdddd03aded355153a66547c2364cae5ad06131"
+    ],
+    "tegaki56": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_22.jpg",
+      "d3581dda1740a769a3fc673f4f5094cf524afbb60a82d8426cb4a9697e489e7f"
+    ],
+    "tegaki58": [
+      "https://daihitsu.jp/wp-content/uploads/2026/11/pen_23.jpg",
+      "506b93db897602b98a9ba5765523d66ce8becf41e9fa9cdaac6207181dcaa5af"
+    ],
+    "persol4": [
+      "https://staff.persol-xtech.co.jp/i-engineer/wp-content/uploads/2021/04/aiocr_0201_600.jpg",
+      "deead0ad0a85dbd509e6d244ea7c638192d4b711dc7f913566c19d5fe76b17bf"
+    ],
+    "persol8": [
+      "https://staff.persol-xtech.co.jp/i-engineer/wp-content/uploads/2021/04/aiocr_0205_600.jpg",
+      "c2245bc12b1677ebb9f977f6e7db183c21e5370cf4e36f77797bb3c1b1d79d46"
+    ],
+    "bitt3": [
+      "https://assets.st-note.com/img/1705683226232-LAU9TJbDEM.jpg?width=1200",
+      "c59af6467636dbf628ddf3418dbcd32e8fdc33ea71ea0be444e1822f1dfeab74"
+    ],
+    "mono3": [
+      "https://assets.st-note.com/img/1738565075-tADG9cdMYb4Na5OrqHefvns3.jpg?width=1200",
+      "012ca73d3dc3f1b125838e6278ad46219ebe93e2d78c71141f397affc0d91218"
+    ],
+    "rei3": [
+      "https://assets.st-note.com/img/1705129365671-yehHxzsv0x.jpg?width=1200",
+      "afcbc61d3b9ad275e0c4ad274cf133b20f0199b005b913644b477219b028c02e"
+    ]
+  },
+  "input_manifest_sha256": "7f95fb9ce32d1a94ffa19725e28efc22458f399b8a9e831185ed9b09a5b6d6cc",
+  "label_sha256": [
+    "bfdd3674c90fc8afbdb26cf9c4e853e7acc6546e1b9ab6ed90c7061be054a49a",
+    "a9a2dba99052c1f79a2791a5e8cff8a4a13da68a1d253b2ad66aaa1f3bf31243",
+    "56228d2bef55e8d7b58047851dca36491ee08faf9e9cf0ce1cc30ba88412c35e",
+    "2f2e068ad3e7a0c8cb6588931e14828cfac3605a8aa8179bd0ccf3367c221c74",
+    "2f182379cdbde1ab0ae67e4bb4e95924f668487c6be7d6386941921e65feebaa",
+    "5084c50fa49616a06325ce9bb7456f5859c7ce165b06d1d4efd017e3baccb74b",
+    "53412608699920059542284df2422c3b9dc9371ab1fe77e81516cb64752fc848",
+    "d2c76b7cbde0b1179451f0905e45bf8e57c4341cdd0ffba528fb03609b4967ea",
+    "47d38e7d45284c898d4c67d1d9b7e1faea1917b893505c1f3c5b4fd7ceb703fc",
+    "e54a00e1776b6ac07c3d6d6b8983678d00a7bb96e1b354a4f312a5826639e807",
+    "e1e0b444e3fe89acc207f90925f1a217822df1d7b85cc42d91d58e3d6a155454",
+    "a53bef3c66c4923528933ab3833d6f6a85bd900ebc3c00007f80dd5b3b68d43b",
+    "a53bef3c66c4923528933ab3833d6f6a85bd900ebc3c00007f80dd5b3b68d43b",
+    "ca12aaed2ad71e1ec6273f9fb2f144ec6f202d210fb156ae3ae184558aa2ccda",
+    "3820e51ea52702f7d6d38986734a9542d2b68da51b08b4c4bcf3d46d8362f1e9",
+    "29cc223ee03e5f5a3f4a4a9051d850a4efb277daf7b48b4502f609301ab7f3d0"
+  ],
+  "annotation": "Independent AI transcription fixed before OCR. NFKC, whitespace including line breaks removed. Not authoritative ground truth.",
+  "warning": "Convenience sample of professional penmanship letters, cards and OCR challenge texts. The pair has similar wording. No writer-disjoint guarantee.",
+  "distinct_transcriptions": 15,
+  "yomi_version": "0.16.2",
+  "yomi_models": {
+    "yomitoku-text-detector-dbnet-v2_1": [
+      "3ac8375d1fd124e8074b013a32f2085d1199654c",
+      "fa090966e7f7c1783a10d8543d150405487906ef3aabcb07db7bc57b39a1e7c5"
+    ],
+    "yomitoku-text-recognizer-parseq-middle-dynw-v5": [
+      "cfe941a992ba3eedbdd3d54ef22ef34d39a88fa7",
+      "f3358d54b55731d732609b9806e1577f02e82be519b357c4ddbc6d7e6e280c1a"
+    ]
+  },
+  "metrics": {
+    "yomi": {
+      "pages": 16,
+      "score": 0.9692874808398039,
+      "cer": 0.017708709794000722,
+      "length": 2767,
+      "edits": 49,
+      "replace": 26,
+      "insert": 9,
+      "delete": 14,
+      "exact": 4,
+      "blank": 0,
+      "line_count_match": 14
+    },
+    "recheck": {
+      "pages": 16,
+      "score": 0.8422406139662012,
+      "cer": 0.10444524756053487,
+      "length": 2767,
+      "edits": 289,
+      "replace": 197,
+      "insert": 9,
+      "delete": 83,
+      "exact": 0,
+      "blank": 0,
+      "line_count_match": 15
+    },
+    "power": {
+      "pages": 16,
+      "score": 0.82888923818274,
+      "cer": 0.11203469461510661,
+      "length": 2767,
+      "edits": 310,
+      "replace": 196,
+      "insert": 11,
+      "delete": 103,
+      "exact": 0,
+      "blank": 0,
+      "line_count_match": 15
+    },
+    "encoder": {
+      "pages": 16,
+      "score": 0.8304476790812116,
+      "cer": 0.11058908565233104,
+      "length": 2767,
+      "edits": 306,
+      "replace": 202,
+      "insert": 11,
+      "delete": 93,
+      "exact": 0,
+      "blank": 0,
+      "line_count_match": 15
+    },
+    "multiscale": {
+      "pages": 16,
+      "score": 0.8276605933159686,
+      "cer": 0.11348030357788218,
+      "length": 2767,
+      "edits": 314,
+      "replace": 204,
+      "insert": 14,
+      "delete": 96,
+      "exact": 0,
+      "blank": 0,
+      "line_count_match": 15
+    }
+  },
+  "paired": {
+    "recheck_vs_yomi": {
+      "fewer_edits": -240,
+      "wins": 0,
+      "ties": 0,
+      "losses": 16,
+      "score_difference_pp": -12.704686687360264
+    },
+    "power_vs_yomi": {
+      "fewer_edits": -261,
+      "wins": 0,
+      "ties": 0,
+      "losses": 16,
+      "score_difference_pp": -14.039824265706391
+    },
+    "encoder_vs_yomi": {
+      "fewer_edits": -257,
+      "wins": 0,
+      "ties": 0,
+      "losses": 16,
+      "score_difference_pp": -13.883980175859229
+    },
+    "multiscale_vs_yomi": {
+      "fewer_edits": -265,
+      "wins": 0,
+      "ties": 0,
+      "losses": 16,
+      "score_difference_pp": -14.162688752383529
+    },
+    "power_vs_recheck": {
+      "fewer_edits": -21,
+      "wins": 4,
+      "ties": 3,
+      "losses": 9,
+      "score_difference_pp": -1.335137578346126
+    },
+    "encoder_vs_recheck": {
+      "fewer_edits": -17,
+      "wins": 6,
+      "ties": 3,
+      "losses": 7,
+      "score_difference_pp": -1.1792934884989628
+    },
+    "multiscale_vs_recheck": {
+      "fewer_edits": -25,
+      "wins": 1,
+      "ties": 5,
+      "losses": 10,
+      "score_difference_pp": -1.4580020650232637
+    },
+    "encoder_vs_power": {
+      "fewer_edits": 4,
+      "wins": 6,
+      "ties": 4,
+      "losses": 6,
+      "score_difference_pp": 0.15584408984716316
+    },
+    "multiscale_vs_power": {
+      "fewer_edits": -4,
+      "wins": 4,
+      "ties": 5,
+      "losses": 7,
+      "score_difference_pp": -0.12286448667713779
+    },
+    "multiscale_vs_encoder": {
+      "fewer_edits": -8,
+      "wins": 2,
+      "ties": 6,
+      "losses": 8,
+      "score_difference_pp": -0.2787085765243009
+    }
+  },
+  "subsets": {
+    "letter": {
+      "metrics": {
+        "yomi": {
+          "pages": 9,
+          "score": 0.9867981683863919,
+          "cer": 0.010969723562966213,
+          "length": 2279,
+          "edits": 25,
+          "replace": 10,
+          "insert": 7,
+          "delete": 8,
+          "exact": 2,
+          "blank": 0,
+          "line_count_match": 8
+        },
+        "recheck": {
+          "pages": 9,
+          "score": 0.9078520842861243,
+          "cer": 0.07634927599824484,
+          "length": 2279,
+          "edits": 174,
+          "replace": 120,
+          "insert": 6,
+          "delete": 48,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 8
+        },
+        "power": {
+          "pages": 9,
+          "score": 0.9072268130422734,
+          "cer": 0.0785432207108381,
+          "length": 2279,
+          "edits": 179,
+          "replace": 115,
+          "insert": 8,
+          "delete": 56,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 8
+        },
+        "encoder": {
+          "pages": 9,
+          "score": 0.9090665356725638,
+          "cer": 0.0767880649407635,
+          "length": 2279,
+          "edits": 175,
+          "replace": 119,
+          "insert": 6,
+          "delete": 50,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 8
+        },
+        "multiscale": {
+          "pages": 9,
+          "score": 0.9048970687616489,
+          "cer": 0.08029837648091268,
+          "length": 2279,
+          "edits": 183,
+          "replace": 123,
+          "insert": 7,
+          "delete": 53,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 8
+        }
+      },
+      "paired": {
+        "recheck_vs_yomi": {
+          "fewer_edits": -149,
+          "wins": 0,
+          "ties": 0,
+          "losses": 9,
+          "score_difference_pp": -7.894608410026781
+        },
+        "power_vs_yomi": {
+          "fewer_edits": -154,
+          "wins": 0,
+          "ties": 0,
+          "losses": 9,
+          "score_difference_pp": -7.957135534411872
+        },
+        "encoder_vs_yomi": {
+          "fewer_edits": -150,
+          "wins": 0,
+          "ties": 0,
+          "losses": 9,
+          "score_difference_pp": -7.773163271382836
+        },
+        "multiscale_vs_yomi": {
+          "fewer_edits": -158,
+          "wins": 0,
+          "ties": 0,
+          "losses": 9,
+          "score_difference_pp": -8.19010996247431
+        },
+        "power_vs_recheck": {
+          "fewer_edits": -5,
+          "wins": 4,
+          "ties": 0,
+          "losses": 5,
+          "score_difference_pp": -0.06252712438508976
+        },
+        "encoder_vs_recheck": {
+          "fewer_edits": -1,
+          "wins": 5,
+          "ties": 2,
+          "losses": 2,
+          "score_difference_pp": 0.12144513864394721
+        },
+        "multiscale_vs_recheck": {
+          "fewer_edits": -9,
+          "wins": 1,
+          "ties": 3,
+          "losses": 5,
+          "score_difference_pp": -0.29550155244752774
+        },
+        "encoder_vs_power": {
+          "fewer_edits": 4,
+          "wins": 3,
+          "ties": 3,
+          "losses": 3,
+          "score_difference_pp": 0.18397226302903696
+        },
+        "multiscale_vs_power": {
+          "fewer_edits": -4,
+          "wins": 2,
+          "ties": 3,
+          "losses": 4,
+          "score_difference_pp": -0.23297442806243795
+        },
+        "multiscale_vs_encoder": {
+          "fewer_edits": -8,
+          "wins": 0,
+          "ties": 2,
+          "losses": 7,
+          "score_difference_pp": -0.4169466910914749
+        }
+      }
+    },
+    "card": {
+      "metrics": {
+        "yomi": {
+          "pages": 2,
+          "score": 0.9775378505832713,
+          "cer": 0.023076923076923078,
+          "length": 130,
+          "edits": 3,
+          "replace": 1,
+          "insert": 0,
+          "delete": 2,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "recheck": {
+          "pages": 2,
+          "score": 0.8848349466368826,
+          "cer": 0.12307692307692308,
+          "length": 130,
+          "edits": 16,
+          "replace": 12,
+          "insert": 0,
+          "delete": 4,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "power": {
+          "pages": 2,
+          "score": 0.8687019111442045,
+          "cer": 0.13846153846153847,
+          "length": 130,
+          "edits": 18,
+          "replace": 12,
+          "insert": 0,
+          "delete": 6,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "encoder": {
+          "pages": 2,
+          "score": 0.8750310250682551,
+          "cer": 0.13076923076923078,
+          "length": 130,
+          "edits": 17,
+          "replace": 12,
+          "insert": 0,
+          "delete": 5,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "multiscale": {
+          "pages": 2,
+          "score": 0.8750310250682551,
+          "cer": 0.13076923076923078,
+          "length": 130,
+          "edits": 17,
+          "replace": 12,
+          "insert": 0,
+          "delete": 5,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        }
+      },
+      "paired": {
+        "recheck_vs_yomi": {
+          "fewer_edits": -13,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -9.270290394638863
+        },
+        "power_vs_yomi": {
+          "fewer_edits": -15,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -10.883593943906671
+        },
+        "encoder_vs_yomi": {
+          "fewer_edits": -14,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -10.250682551501612
+        },
+        "multiscale_vs_yomi": {
+          "fewer_edits": -14,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -10.250682551501612
+        },
+        "power_vs_recheck": {
+          "fewer_edits": -2,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -1.6133035492678083
+        },
+        "encoder_vs_recheck": {
+          "fewer_edits": -1,
+          "wins": 0,
+          "ties": 1,
+          "losses": 1,
+          "score_difference_pp": -0.9803921568627472
+        },
+        "multiscale_vs_recheck": {
+          "fewer_edits": -1,
+          "wins": 0,
+          "ties": 1,
+          "losses": 1,
+          "score_difference_pp": -0.9803921568627472
+        },
+        "encoder_vs_power": {
+          "fewer_edits": 1,
+          "wins": 1,
+          "ties": 1,
+          "losses": 0,
+          "score_difference_pp": 0.6329113924050611
+        },
+        "multiscale_vs_power": {
+          "fewer_edits": 1,
+          "wins": 1,
+          "ties": 1,
+          "losses": 0,
+          "score_difference_pp": 0.6329113924050611
+        },
+        "multiscale_vs_encoder": {
+          "fewer_edits": 0,
+          "wins": 0,
+          "ties": 2,
+          "losses": 0,
+          "score_difference_pp": 0.0
+        }
+      }
+    },
+    "pair": {
+      "metrics": {
+        "yomi": {
+          "pages": 2,
+          "score": 0.9701492537313433,
+          "cer": 0.029850746268656716,
+          "length": 134,
+          "edits": 4,
+          "replace": 3,
+          "insert": 0,
+          "delete": 1,
+          "exact": 1,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "recheck": {
+          "pages": 2,
+          "score": 0.7238805970149254,
+          "cer": 0.27611940298507465,
+          "length": 134,
+          "edits": 37,
+          "replace": 28,
+          "insert": 0,
+          "delete": 9,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "power": {
+          "pages": 2,
+          "score": 0.7014925373134329,
+          "cer": 0.29850746268656714,
+          "length": 134,
+          "edits": 40,
+          "replace": 28,
+          "insert": 0,
+          "delete": 12,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "encoder": {
+          "pages": 2,
+          "score": 0.708955223880597,
+          "cer": 0.291044776119403,
+          "length": 134,
+          "edits": 39,
+          "replace": 27,
+          "insert": 0,
+          "delete": 12,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "multiscale": {
+          "pages": 2,
+          "score": 0.7164179104477612,
+          "cer": 0.2835820895522388,
+          "length": 134,
+          "edits": 38,
+          "replace": 27,
+          "insert": 0,
+          "delete": 11,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 2
+        }
+      },
+      "paired": {
+        "recheck_vs_yomi": {
+          "fewer_edits": -33,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -24.626865671641795
+        },
+        "power_vs_yomi": {
+          "fewer_edits": -36,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -26.865671641791046
+        },
+        "encoder_vs_yomi": {
+          "fewer_edits": -35,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -26.119402985074636
+        },
+        "multiscale_vs_yomi": {
+          "fewer_edits": -34,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -25.373134328358216
+        },
+        "power_vs_recheck": {
+          "fewer_edits": -3,
+          "wins": 0,
+          "ties": 1,
+          "losses": 1,
+          "score_difference_pp": -2.238805970149249
+        },
+        "encoder_vs_recheck": {
+          "fewer_edits": -2,
+          "wins": 0,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -1.4925373134328401
+        },
+        "multiscale_vs_recheck": {
+          "fewer_edits": -1,
+          "wins": 0,
+          "ties": 1,
+          "losses": 1,
+          "score_difference_pp": -0.7462686567164201
+        },
+        "encoder_vs_power": {
+          "fewer_edits": 1,
+          "wins": 1,
+          "ties": 0,
+          "losses": 1,
+          "score_difference_pp": 0.746268656716409
+        },
+        "multiscale_vs_power": {
+          "fewer_edits": 2,
+          "wins": 1,
+          "ties": 1,
+          "losses": 0,
+          "score_difference_pp": 1.492537313432829
+        },
+        "multiscale_vs_encoder": {
+          "fewer_edits": 1,
+          "wins": 1,
+          "ties": 1,
+          "losses": 0,
+          "score_difference_pp": 0.7462686567164201
+        }
+      }
+    },
+    "note": {
+      "metrics": {
+        "yomi": {
+          "pages": 3,
+          "score": 0.9106806564433683,
+          "cer": 0.07589285714285714,
+          "length": 224,
+          "edits": 17,
+          "replace": 12,
+          "insert": 2,
+          "delete": 3,
+          "exact": 1,
+          "blank": 0,
+          "line_count_match": 2
+        },
+        "recheck": {
+          "pages": 3,
+          "score": 0.6959166591934953,
+          "cer": 0.2767857142857143,
+          "length": 224,
+          "edits": 62,
+          "replace": 37,
+          "insert": 3,
+          "delete": 22,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 3
+        },
+        "power": {
+          "pages": 3,
+          "score": 0.6522658655427017,
+          "cer": 0.32589285714285715,
+          "length": 224,
+          "edits": 73,
+          "replace": 41,
+          "insert": 3,
+          "delete": 29,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 3
+        },
+        "encoder": {
+          "pages": 3,
+          "score": 0.6458638487828695,
+          "cer": 0.33482142857142855,
+          "length": 224,
+          "edits": 75,
+          "replace": 44,
+          "insert": 5,
+          "delete": 26,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 3
+        },
+        "multiscale": {
+          "pages": 3,
+          "score": 0.6385326677228749,
+          "cer": 0.3392857142857143,
+          "length": 224,
+          "edits": 76,
+          "replace": 42,
+          "insert": 7,
+          "delete": 27,
+          "exact": 0,
+          "blank": 0,
+          "line_count_match": 3
+        }
+      },
+      "paired": {
+        "recheck_vs_yomi": {
+          "fewer_edits": -45,
+          "wins": 0,
+          "ties": 0,
+          "losses": 3,
+          "score_difference_pp": -21.476399724987292
+        },
+        "power_vs_yomi": {
+          "fewer_edits": -56,
+          "wins": 0,
+          "ties": 0,
+          "losses": 3,
+          "score_difference_pp": -25.841479090066656
+        },
+        "encoder_vs_yomi": {
+          "fewer_edits": -58,
+          "wins": 0,
+          "ties": 0,
+          "losses": 3,
+          "score_difference_pp": -26.48168076604988
+        },
+        "multiscale_vs_yomi": {
+          "fewer_edits": -59,
+          "wins": 0,
+          "ties": 0,
+          "losses": 3,
+          "score_difference_pp": -27.21479887204934
+        },
+        "power_vs_recheck": {
+          "fewer_edits": -11,
+          "wins": 0,
+          "ties": 2,
+          "losses": 1,
+          "score_difference_pp": -4.365079365079365
+        },
+        "encoder_vs_recheck": {
+          "fewer_edits": -13,
+          "wins": 1,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -5.005281041062585
+        },
+        "multiscale_vs_recheck": {
+          "fewer_edits": -14,
+          "wins": 0,
+          "ties": 0,
+          "losses": 3,
+          "score_difference_pp": -5.738399147062045
+        },
+        "encoder_vs_power": {
+          "fewer_edits": -2,
+          "wins": 1,
+          "ties": 0,
+          "losses": 2,
+          "score_difference_pp": -0.6402016759832208
+        },
+        "multiscale_vs_power": {
+          "fewer_edits": -3,
+          "wins": 0,
+          "ties": 0,
+          "losses": 3,
+          "score_difference_pp": -1.373319781982681
+        },
+        "multiscale_vs_encoder": {
+          "fewer_edits": -1,
+          "wins": 1,
+          "ties": 1,
+          "losses": 1,
+          "score_difference_pp": -0.7331181059994604
+        }
+      }
+    }
+  }
+}

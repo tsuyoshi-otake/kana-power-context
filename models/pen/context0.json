@@ -1,0 +1,9 @@
+{
+  "fold": 0,
+  "bytes": 756008,
+  "sha": "7ac815685788305c3a10cbbedb36affabdfbea1d20273aea884b8d09f7725865",
+  "samples": 88503,
+  "epochs": 10,
+  "classes": 1744,
+  "banks": 9
+}

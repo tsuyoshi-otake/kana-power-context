@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob:; object-src 'none';base-uri 'none'">
-<title>手書き原稿の読み取り | Kana Power Context</title>
+<title>Recheck 9 · 手書き原稿の読み取り | Kana Power Context</title>
 <style>
 *{box-sizing:border-box}
 body{font:15px/1.7 "Noto Sans CJK JP","Yu Gothic",sans-serif;background:#f3f5f1;color:#142e2b;margin:0}
@@ -43,12 +43,24 @@ textarea{display:block;border:1px solid #d5dfd9;padding:18px;font:18px/2 "Noto S
 
 #boxes[aria-pressed="true"] {background:#006551;border-color:#006551;color:white}
 #box-info {display:block;color:#006551;font-weight:600;margin-top:10px;line-height:1.6}
+#modes {display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 16px}
+#modes label {font-weight:600} #modes small {color:#445e59}
+select {background:white;border:1px solid #bdcec7;border-radius:9px;color:#004e40;padding:9px 12px;font-weight:600;font-family:inherit;font-size:15px}
+#again {border-color:#93b9ab;color:#006451}
 </style>
 <main>
 <header><span id="logo">あ</span>Kana Power Context <a href="https://github.com/tsuyoshi-otake/kana-power-context" rel="noopener noreferrer" target="_blank">GitHub ↗</a></header>
 <h1>手書き原稿の読み取り</h1>
-<p>縦書き・横書きを自動で判定します。画像はこの端末内で処理します。</p>
-<div id="help" hidden>展開したフォルダーで <code>python -m http.server 8000 --bind 127.0.0.1</code> を実行し、<a href="http://127.0.0.1:8000/">ローカルのデモ</a> を開いてください。</div>
+<p>縦書き・横書きを自動判定し、画像は端末内で処理します。<br><strong>Recheck 9 · SDK 8.90 MB</strong>　実筆16枚（2,767字）の文字誤り率 10.44%。<a href="./README.md" target="_blank" rel="noopener">比較条件</a></p>
+<div id="help">展開したフォルダーで <code>python -m http.server 8000 --bind 127.0.0.1</code> を実行し、<a href="http://127.0.0.1:8000/">ローカルのデモ</a> を開いてください。</div>
+<div id="modes"><label for="mode">読み取り方法</label>
+<select id="mode" aria-describedby="guide">
+<option value="hybrid">全文 · 自動判定</option>
+<option value="lineH">1行を直接読む · 横書き</option>
+<option value="lineV">1行を直接読む · 縦書き</option>
+<option value="direct">全文 · 文字枠を使わず読む</option>
+<option value="previous">全文 · 1文字認識を中心に読む</option>
+</select><button id="again" disabled>同じ画像で再読取</button><small id="guide"></small></div>
 <div class="grid">
 <section>
 <div class="bar"><h2>原稿</h2><div class="buttons">
@@ -72,7 +84,7 @@ textarea{display:block;border:1px solid #d5dfd9;padding:18px;font:18px/2 "Noto S
 <div class="bottom"><span id="status" role="status">画像を待っています</span><button id="stop" hidden>停止</button><small id="count"></small></div>
 </section>
 </div>
-<footer><span>v1.0.0 · 文字の区切りと読みを行全体で推定 · 64ビットの整数オーバーフローで重みを生成</span><span>数式、英数字、つながった文字は原稿と照合してください。</span></footer>
+<footer><span>実筆から学習した行認識器 · 画像の送信なし · 64ビットの整数オーバーフローで重みを生成</span><span>数式、英数字、つながった文字は原稿と照合してください。</span></footer>
 </main>
 <script type="module">
 import {boxInspector} from './web/boxes.mjs';
@@ -96,16 +108,20 @@ function reset(){
  inspector.clear();
  version++;cancel();out.value='';count();canvas.hidden=true;canvas.width=1;canvas.height=1;
  $('#empty').hidden=false;$('#stage').style.justifyContent='center';$('#stage').style.alignItems='center';$('#size').textContent='';$('#zoom').textContent='拡大';canvas.className='';
- for(const b of ['#rotate','#clear','#zoom'])$(b).disabled=true;
+ for(const b of ['#rotate','#clear','#zoom','#again'])$(b).disabled=true;
  status('画像を待っています');
 }
-async function load(file,rotate=false){
+const advice = {hybrid:'行を直接読んだ結果と、1文字ずつの読みを照合します。',lineH:'横書き1行だけを写した画像を選んでください。文字枠は出力から推定します。',lineV:'縦書き1列だけを写した画像を選んでください。文字枠は出力から推定します。',direct:'筆跡から行を抽出し、各行を直接読みます。読めない字を□で表示することがあります。',previous:'文字の候補を優先して読みます。'};
+const mode=$('#mode');
+mode.onchange=()=>{$('#guide').textContent=advice[mode.value]};mode.onchange();
+$('#again').onclick=()=>load(null,false,true);
+async function load(file,rotate=false,again=false){
  if(local){status('ローカルサーバーで開いてください');return}
- if(!file&&!rotate)return;
+ if(!file&&!rotate&&!again)return;
  if(out.value&& !confirm('読み取り結果を新しい原稿で置き換えますか？'))return;
- const id=++version;cancel();inspector.clear();status('画像を準備しています');
+ const current=mode.value;const id=++version;cancel();inspector.clear();status('画像を準備しています');
  try{
- const img=await createImageBitmap(rotate?canvas:file);
+ const img=await createImageBitmap(rotate||again?canvas:file);
  if(id!==version){img.close();return}
  const ratio=Math.min(1,1600/Math.max(img.width,img.height)), w=Math.round(img.width*ratio),h=Math.round(img.height*ratio);
  if(Math.min(w,h)<8){img.close();throw Error('画像が小さすぎます')}
@@ -115,7 +131,7 @@ async function load(file,rotate=false){
  ctx.drawImage(img,0,0,w,h);ctx.restore();img.close();
  $('#empty').hidden=true;canvas.hidden=false;
  if(canvas.classList.contains('zoom'))$('#zoom').click();
- for(const b of ['#rotate','#clear','#zoom'])$(b).disabled=false;
+ for(const b of ['#rotate','#clear','#zoom','#again'])$(b).disabled=false;
  $('#size').textContent=canvas.width+' × '+canvas.height+' px';
  const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
  out.value='';out.readOnly=true;count();
@@ -128,9 +144,9 @@ async function load(file,rotate=false){
  cancel();if(data.error){status(data.error);return}
  direction=data.result.vertical?'縦書き · ':'横書き · ';
  out.value=data.result.text;count();inspector.show(data.result);
- status(out.value?'完了 · '+((performance.now()-started)/1000).toFixed(1)+' 秒':'文字列が見つかりません。原稿を大きく写してください。');
+ status(data.result.needsReview?'要確認 · 薄い筆跡を復元しました。原稿と照合してください。':out.value?mode.querySelector('option[value="'+current+'"]').textContent+' · '+((performance.now()-started)/1000).toFixed(1)+' 秒':'文字列が見つかりません。原稿を大きく写してください。');
  };
- worker.postMessage({rgba:pixels.data,w:pixels.width,h:pixels.height},[pixels.data.buffer]);
+ worker.postMessage({mode:current,rgba:pixels.data,w:pixels.width,h:pixels.height},[pixels.data.buffer]);
  }catch(e){cancel();status('画像を開けませんでした。JPEG または PNG をお試しください。')}
 }
 $('#clear').onclick=reset;

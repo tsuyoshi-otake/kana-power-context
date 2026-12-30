@@ -9,7 +9,7 @@ function histogramAt(hist, fraction, count) {
   return hist.length - 1;
 }
 
-function project({ ink, w, h, vertical }) {
+export function project({ ink, w, h, vertical }) {
   const width = vertical ? h : w;
   const height = vertical ? w : h;
   const across = new Uint32Array(height);
@@ -320,12 +320,12 @@ function explore(spans, p, heat, threshold) {
   return result;
 }
 
-export function handPartitions(line, spacings, collect) {
+export function handPartitions(line, spacings, collect, review=false) {
   let p = project(line);
   if (!p) return spacings.map(() => []);
   const last = endMark(line, p);
   if (last) p = last.rest;
-  const heat = collect ? positionMap(line, p) : null;
+  const heat = collect ? positionMap(line, p, review) : null;
   const spans = explore(fragments(p), p, heat, 0.52);
   const nominal = expectedWidth(line, p, spans);
   if (collect) {
@@ -354,9 +354,9 @@ export function handCells(line, spacing = 1) {
 // Preserve the best paths for three writing scales. An additional edge is
 // evaluated only if some complete path through it has low geometric cost.
 // The two passes avoid recognizing all possible groups of stroke fragments.
-export function handLattice(line) {
+export function handLattice(line, review=false) {
   const edges = [];
-  const primary = handPartitions(line, [1, 0.82, 1.25], edges);
+  const primary = handPartitions(line, [1, 0.82, 1.25], edges, review);
   if (!edges.length) return [];
   const forward = [0],
     backward = [];

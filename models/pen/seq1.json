@@ -1,0 +1,10 @@
+{
+  "fold": 1,
+  "epochs": 7,
+  "banks": 12,
+  "classes": 1719,
+  "kanji": 1441,
+  "scale": 1.0,
+  "bytes": 886630,
+  "sha": "6ee45711d3ea58bb6f2c4d7b26d84ba647b6063008d11266d931f703c25b75a3"
+}

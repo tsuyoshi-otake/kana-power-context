@@ -8,6 +8,7 @@ async function exercise(browser, width) {
   const page = await browser.newPage({
     locale: 'ja-JP',
     viewport: { width, height: mobile ? 844 : 900 },
+    deviceScaleFactor: !mobile && process.env.KANA_GALLERY ? 1.25 : 1,
     isMobile: mobile,
     hasTouch: mobile,
     permissions: ['clipboard-read', 'clipboard-write'],
@@ -105,6 +106,17 @@ async function exercise(browser, width) {
   await wait('山');
   await click('commit');
   await click('period');
+  if (process.env.KANA_GALLERY && !mobile) {
+    await sample('あ');
+    await page.mouse.move(5, 5);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    const panels = await page.locator('.panels').boundingBox();
+    await page.screenshot({
+      path: 'docs/ocr-single.png',
+      fullPage: true,
+      clip: { x: 0, y: 0, width, height: Math.ceil(panels.y + panels.height + 56) },
+    });
+  }
   await click('newLine');
   assert.equal(await current(), 'あの山。\n');
   await click('copyAll');

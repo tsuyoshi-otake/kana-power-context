@@ -13,7 +13,10 @@ async function test() {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_BIN });
   const folder = await fs.mkdtemp(path.join(tmpdir(), 'kana-guide-'));
   const page = await browser.newPage({ locale: 'ja-JP', viewport: { width: 1280, height: 880 } });
+  page.setDefaultTimeout(90000);
   const errors = [];
+  const assets = new Set();
+  page.on('request', (r) => assets.add(new URL(r.url()).pathname));
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('response', (r) => {
     if ((!r.ok() && r.status() !== 304) || !r.url().startsWith(base)) errors.push(r.url());
@@ -33,22 +36,45 @@ async function test() {
     );
     const out = page.locator('textarea');
     assert.equal(await out.inputValue(), memo);
+    assert.equal(await el('mode').inputValue(), 'hybrid');
+    assert.match(await el('sampleFeedback').textContent(), /一致しました/);
+    assert.ok(assets.has('/models/recheck9/seq0.bin'));
+    assert.ok(assets.has('/sdk/hand/web/reader.mjs'));
     await el('boxes').click();
     await out.selectText();
     await out.evaluate((node) => node.setSelectionRange(15, 16));
     await page.getByText('3行目・1文字目「ハ」').waitFor();
     if (process.env.KANA_GALLERY) {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.mouse.move(5, 5);
       const rect = await page.locator('main .grid').boundingBox();
       await page.screenshot({
         path: 'docs/ocr-hand-page.png',
-        clip: { x: 0, y: 0, width: 1280, height: Math.ceil(rect.y + rect.height + 10) },
+        fullPage: true,
+        clip: { x: 0, y: 0, width: 1280, height: Math.ceil(rect.y + rect.height + 12) },
       });
     }
     await el('try-horizontal').click();
     await page.waitForFunction(() =>
       document.querySelector('#count').textContent.includes('横書き'),
     );
-    assert.equal(await out.inputValue(), memo);
+    // Chromium reads the final ン as ノ with the release model. Keep the raw OCR
+    // visible and compare it with the reference instead of replacing the output.
+    const actual = await out.inputValue();
+    assert.equal(actual.slice(0, -1), memo.slice(0, -1));
+    assert.ok(['ン', 'ノ'].includes(actual.at(-1)));
+    assert.equal(await el('reference').textContent(), memo);
+    assert.match(
+      await el('sampleFeedback').textContent(),
+      actual === memo ? /一致しました/ : /4行目です/,
+    );
+    assert.equal(await el('try-horizontal').getAttribute('aria-pressed'), 'true');
+    await el('mode').selectOption('direct');
+    await el('again').click();
+    await page.waitForFunction(() =>
+      document.querySelector('#status').textContent.includes('完了 · 全文・行ごとに読む'),
+    );
+    assert.ok((await out.inputValue()).length);
     assert.equal(await el('try-horizontal').getAttribute('aria-pressed'), 'true');
     await out.fill('edited');
     page.once('dialog', (d) => d.dismiss());

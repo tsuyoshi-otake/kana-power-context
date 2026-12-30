@@ -1,4 +1,8 @@
+import { preset } from './pen-preset.js';
+import { enhance } from './pen-lines.js';
 import { linear } from '../web/models.js?v=4';
+import { supportFor, extendHan } from './hand-links.js';
+import { revisit } from './hand-choose.js';
 import { features } from './pen-features.js';
 import { powerBlocks } from './pen-weights.js';
 import { propose, horizontal, verifyCuts } from './pen-graph.js';
@@ -14,10 +18,7 @@ export function pathScore(bytes) {
   ];
   blocks.end();
   return (vector) => {
-    let x = Float32Array.from(
-      vector,
-      (x) => Math.round(Math.max(-127, Math.min(127, x * 48))) / 48,
-    );
+    let x = Float32Array.from(vector, (x) => Math.round(Math.max(-127, Math.min(127, x * 48))) / 48);
     for (const layer of layers) x = linear(x, layer, layer.rows === 1 ? undefined : relu);
     return x[0];
   };
@@ -37,7 +38,7 @@ export function path(graph) {
     }
   }
   const selected = [];
-  for (let i = graph.nodes - 1; i > 0;) {
+  for (let i = graph.nodes - 1; i > 0; ) {
     const edge = back[i];
     if (!edge) return null;
     selected.push(edge);
@@ -46,19 +47,46 @@ export function path(graph) {
   return selected.reverse();
 }
 
-export function rerank(line, base, cells, initial, ps, adapted, extra, reader, counts, score) {
+export function rerank(
+  line,
+  base,
+  cells,
+  initial,
+  ps,
+  adapted,
+  extra,
+  reader,
+  counts,
+  score,
+  lex,
+  classifier,
+  visit,
+  context,
+) {
   const graph = propose(line, base, cells, initial, ps, adapted, extra);
   if (!graph) return base;
   verifyCuts(line, graph, reader);
   for (const e of graph.edges) {
+    e.links = supportFor(graph, e, reader, counts);
+    extendHan(e, reader.language.symbols);
     const values = features(line, graph, e, reader, counts);
     if (!values.length) return base;
     e.list = values
-      .map(({ c, vector }) => ({ c, score: score(vector) }))
+      .map(({ c, vector }) => ({ c, score: score(vector) - (e.links?.get(c)?.cost ?? 0) }))
       .sort((a, b) => b.score - a.score);
   }
-  const selected = path(graph);
+  return finish(graph, base, reader, counts, lex, line, {
+    classifier,
+    context,
+    settings: preset,
+    tuned: preset.disabled ? undefined : visit?.(line, cells, graph),
+  });
+}
+
+export function finish(graph, base, reader, counts, lex, line, options) {
+  const selected = enhance(graph, line, reader, counts, lex, path, revisit, options);
   if (!selected) return base;
+
   const out = [];
   for (const e of selected) {
     const b = e.base ?? e.raw ?? e.initial ?? e.opt?.vision;

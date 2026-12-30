@@ -5,30 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>1文字認識 · Kana Power Context</title>
     <style>
-      body {
-        max-width: 32rem;
-        margin: 10vh auto;
-        padding: 0 1rem;
-        font: 1rem/1.7 system-ui;
-        color: #173633;
-      }
-      h1 {
-        font-size: 1.6rem;
-      }
-      input {
-        max-width: 100%;
-      }
-      output {
-        display: block;
-        font-size: 1.4rem;
-        margin: 1.25rem 0;
-        color: #126858;
-      }
+      body { max-width:32rem; margin:10vh auto; padding:0 1rem; font:1rem/1.7 system-ui; color:#173633 }
+      h1 { font-size:1.6rem }
+      input { max-width:100% }
+      output { display:block; font-size:1.4rem; margin:1.25rem 0; color:#126858 }
     </style>
   </head>
   <body>
     <h1>日本語の1文字を読み取る</h1>
-    <p>余白を残して1文字だけを切り抜いた画像を選んでください。画像は端末内で処理します。</p>
+    <p>余白を残して切り抜いた1文字を選びます。処理は端末内で完結します。</p>
     <input id="source" type="file" accept="image/*" aria-label="1文字の画像" />
     <label><input type="checkbox" id="rough" />走り書き補正</label>
     <output id="result" for="source"></output>

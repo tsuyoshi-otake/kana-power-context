@@ -1,0 +1,11 @@
+{
+  "fold": 4,
+  "bytes": 311212,
+  "sha": "3606584b33994ea77a8a4adb1ebb0d1423878d311bc3e48ad006bbe8bbe79c97",
+  "alphabet": 1718,
+  "epochs": 11,
+  "positive": 88310,
+  "negative": 46804,
+  "lexical": 34440,
+  "banks": 13
+}

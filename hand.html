@@ -6,17 +6,17 @@
     <meta name="theme-color" content="#f5f7f4" />
     <meta
       name="description"
-      content="手書きのノートや手紙を、縦書き・横書きのどちらでも端末内で読み取り、本文を編集してTXT保存。専用SDKは展開後3,971,731バイト。"
+      content="Recheck 9で縦書き・横書きの写真を端末内で読み取り、全文を編集してTXT保存。横書き実筆16枚・2,767字の文字誤り率10.44%。"
     />
     <meta
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' blob: data:; style-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
-    <title>手書き原稿の全文OCR · Kana Power Context</title>
+    <title>手書き原稿の全文OCR · Recheck 9 | Kana Power Context</title>
     <link rel="icon" href="web/mark.svg" />
     <link rel="stylesheet" href="web/site.css?v=3" />
-    <link rel="stylesheet" href="web/hand.css?v=3" />
-    <script type="module" src="web/hand-demo.js?v=100"></script>
+    <link rel="stylesheet" href="web/hand.css?v=110" />
+    <script type="module" src="web/hand-demo.js?v=110"></script>
   </head>
   <body>
     <a class="skip-link" href="#demo">本文へ移動</a>
@@ -27,9 +27,9 @@
         </a>
         <a
           class="version"
-          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.0.0"
-          aria-label="v1.0.0 リリースノート"
-          >v1.0.0</a
+          href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
+          aria-label="v1.1.0 リリースノート"
+          >v1.1.0</a
         >
         <div class="sections">
           <a href="./">1文字認識</a>
@@ -57,21 +57,21 @@
     <main class="wrap hand-page" id="demo">
       <section class="page-lead" aria-labelledby="title">
         <div>
-          <h1 id="title">手書きの原稿を読む</h1>
-          <p>縦書き・横書きを自動で判定します。「文字枠」で原稿と本文を照合できます。</p>
+          <h1 id="title">手書きの原稿を読む <span>Recheck 9</span></h1>
+          <p>手紙やノートの写真を選ぶと、縦書き・横書きを自動判定します。</p>
         </div>
         <a class="figures" href="#hand-score" aria-label="手書き原稿版の容量と評価条件">
-          <span>SDK 展開後<strong>3.97 <small>MB</small></strong></span>
-          <span>実筆213枚の全文スコア<strong>0.8331</strong></span>
+          <span>SDK 展開後<strong>8.90 <small>MB</small></strong></span>
+          <span>横書き実筆16枚の文字誤り率<strong>10.44<small>%</small></strong></span>
         </a>
       </section>
       <noscript>JavaScriptとWebAssemblyが使えるブラウザで開いてください。</noscript>
       <div id="help" hidden>このページはHTTPサーバーから開いてください。</div>
       <div class="sample-bar">
-        <span>見本で試す</span>
-        <button id="try-vertical" aria-label="縦書きの見本" aria-pressed="false">縦書き</button>
+        <span>合成見本</span>
         <button id="try-horizontal" aria-label="横書きの見本" aria-pressed="false">横書き</button>
-        <small>手書きのかなを並べた合成メモ</small>
+        <button id="try-vertical" aria-label="縦書きの見本" aria-pressed="false">縦書き</button>
+        <small>手書きのかなを並べたメモ</small>
         <span class="local-only">端末内で処理</span>
       </div>
       <div class="grid">
@@ -120,6 +120,18 @@
             </div>
           </div>
           <small id="box-info" role="status" hidden></small>
+          <div class="read-controls">
+            <label for="mode">読み取り方法</label>
+            <select id="mode" aria-describedby="modeHint">
+              <option value="hybrid">全文・自動判定</option>
+              <option value="direct">全文・行ごとに読む</option>
+              <option value="previous">全文・1文字ずつ読む</option>
+              <option value="lineH">1行だけ・横書き</option>
+              <option value="lineV">1列だけ・縦書き</option>
+            </select>
+            <button id="again" disabled>再認識</button>
+          </div>
+          <small id="modeHint" role="status">行全体の読みと、1文字ずつの読みを照合します。</small>
         </section>
         <section>
           <div class="bar">
@@ -137,36 +149,44 @@
             <span id="status" role="status">画像を待っています</span
             ><button id="stop" hidden>停止</button><small id="count"></small>
           </div>
+          <small id="sampleFeedback" role="status" hidden></small>
         </section>
       </div>
 
       <details id="memoHint" hidden>
         <summary>見本の正解と出典</summary>
-        <p>かいものメモ<br />トマトとレタス<br />ハムとチキン<br />みかんとレモン</p>
+        <p id="reference">かいものメモ
+トマトとレタス
+ハムとチキン
+みかんとレモン</p>
         <p>
           <a href="web/handwriting/LICENSE.txt">Omniglotの手書き文字（MIT）</a
-          >を並べた合成メモです。JaWildTextの評価には含みません。
+          >を並べた合成メモです。実筆原稿の評価には含みません。
         </p>
       </details>
-      <p class="tip">1方向の文章を正面から撮影してください。続け字、数字、薄い文字は誤読しやすいので原稿と照合してください。表の読み取りには<a href="a4.html#form"> 帳票のデモ</a>を使えます。</p>
+      <p class="tip">「文字枠」をオンにして原稿の文字を押すと、本文の該当箇所を確認できます。表や罫線付きの書類は<a href="a4.html#form">帳票のデモ</a>で試せます。</p>
       <section class="evidence" id="hand-score">
-        <h2>手書き原稿の精度</h2>
-        <p><strong>このデモと配布版の全文スコアは 0.8331 です。</strong> JaWildTextの実筆原稿のうち、学習に参加していない9人の213枚で測りました。同じ213枚でYomiToku 0.16.2は0.8762でした。</p>
-        <p>全文スコアは文字の誤りや抜け、余分な文字、改行の違いを数え、原稿ごとに採点した平均です。1に近いほど正確です。</p>
-        <h3>書き手を入れ替えた5分割評価</h3>
-        <p>51人を5組に分け、各組を残りの4組で学習したモデルで読みました。下の数値は5モデルの評価結果を原稿単位で集計したものです。</p>
+        <h2>横書きの実筆原稿での読み取り精度</h2>
+        <p>「全文・自動判定」で手紙やメモなど実筆16枚、計2,767字を読み取りました。Recheck 9の文字誤り率は<strong>10.44%</strong>、同じ画像でYomiToku 0.16.2は<strong>1.77%</strong>でした。</p>
+        <p>文字の置き換え197字、抜け83字、余分な挿入9字の合計を正解文字数で割っています。値が低いほど正確です。</p>
         <dl>
-          <div><dt>全体 · 1,065枚</dt><dd>0.8127</dd></div>
-          <div><dt>横書き · 772枚</dt><dd>0.8063</dd></div>
-          <div><dt>縦書き · 293枚</dt><dd>0.8296</dd></div>
+          <div><dt>手紙 · 9枚</dt><dd>7.63%</dd></div>
+          <div><dt>カード · 2枚</dt><dd>12.31%</dd></div>
+          <div><dt>同文・別の筆跡 · 2枚</dt><dd>27.61%</dd></div>
+          <div><dt>走り書き・メモ · 3枚</dt><dd>27.68%</dd></div>
         </dl>
-        <p>同じ1,065枚でYomiToku 0.16.2は0.9217でした。本作ですべての行の字数が合ったのは64枚です。文字枠は推定位置です。<a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/jawildtext">評価条件と誤りの内訳 ↗</a></p>
+        <p>16枚のうち11枚は同じ代筆サイトの見本です。正解文はAIが事前に転記し、人による校正は行っていません。縦書きはこの集計の対象外です。<a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/results/recheck9">評価条件と原稿別の結果 ↗</a></p>
+        <details class="research">
+          <summary>開発時のJaWildText評価（5分割）</summary>
+          <p>書き手51人を5組に分け、各組をほかの4組で学習したモデルで読みました。全5モデルの合計1,065枚での文字誤り率はRecheck 9が8.62%、YomiTokuが8.01%でした。</p>
+          <p>配布モデルで読んだ組は213枚で、文字誤り率は5.97%でした。この組を中心に設定を調整しており、全体も開発に利用しています。改行も採点に含めるため、上記16枚とは条件が異なります。<a href="https://github.com/tsuyoshi-otake/kana-power-context/tree/main/benchmarks/jawildtext/recheck9">5分割の内訳 ↗</a></p>
+        </details>
       </section>
       <section class="sdk-banner">
         <div>
           <h2>手書き原稿版をアプリに組み込む</h2>
           <p>
-            本文、書字方向、各文字の座標と候補を取得できます。モデルと辞書は3.67 MB、デモを含むSDKは展開後3,971,731バイトです。
+            本文、書字方向、各文字の座標と候補を取得できます。デモを含むSDKは展開後8,903,757バイトです。
           </p>
         </div>
         <a href="developer.html#hand">実行例とSDK <span>→</span></a>
@@ -176,8 +196,8 @@
       <a href="https://github.com/tsuyoshi-otake/kana-power-context"
         >Kana Power Context <span>↗</span></a
       >
-      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.0.0"
-        >v1.0.0 リリースノート ↗</a
+      <a href="https://github.com/tsuyoshi-otake/kana-power-context/releases/tag/v1.1.0"
+        >v1.1.0 リリースノート ↗</a
       >
       <a href="https://github.com/tsuyoshi-otake/kana-power-context#商用利用と再配布"
         >商用利用と再配布 ↗</a

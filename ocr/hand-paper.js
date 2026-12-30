@@ -5,7 +5,7 @@ import { groupHandLines } from './hand-lines.js';
 
 // Suppress long, straight ruled lines at shallow angles. Skip thick
 // strokes and intersections to preserve letters.
-function deRule(ink, w, h, size) {
+export function deRule(ink, w, h, size) {
   const out = ink.slice(),
     step = Math.max(3, Math.round(size / 5));
   for (const [stride, cross, uMax, vMax] of [

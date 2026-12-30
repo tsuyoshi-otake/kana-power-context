@@ -1,0 +1,9 @@
+{
+  "fold": 3,
+  "classes": 1740,
+  "epochs": 20,
+  "length_epochs": 9,
+  "banks": 10,
+  "sha": "d434740e3813655cef3199fe5e3a9beaf303bf0e4950baeba875f5193d1b62a0",
+  "bytes": 591344
+}

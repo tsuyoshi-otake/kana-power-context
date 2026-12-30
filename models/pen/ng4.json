@@ -1,0 +1,15 @@
+{
+  "fold": 4,
+  "train": 851,
+  "entries": [
+    1724,
+    23624,
+    50859,
+    66545,
+    5351,
+    3319
+  ],
+  "bytes": 313000,
+  "uncompressed": 592592,
+  "sha": "f2f7e9cfd2b7404e71bb7e49fdb2deb532f0bee4761ad7a4c1a5a115846362e9"
+}

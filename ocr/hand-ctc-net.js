@@ -3,7 +3,7 @@ import { config } from './hand-ctc-config.js';
 
 // Pack a rectangular, variable-width batch as independent 1×1 convolutions.
 // The mask uses ordinary spatial convolutions. Both reuse the existing SIMD kernel.
-export async function openCTC(read, delta) {
+export async function openCTC(read, delta, tune, lineOnly = false) {
   async function model(stem, digest) {
     const bytes = await read('models/packed/' + stem + '.bin');
     const actual = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
@@ -14,9 +14,11 @@ export async function openCTC(read, delta) {
   const [wasm, line, mask] = await Promise.all([
     read('web/conv.wasm').then((bytes) => WebAssembly.instantiate(bytes)),
     model('hand-ctc', config.line),
-    model('hand-ink', config.mask),
+    lineOnly ? null : model('hand-ink', config.mask),
   ]);
   const { memory, conv, __heap_base } = wasm.instance.exports;
+  // Reserve room for the expanded temporal classifier before taking any heap views.
+  if (tune || lineOnly) memory.grow(lineOnly ? 131 : 265);
   let offset = __heap_base.value;
   const alloc = (n) => {
     const a = new Float32Array(memory.buffer, offset, n);
@@ -44,7 +46,7 @@ export async function openCTC(read, delta) {
       );
       // An optional second encoder uses exactly the same base table.
       // Its fine-tuning update stores residual weights and absolute biases.
-      if (adapt) adapt(raw);
+      if (adapt) adapt(raw, idx);
       const weight = alloc(cols * rows),
         bias = alloc(rows);
       // Last-layer logits can be negative. Offset the ReLU floor far below
@@ -90,18 +92,23 @@ export async function openCTC(read, delta) {
     [180, 160, 1, 3, 1, 1, 1],
     [160, config.alphabet.length + 2, 1, 1, 1, 1, 0],
   ];
-  const encoder = unpack(line, shape);
+  const encoder = lineOnly ? null : unpack(line, shape);
   const revised = delta ? unpack(line, shape, delta) : null;
-  const cleaner = unpack(mask, [
-    [1, 32, 4, 4],
-    [32, 40, 3, 3],
-    [40, 40, 3, 3],
-    [40, 40, 3, 3],
-    [40, 40, 3, 3],
-    [40, 32, 3, 3],
-    [32, 16, 1, 1],
-  ]);
-  function sequence(x, width, layers = encoder) {
+  // A second fine-tuning pass branches from the revised encoder. Keep
+  // the original passes intact so segmentation can compare all proposals.
+  const trained = tune ? unpack(line, shape, tune) : null;
+  const cleaner =
+    mask &&
+    unpack(mask, [
+      [1, 32, 4, 4],
+      [32, 40, 3, 3],
+      [40, 40, 3, 3],
+      [40, 40, 3, 3],
+      [40, 40, 3, 3],
+      [40, 32, 3, 3],
+      [32, 16, 1, 1],
+    ]);
+  function sequence(x, width, layers = encoder, capture) {
     if (
       !Number.isInteger(width) ||
       width < 4 ||
@@ -141,6 +148,7 @@ export async function openCTC(read, delta) {
       x = new Float32Array(height * steps * co);
       for (let i = 0, p = 0; i < height * steps; i++)
         for (let j = 0; j < co; j++) x[p++] = output[i * rows + j];
+      if (index === 4 && capture) capture.hidden = x;
       h = height;
       width = steps;
     }
@@ -191,5 +199,53 @@ export async function openCTC(read, delta) {
       }
     return out;
   }
-  return { sequence, recover, adapted: revised ? (x, width) => sequence(x, width, revised) : null };
+  function fine(x, width) {
+    if (!trained) throw Error('Missing fine-tuned line weights');
+    const state = {};
+    state.out = sequence(x, width, trained, state);
+    return state;
+  }
+  // Batch the extended alphabet using the same wasm 1x1 kernel. Values
+  // are signed, hence the same offset used by the CTC output layer.
+  function projection(layer) {
+    const { cols, rows: classes } = layer,
+      rows = Math.ceil(classes / 8) * 8;
+    const weight = alloc(rows * cols),
+      bias = alloc(rows);
+    for (let j = 0; j < classes; j++) {
+      for (let k = 0; k < cols; k++) weight[k * rows + j] = layer.w[j * cols + k];
+      bias[j] = 128;
+    }
+    return (vectors) => {
+      const data = new Float32Array(vectors.length * classes);
+      for (let i = 0; i < vectors.length; i += 1024) {
+        const n = Math.min(1024, vectors.length - i),
+          side = 2 * Math.ceil(Math.sqrt(n) / 2);
+        for (let j = 0; j < n; j++) input.set(vectors[i + j], j * cols);
+        conv(
+          input.byteOffset,
+          weight.byteOffset,
+          bias.byteOffset,
+          output.byteOffset,
+          side,
+          cols,
+          rows,
+          1,
+          1,
+          side,
+        );
+        for (let k = 0; k < n; k++)
+          for (let c = 0; c < classes; c++)
+            data[(i + k) * classes + c] = output[k * rows + c] - 128;
+      }
+      return data;
+    };
+  }
+  return {
+    sequence,
+    recover,
+    fine,
+    projection,
+    adapted: revised ? (x, width) => sequence(x, width, revised) : null,
+  };
 }

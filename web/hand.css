@@ -255,3 +255,83 @@ summary {
   margin-top: 10px;
   line-height: 1.6;
 }
+
+/* Recheck 9 can read a full page or a cropped line. */
+.read-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 12px;
+}
+.read-controls label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.read-controls select {
+  font: inherit;
+  color: var(--ink);
+  border: 1px solid #cbdad3;
+  border-radius: 8px;
+  background: white;
+  padding: 6px;
+  min-width: 0;
+  flex: 1 1 162px;
+}
+#modeHint,
+#sampleFeedback {
+  display: block;
+  margin-top: 8px;
+}
+#sampleFeedback {
+  background: var(--soft);
+  color: var(--green);
+  border-radius: 8px;
+  padding: 10px 14px;
+}
+#sampleFeedback.review {
+  background: #fff3d9;
+  color: #694611;
+}
+#reference {
+  white-space: pre-line;
+}
+.hand-page textarea {
+  height: clamp(340px, calc(53vh + 92px), 792px);
+}
+.hand-page .evidence dl {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 890px) {
+  .hand-page textarea {
+    height: clamp(240px, 35vh, 415px);
+  }
+  .hand-page .evidence dl {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 18px;
+  }
+  .hand-page .evidence dl div:nth-child(3) {
+    border-left: none;
+  }
+}
+@media (max-width: 475px) {
+  .read-controls label {
+    width: 100%;
+  }
+  .read-controls select {
+    font-size: 14px;
+  }
+}
+
+.research {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: white;
+}
+.research p {
+  margin-top: 8px;
+}

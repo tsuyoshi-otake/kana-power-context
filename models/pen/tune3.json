@@ -1,0 +1,15 @@
+{
+  "fold": 3,
+  "seq": 4410,
+  "glyphs": 84396,
+  "anchors": 68648,
+  "vertical": 1351,
+  "writers": 41,
+  "epochs": 7,
+  "line_count": 413080,
+  "position_count": 61120,
+  "bytes": 380892,
+  "sha": "364dba26043f7ed38d9054b288b4abdb63f13c02cd52544dc528acacf7555067",
+  "han": 683,
+  "context": true
+}

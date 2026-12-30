@@ -3,7 +3,9 @@ import { handwritingMemo } from '../ocr/ink-memo.js?v=2';
 const $ = (s) => document.querySelector(s),
   canvas = $('canvas'),
   ctx = canvas.getContext('2d', { willReadFrequently: true }),
-  out = $('textarea');
+  out = $('textarea'),
+  mode = $('#mode'),
+  feedback = $('#sampleFeedback');
 const buttons = ['#copy', '#save'],
   status = (s) => ($('#status').textContent = s);
 const local = location.protocol === 'file:';
@@ -28,6 +30,33 @@ function cancel() {
   out.readOnly = false;
 }
 let exampleText = null;
+const hints = {
+  hybrid: '行全体の読みと、1文字ずつの読みを照合します。',
+  direct: '文字の区切りを決めず、行の画像から直接読み取ります。',
+  previous: '文字の位置を推定し、1文字ずつ候補を選びます。',
+  lineH: '横書きの1行だけを切り出した画像を選んでください。',
+  lineV: '縦書きの1列だけを切り出した画像を選んでください。',
+};
+mode.onchange = () => {
+  $('#modeHint').textContent =
+    hints[mode.value] + (canvas.hidden ? '' : ' 「再認識」で適用します。');
+};
+
+// Compare only the final OCR output. Never send the reference to the reader.
+function checkSample(text) {
+  const expected = $('#reference').textContent.split('\n');
+  const actual = text.split('\n');
+  const rows = Array.from({ length: Math.max(expected.length, actual.length) }, (_, i) => i)
+    .filter((i) => actual[i] !== expected[i])
+    .map((i) => i + 1);
+  feedback.hidden = false;
+  feedback.classList.toggle('review', rows.length > 0);
+  feedback.textContent = rows.length
+    ? '認識時に見本と違った行は' +
+      rows.join('・') +
+      '行目です。「見本の正解と出典」で確認できます。'
+    : '認識結果は見本の正解と一致しました。';
+}
 
 function markSample(selected) {
   for (const mode of samples)
@@ -53,21 +82,23 @@ function reset() {
   canvas.width = 1;
   canvas.height = 1;
   $('#memoHint').hidden = true;
+  feedback.hidden = true;
+  mode.onchange();
   $('#empty').hidden = false;
   $('#stage').style.justifyContent = 'center';
   $('#stage').style.alignItems = 'center';
   $('#size').textContent = '原稿を正面から撮影してください。';
   $('#zoom').textContent = '拡大';
   canvas.className = '';
-  for (const b of ['#rotate', '#clear', '#zoom']) $(b).disabled = true;
+  for (const b of ['#rotate', '#clear', '#zoom', '#again']) $(b).disabled = true;
   status('画像を待っています');
 }
-async function load(file, rotate = false, sample = false) {
+async function load(file, { rotate = false, sample = false, again = false } = {}) {
   if (local) {
     status('ローカルサーバーで開いてください');
     return;
   }
-  if (!file && !rotate) return;
+  if (!file && !rotate && !again) return;
   if (
     out.value &&
     out.value !== exampleText &&
@@ -75,12 +106,16 @@ async function load(file, rotate = false, sample = false) {
   )
     return;
   const id = ++version;
+  if (sample && mode.value.startsWith('line')) mode.value = 'hybrid';
+  const selected = mode.value,
+    label = mode.selectedOptions[0].textContent;
+
   inspector.clear();
   cancel();
   status('画像を準備しています');
   try {
     const img = await createImageBitmap(
-      sample ? await handwritingMemo(file === 'vertical') : rotate ? canvas : file,
+      sample ? await handwritingMemo(file === 'vertical') : rotate || again ? canvas : file,
     );
     if (id !== version) {
       img.close();
@@ -106,22 +141,25 @@ async function load(file, rotate = false, sample = false) {
     ctx.restore();
     img.close();
     exampleText = null;
-    markSample(sample ? file : null);
+    if (!again) markSample(sample ? file : null);
     $('#empty').hidden = true;
     canvas.hidden = false;
     $('#memoHint').open = false;
-    if (!rotate) $('#memoHint').hidden = !sample;
+    if (!rotate && !again) $('#memoHint').hidden = !sample;
+    feedback.hidden = true;
+    $('#modeHint').textContent = hints[selected];
     if (canvas.classList.contains('zoom')) $('#zoom').click();
-    for (const b of ['#rotate', '#clear', '#zoom']) $(b).disabled = false;
+    for (const b of ['#rotate', '#clear', '#zoom', '#again']) $(b).disabled = false;
     $('#size').textContent = canvas.width + ' × ' + canvas.height + ' px';
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
     out.value = '';
+    direction = '';
     out.readOnly = true;
     count();
     $('#stop').hidden = false;
     started = performance.now();
     status('モデルを準備しています');
-    worker = new Worker(new URL('./hand-worker.js?v=100', import.meta.url), { type: 'module' });
+    worker = new Worker(new URL('./hand-worker.js?v=110', import.meta.url), { type: 'module' });
     worker.onerror = () => {
       if (id === version) {
         cancel();
@@ -141,16 +179,24 @@ async function load(file, rotate = false, sample = false) {
       }
       direction = data.result.vertical ? '縦書き · ' : '横書き · ';
       out.value = data.result.text;
-      if (sample) exampleText = out.value;
+      if (!$('#memoHint').hidden) {
+        exampleText = out.value;
+        checkSample(exampleText);
+      }
       inspector.show(data.result);
       count();
       status(
         out.value
-          ? '完了 · ' + ((performance.now() - started) / 1000).toFixed(1) + ' 秒'
+          ? '完了 · ' +
+              label +
+              ' · ' +
+              ((performance.now() - started) / 1000).toFixed(1) +
+              ' 秒' +
+              (data.result.needsReview ? ' · 薄い筆跡を復元しました。原稿と照合してください。' : '')
           : '文字列が見つかりません。原稿を大きく写してください。',
       );
     };
-    worker.postMessage({ rgba: pixels.data, w: pixels.width, h: pixels.height }, [
+    worker.postMessage({ mode: selected, rgba: pixels.data, w: pixels.width, h: pixels.height }, [
       pixels.data.buffer,
     ]);
   } catch (e) {
@@ -172,7 +218,8 @@ $('#zoom').onclick = () => {
   $('#stage').style.justifyContent = active ? 'start' : 'center';
   $('#stage').style.alignItems = active ? 'start' : 'center';
 };
-$('#rotate').onclick = () => load(null, true);
+$('#rotate').onclick = () => load(null, { rotate: true });
+$('#again').onclick = () => load(null, { again: true });
 $('#pick').onclick = () => $('#file').click();
 $('#camera').onclick = () => $('#shot').click();
 for (const id of ['#file', '#shot'])
@@ -230,10 +277,10 @@ $('#paste').onclick = async () => {
   }
 };
 const samples = ['vertical', 'horizontal'];
-for (const mode of samples) $('#try-' + mode).onclick = () => load(mode, false, true);
+for (const mode of samples) $('#try-' + mode).onclick = () => load(mode, { sample: true });
 function showSample() {
   const mode = location.hash.slice(1);
-  if (samples.includes(mode)) load(mode, false, true);
+  if (samples.includes(mode)) load(mode, { sample: true });
 }
 window.addEventListener('hashchange', showSample);
 showSample();

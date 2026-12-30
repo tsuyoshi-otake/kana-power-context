@@ -8,7 +8,7 @@ import { path, pathScore } from '../ocr/pen-decode.js';
 import { powerBlocks } from '../ocr/pen-weights.js';
 import { statistics } from '../ocr/pen-features.js';
 import { upright } from '../ocr/pen-adapt.js';
-import { openModel } from '../sdk/hand/pen.js';
+import { loadReview } from '../sdk/hand/pen.js';
 
 test('a whole glyph may win or lose against the two fragments consuming the same ink', () => {
   const arc = (from, to, c, score) => ({ from, to, list: [{ c, score }] });
@@ -99,7 +99,7 @@ test('vertical lines keep upright asymmetrical glyphs and invert the coordinate 
 
 test('all five path networks match independent NumPy reconstruction on a signed power codebook', async () => {
   const hashes = JSON.parse(await readFile('models/pen/manifest.json'));
-  const scores = [1.95760405, 2.4441998, 2.51681471, 3.18140554, 2.31922126];
+  const scores = [1.98165393, 2.54090333, 2.56746650, 3.15101528, 2.37602973];
   assert.equal(new Set(hashes).size, 5);
   for (const [i, hash] of hashes.entries()) {
     const data = await readFile('models/pen/w' + i + '.bin');
@@ -119,9 +119,13 @@ test('all five path networks match independent NumPy reconstruction on a signed 
 test('damaged model fails before fetching the base network', async () => {
   const data = await readFile('models/pen/w0.bin');
   const hash = createHash('sha256').update(data).digest('hex');
+  const tuning = await readFile('models/pen/tune0.bin');
+  const tuneHash = createHash('sha256').update(tuning).digest('hex');
+  const noRead = () => assert.fail('Base model read too early');
+  await assert.rejects(loadReview(noRead, data, hash, null, null, tuning, ''), /Invalid update/);
   data[12] ^= 1;
   await assert.rejects(
-    openModel(() => assert.fail('Base model read too early'), data, hash),
+    loadReview(noRead, data, hash, null, null, tuning, tuneHash),
     /Invalid handwriting model/,
   );
   assert.throws(() => statistics(new Uint8Array(4)), /Bad pen/);

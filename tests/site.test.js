@@ -87,21 +87,39 @@ test('demo and SDK guides link to current README sections and releases', async (
   }
 });
 
-test('the published SDK and cross-validation scores refer to distinct evaluations', async () => {
-  const { folds, groups } = JSON.parse(await source('benchmarks/jawildtext/paired.json'));
+test('release pages report the paired external handwriting set, separate from development folds', async () => {
+  const { metrics, subsets } = JSON.parse(await source('results/recheck9/letters16/summary.json'));
   const { version } = JSON.parse(await source('package.json'));
+  const cer = (record) => ((100 * record.edits) / record.length).toFixed(2) + '%';
+  const count = (n) => n.toLocaleString('en-US');
   for (const path of [
+    'index.html',
     'hand.html',
     'developer.html',
     'README.md',
+    'sdk/hand/README.md',
     'releases/v' + version + '.md',
-    'benchmarks/jawildtext/README.md',
   ]) {
     const page = await source(path);
-    for (const group of [folds[0], groups.all]) {
-      assert.ok(page.includes(group.pen.score.toFixed(4)), path);
-      assert.ok(page.includes(group.pen.pages.toLocaleString('en-US')), path);
-      if (path !== 'developer.html') assert.ok(page.includes(group.yomi.score.toFixed(4)), path);
-    }
+    assert.ok(page.includes('Recheck 9'), path);
+    assert.ok(page.includes(cer(metrics.recheck)), path);
+    assert.ok(page.includes(count(metrics.recheck.length)), path);
+    assert.ok(page.includes(count(metrics.recheck.pages) + '枚'), path);
   }
+  const hand = await source('hand.html');
+  assert.ok(hand.includes(cer(metrics.yomi)));
+  for (const { metrics: m } of Object.values(subsets)) assert.ok(hand.includes(cer(m.recheck)));
+  const records = (await source('benchmarks/jawildtext/recheck9/paired.csv'))
+    .trim()
+    .split(/\r?\n/)
+    .slice(1)
+    .map((line) => line.split(',').map(Number));
+  const total = (rows, col) => rows.reduce((acc, row) => acc + row[col], 0);
+  const dev = hand.split('<details class="research">')[1].split('</details>')[0];
+  for (const rows of [records, records.filter((row) => row[1] === 0)]) {
+    assert.ok(dev.includes(count(rows.length) + '枚'));
+    assert.ok(dev.includes(cer({ edits: total(rows, 4), length: total(rows, 3) })));
+  }
+  assert.ok(dev.includes(cer({ edits: total(records, 5), length: total(records, 3) })));
+  assert.ok(dev.includes('開発') && dev.includes('5分割'));
 });

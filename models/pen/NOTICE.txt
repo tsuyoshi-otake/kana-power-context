@@ -1,7 +1,42 @@
-
 Additional training data for the handwriting model
 JaWildText by Koki Maeda and Naoaki Okazaki, ICDAR 2026
 https://huggingface.co/datasets/llm-jp/jawildtext
 Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
 The dataset is not included. Images were processed into line crops and
 transcripts were normalized for training and evaluation.
+
+Recheck 9 includes an image-based linear discriminant trained
+on automatically aligned glyph crops from the other writers in JaWildText.
+Its coefficients are quantized with the same signed integer power table.
+
+The line branch and 1-D character position network were additionally
+fine-tuned for Recheck 9. JaWildText line transcripts and
+automatically aligned glyphs were used with a writer-disjoint training
+split. The model stores power-quantized corrections, an extended line
+readout, and short context counts. No source images or transcripts are
+distributed. The base CTC network and lexicon use lossless gzip packing.
+
+The two-path temporal classifier was trained with CTC on line images
+and transcripts from the other writers, with a frozen image encoder.
+Image features aligned with whole transcripts initialize additional
+classes. The weights are stored using powers 11 to 20 modulo 2^64.
+The contextual decoder uses aggregate counts of up to six characters
+from the training split. Original images and full transcripts are omitted.
+
+The bidirectional context model uses masked windows from JaWildText
+transcripts of training writers. The hybrid reader also uses a stroke
+classifier derived from aligned patches of those writers' images.
+Both use power-coded matrices. No source pages or transcripts are included.
+
+The convolutional line image features and character-count estimator
+were trained on JaWildText line images and transcripts from the other
+writers. Both use power-coded matrices. Source pages and transcripts
+are excluded from this distribution.
+
+The sequence model now includes a residual image path over seven time
+steps. Its filters, temporal layers, blank scores and class projection
+were jointly tuned on training writers using CTC and expected emission
+count. All matrices in this update use signed modular powers 11 to 20.
+Optional optical verification uses the existing modified KanjiDNN
+power_ascii backbone on fixed windows at uncertain CTC peaks. The distributed
+reader uses a single model for the held-out writer group numbered zero.

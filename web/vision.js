@@ -1,3 +1,5 @@
+import { unpack as peakUnpack } from './packed.js?v=3';
+import { table as peakTable } from './models.js?v=6';
 import { decode, linear, project } from './models.js?v=6';
 
 const hira =
@@ -162,7 +164,14 @@ function createNetwork(model, kind, conv) {
     const frame = layers.reduce((r, fn) => fn(r), { x, n: base ? 64 : 32, c: 1 });
     return linear(flatten(frame, base), dense, relu);
   }
-  if (base) return (x) => project(forward(x), model.readout, 6541);
+  if (base) {
+    const infer = (x) => project(forward(x), model.readout, 6541);
+    infer.kanji = (x) => {
+      const h = forward(x);
+      return { raw: project(h, model.readout, 6541), total: h.reduce((sum, v) => sum + v, 0) };
+    };
+    return infer;
+  }
   return (small) => {
     const average = new Float32Array(384);
     for (const [dy, dx] of shifts) {
@@ -223,7 +232,7 @@ export async function loadVision({ labels, load, read, profile }) {
   const first = createNetwork(lo, 'lo', conv),
     second = createNetwork(hi, 'hi', conv);
   const ids = kana.map((ch) => labels.indexOf(ch));
-  return (big, small, balanced = false) => {
+  const scan = (big, small, balanced = false) => {
     if (big.length !== 4096 || small.length !== 1024) throw new Error('Image dimensions');
     const unit = (a) => Float32Array.from(a, (n) => n / 255);
     const { input, width } = indexed ? normalizeStrokes(big) : { input: big };
@@ -269,6 +278,8 @@ export async function loadVision({ labels, load, read, profile }) {
     for (let i = 0; i < ids.length; i++) z[ids[i]] = internal[i] + offset;
     return z;
   };
+  scan.kanji = (big) => backbone.kanji(Float32Array.from(big, (v) => v / 255));
+  return scan;
 }
 // Calibration can move a plausible kana below the old context shortlist.
 // Only the new single-character reader needs the wider selection.
@@ -276,4 +287,25 @@ export function rank(scores, profile) {
   return Array.from(scores, (score, id) => ({ id, score }))
     .sort((a, b) => b.score - a.score)
     .slice(0, profile === 'single-v2' ? 64 : 48);
+}
+
+// Only the shared power-coded backbone is needed at uncertain line peaks.
+export async function openPeakReader(read, labels) {
+  const [wasm, bytes] = await Promise.all([
+    read('web/conv.wasm').then((bytes) => WebAssembly.instantiate(bytes)),
+    read('models/packed/power_ascii.kpc'),
+  ]);
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  if (
+    Array.from(new Uint8Array(hash), (b) => b.toString(16).padStart(2, '0')).join('') !==
+    'a016c8f3686be6384f8977417e9e8f92136df3e53b409778060eed4772e896e6'
+  )
+    throw Error('Invalid peak weights');
+  if (labels.length !== 6541) throw Error('Invalid peak labels');
+  const forward = createNetwork(
+    await peakUnpack(bytes, peakTable),
+    'base',
+    runtime(wasm.instance.exports),
+  );
+  return { labels, scan: (x) => forward(Float32Array.from(x, (v) => v / 255)) };
 }

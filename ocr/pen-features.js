@@ -141,6 +141,7 @@ export function features(line, graph, e, reader, count) {
     add(l.top);
     for (let k = 0; k < 76; k++) if (l.raw[k] > l.best - 2.4) add(letters[k]);
   }
+  if(e.links)for(const [ch,v]of e.links)if(v.extra&&!v.slow)add(ch);
   if (!choices.size) add(head(base[i]));
   for (const q of [head(own), pen?.c, l?.top]) {
     if (q && /^[A-Za-z]$/.test(q)) {
@@ -150,6 +151,12 @@ export function features(line, graph, e, reader, count) {
   }
   if (pen?.c && /^[,.。、]$/.test(pen.c)) for (const q of '.,。、') add(q);
   if (b.width > 1.6 * b.height && b.width > 0.45 * s) add('→');
+  if(e.links)for(const [ch,v]of e.links)if(v.slow&&!choices.has(ch)){
+    add(ch);
+    // Expanded visual hypotheses receive a prior penalty for their distance
+    // from the first observation, instead of the tied "outside top 10" value.
+    v.cost=.5*Math.max(0,v.gap-4.2);
+  }
   const W = b.width / s,
     H = b.height / s;
   if (Math.max(W, H) < 0.53) {

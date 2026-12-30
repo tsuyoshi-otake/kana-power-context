@@ -59,9 +59,11 @@ A4の横書きでは、別の2原稿・計84文字に、字の傾き・高さの
 2. [行認識器](../benchmarks/jawildtext/japanese-ctc.md)が行画像から文字と位置を予測します。合成行で事前学習し、実筆の行画像と正解文を使って追加学習しました。CTCを使うので、追加学習では文字ごとの正解枠が不要です。
 3. [境界候補を結ぶグラフ](../ocr/pen-graph.js)で、一つのかたまりを分ける経路と複数の筆画を結合する経路を比べます。各候補の画像、位置、文字対の頻度などを使い、[動的計画法](../ocr/pen-decode.js)で行全体の区切りと読みを選びます。追加重みも1バイトの値の11～20乗から下位64ビットで復元します。
 
-配布モデルは実筆の評価対象213枚で全文スコア **0.8331**。書き手別の5分割交差検証は全1,065枚で **0.8127** でした。行の検出はIoU 0.50でF1が94.41%ですが、全行で字数が合う原稿は64枚です。文字枠は位置の推定と本文の照合に使います。
+4. Recheck 9 は行単位の文字列と切り出し結果を照合し、確信度の低い箇所や行の端を再検討します。字形と文脈を合わせて読みを選びます。
 
-[JaWildTextの実筆評価とYomiToku比較](../benchmarks/jawildtext/README.md) · [実筆の学習手順](../benchmarks/jawildtext/handwritten-lattice.md) · [英数字の合成テスト](../benchmarks/latin-geometry/README.md) · [データ形式とAPI](../sdk/hand/README.md)
+配布モデルで横書きの実筆16枚（2,767字）を処理し、置換197件、脱落83件、挿入9件、合計289件の文字誤り（CER **10.44%**）がありました。参照文は事前にAIが転記し、人による校正はありません。開発にも使ったJaWildTextの筆者別5分割では **8.62%** でした。後者は5モデルの集計で、改行も採点します。
+
+[実筆16枚の内訳](../results/recheck9/README.md) · [JaWildTextとYomiTokuの比較](../benchmarks/jawildtext/recheck9/README.md) · [英数字の合成テスト](../benchmarks/latin-geometry/README.md) · [データ形式とAPI](../sdk/hand/README.md)
 
 ## A4文書の入力と修正
 
@@ -132,7 +134,7 @@ npm test
 | 本プロジェクトのコード、`web/conv.wasm`、かな補助・文脈モデルの自作重み（`models/`、`models/compact/`、`models/packed/`）、手書き原稿用の位置推定器・行認識器・筆跡抽出器・分割と結合の追加重み（`models/pen/`）、帳票用・手書き原稿用の英数字モデル（`ocr/latin-data.js`、`ocr/hand-latin-data.js`） | Apache License 2.0 |
 | KanjiDNN v4改変版（標準版と軽量版の `power_ascii.npz`、ブラウザの `power_ascii.kpc`）、元のラベル表 | [原版](https://huggingface.co/gaiseras/kanjiDNN)と同じ Apache License 2.0。改変内容は [NOTICE.txt](../NOTICE.txt) に記載 |
 | 実筆による追加学習と評価に使用した [JaWildText](https://huggingface.co/datasets/llm-jp/jawildtext) | Koki Maeda・Naoaki Okazaki、Apache License 2.0。[出典と加工内容](../models/pen/NOTICE.txt)を同梱。原稿と正解文の同梱なし |
-| 手書き原稿版だけに含む `models/packed/terms.bin` | [Mozcオープンソース辞書](https://github.com/google/mozc/tree/master/src/data/dictionary_oss)を加工。[ライセンス](../data/MOZC-LICENSE.txt)と[辞書の著作権表示](../data/MOZC-DICTIONARY-NOTICE.txt)を同梱 |
+| 手書き原稿版の `models/packed/terms.bin.gz` と `models/packed/lexicon.bin.gz` | [Mozcオープンソース辞書](https://github.com/google/mozc/tree/master/src/data/dictionary_oss)を加工。[ライセンス](../data/MOZC-LICENSE.txt)と[辞書の著作権表示](../data/MOZC-DICTIONARY-NOTICE.txt)を同梱 |
 | 実筆見本・買い物メモの [Omniglot画像36枚](../web/handwriting/README.md) | [MIT](../web/handwriting/LICENSE.txt) © 2015 Brenden Lake |
 | Tatoeba由来の文例断片（`data/long_test.npz` の文字列部分） | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/)。[提供者一覧](../data/TATOEBA-AUTHORS.txt) と [文ID](../results/long_cv.csv) を参照 |
 

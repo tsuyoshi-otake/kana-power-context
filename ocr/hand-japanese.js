@@ -1,3 +1,5 @@
+import { alternate, useLayout } from './stream-layout.js';
+import { gaps, includeGap, interleave } from './pen-gap.js';
 import { handCells } from './hand-cells.js';
 import { legibility } from './hand-paper.js';
 import { normalizedPaper, extractRecovered } from './hand-restore.js';
@@ -66,19 +68,16 @@ export function keepRows(rows) {
   return keep.length ? keep : rows;
 }
 
-export function jointReader(net, review) {
+export function jointReader(net, review, restore = false, post, retry = false) {
   const refine = {
-    page({ rows, vertical, quality, rgba, w, h, reader }) {
+    page({ rows, vertical, quality, rgba, w, h, reader, secondary = false }) {
       if (quality < 0.53) {
         const input = normalizedPaper(rgba, w, h);
         if (input) {
           const candidate = extractRecovered(rgba, w, h, net.recover(input, w, h));
           const size = candidate.lines.reduce((s, l) => s + handCells(l).length, 0);
           const count = rows.reduce((s, r) => s + r.input.cells.length, 0);
-          if (
-            plausibleSize(count, size) &&
-            preferMask(quality, legibility(candidate.lines, reader))
-          ) {
+          if (plausibleSize(count, size) && preferMask(quality, legibility(candidate.lines, reader))) {
             const alt = readPageLines(candidate, reader, w, h, undefined, refine);
             if (alt.length) {
               rows = alt;
@@ -87,16 +86,56 @@ export function jointReader(net, review) {
           }
         }
       }
-      const proposals = rows.map(({ input: { line, cells, first } }) => {
+      const propose = ({ input: { line, cells, first } }) => {
         const ps = vertical ? [] : peaks(readFrames(line, cells, net, views));
         return { line, cells, first, ps, support: support(line, cells, ps) };
-      });
-      const lines = keepRows(proposals).map(({ line, cells, first, ps }) => {
+      };
+      const kept = keepRows(rows.map(propose));
+      const extra = [];
+      if (restore) {
+        for (const candidate of gaps(
+          rgba,
+          w,
+          h,
+          kept.map((r) => r.line),
+          vertical,
+        )) {
+          const [raw] = readPageLines({ lines: [candidate.line] }, reader, w, h, undefined, refine);
+          if (!raw) continue;
+          const row = propose(raw);
+          if (includeGap(candidate, row.support, row.cells.length))
+            extra.push({ row, where: candidate.where });
+        }
+      }
+      let chosen = interleave(kept, extra, vertical).map(({ line, cells, first, ps }) => {
         const initial = vertical ? first : refineLine(line, cells, first);
         const base = reader.terms(vertical ? initial : fuse(line, initial, ps), vertical);
         const output = review ? review({ line, cells, initial, ps, base, reader }) : base;
-        return reading(line, output, w, h);
+        return { line, cells: output };
       });
+      if (secondary) return chosen;
+      if (retry) {
+        const alt = alternate(rgba, w, h, chosen, vertical);
+        if (alt) {
+          const inputs = readPageLines(alt, reader, w, h, undefined, refine);
+          const other = refine.page({
+            rows: inputs,
+            vertical: alt.vertical,
+            quality: 1,
+            rgba,
+            w,
+            h,
+            reader,
+            secondary: true,
+          });
+          if (useLayout(chosen, other, w, h)) {
+            chosen = other;
+            vertical = alt.vertical;
+          }
+        }
+      }
+      if (post) chosen = post(chosen, reader);
+      const lines = chosen.map(({ line, cells }) => reading(line, cells, w, h));
       return { lines, vertical };
     },
   };

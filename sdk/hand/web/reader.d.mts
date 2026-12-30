@@ -8,17 +8,35 @@ export type Character = {
 };
 export type Result = {
   kind: 'text';
+  needsReview?: boolean;
   text: string;
   vertical: boolean;
   lines: { text: string; characters: Character[] }[];
 };
-export declare function createHandwritingReader(
-  read?: (path: string) => Promise<Uint8Array>,
-): Promise<
+export type Pixels = Uint8ClampedArray | Uint8Array;
+export type Reader = {
   (
-    rgba: Uint8ClampedArray | Uint8Array,
+    rgba: Pixels,
     width: number,
     height: number,
     onProgress?: (done: number, total: number) => void,
-  ) => Result
->;
+  ): Result;
+  line(rgba: Pixels, width: number, height: number, vertical?: boolean): Result;
+};
+export declare function createHandwritingReader(
+  read?: (path: string) => Promise<Uint8Array>,
+  options?: {
+    numericMarks?: boolean;
+    expand?: boolean;
+    recovery?: boolean;
+    compare?: boolean;
+    onStage?: (name: 'original' | 'refined' | 'sided' | 'evidence' | 'notation' | 'hybrid', page: Result) => void;
+    refine?: boolean;
+    marginLabels?: boolean;
+    focus?: boolean;
+    repair?: boolean;
+    consensus?: boolean;
+    rescore?: boolean;
+    mode?: 'hybrid' | 'previous' | 'combined' | 'direct' | 'layout' | 'shared';
+  },
+): Promise<Reader>;

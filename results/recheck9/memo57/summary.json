@@ -1,0 +1,98 @@
+{
+  "dataset": "IngCrowd/japanese-handwriting-office-memo",
+  "revision": "87ba78a7883ea74a9ac2b481ea32dcdecd6dac4e",
+  "input_manifest_sha256": "c1a3dc69eb39d5ddebd9b7711f898d6a1faae9e49deb645627c5c62a0a793240",
+  "annotation": "Shared writing prompt, NFKC, all whitespace removed including line breaks",
+  "reference_sha256": "e9544ab2fc0956049b3ac5c4f527d26d89b7485e8bcf26f41a3688b7274c0a94",
+  "distinct_prompts": 1,
+  "yomi_version": "0.16.2",
+  "yomi_models": {
+    "yomitoku-text-detector-dbnet-v2_1": [
+      "3ac8375d1fd124e8074b013a32f2085d1199654c",
+      "fa090966e7f7c1783a10d8543d150405487906ef3aabcb07db7bc57b39a1e7c5"
+    ],
+    "yomitoku-text-recognizer-parseq-middle-dynw-v5": [
+      "cfe941a992ba3eedbdd3d54ef22ef34d39a88fa7",
+      "f3358d54b55731d732609b9806e1577f02e82be519b357c4ddbc6d7e6e280c1a"
+    ]
+  },
+  "resize_long_side_max": 1600,
+  "bootstrap": {
+    "samples": 20000,
+    "seed": 20261230,
+    "unit": "writer/page, conditional on this prompt"
+  },
+  "metrics": {
+    "yomi": {
+      "pages": 57,
+      "score": 0.9724310776942356,
+      "cer": 0.02756892230576441,
+      "length": 1995,
+      "edits": 55,
+      "replace": 24,
+      "delete": 23,
+      "insert": 8,
+      "exact": 31,
+      "blank": 0
+    },
+    "recheck": {
+      "pages": 57,
+      "score": 0.9348370927318296,
+      "cer": 0.06516290726817042,
+      "length": 1995,
+      "edits": 130,
+      "replace": 75,
+      "delete": 54,
+      "insert": 1,
+      "exact": 16,
+      "blank": 0
+    },
+    "power": {
+      "pages": 57,
+      "score": 0.924812030075188,
+      "cer": 0.07518796992481203,
+      "length": 1995,
+      "edits": 150,
+      "replace": 75,
+      "delete": 70,
+      "insert": 5,
+      "exact": 17,
+      "blank": 0
+    }
+  },
+  "paired": {
+    "recheck_vs_yomi": {
+      "fewer_edits": -75,
+      "wins": 9,
+      "ties": 15,
+      "losses": 33,
+      "score_difference_pp": -3.7593984962406024,
+      "ci95_pp": [
+        -5.7142857142857135,
+        -2.005012531328321
+      ]
+    },
+    "power_vs_yomi": {
+      "fewer_edits": -95,
+      "wins": 8,
+      "ties": 17,
+      "losses": 32,
+      "score_difference_pp": -4.761904761904763,
+      "ci95_pp": [
+        -7.167919799498748,
+        -2.6065162907268173
+      ]
+    },
+    "power_vs_recheck": {
+      "fewer_edits": -20,
+      "wins": 11,
+      "ties": 33,
+      "losses": 13,
+      "score_difference_pp": -1.0025062656641608,
+      "ci95_pp": [
+        -2.706766917293233,
+        0.20050125313283174
+      ]
+    }
+  }
+}

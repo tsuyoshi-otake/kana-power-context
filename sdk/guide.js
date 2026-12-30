@@ -1,13 +1,13 @@
 import { handwritingMemo } from '../ocr/ink-memo.js?v=2';
-import { runHand, handCode } from './guide-hand.js?v=100';
+import { runHand, handCode } from './guide-hand.js?v=110';
 import { recognize } from '../kana.js?v=5';
 import { samplePage } from '../ocr/sample.js';
 import { formSample } from '../ocr/form-sample.js';
 import { drawSample } from '../web/samples.js?v=2';
 import { picture } from '../ocr/picture.js';
 import { archive } from './archive.js?v=2';
-import { assemble } from './files.js?v=3';
-import { assembleHand } from './hand-files.js?v=100';
+import { assemble } from './files.js?v=110';
+import { assembleHand } from './hand-files.js?v=110';
 
 const $ = (id) => document.getElementById(id);
 const modes = [...document.querySelectorAll('[data-mode]')];
@@ -22,7 +22,7 @@ const hints = {
   single: '1文字だけを切り抜いた画像で試せます。JSONには上位の候補も含まれます。',
   context:
     '「富士」と「に登る」を前後に指定して1文字を補正します。JSONのplainが画像のみの第1候補です。',
-  hand: '縦書きと横書きを自動判定します。見本は単文字を並べた合成メモです。JSONで文字枠の位置も確認できます。',
+  hand: 'Recheck 9で縦書き・横書きを自動判定します。見本は1文字ずつの手書きを並べた合成メモです。JSONで文字枠の位置も確認できます。',
   text: '横書きの行を上から順に読み、各文字の位置と候補を返します。',
   form: '罫線で囲まれた表のセルを読み、タブ区切りの本文とCSVを返します。',
   auto: '横書きの文章か罫線付き帳票かを自動判定します。1文字は専用モードで試してください。',
